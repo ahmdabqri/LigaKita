@@ -1,6 +1,24 @@
 <?php
-/** Small helper functions shared by every page. */
+/**
+ * ============================================================================
+ *  SHARED      Helper functions used by every module
+ * ============================================================================
+ *  Loaded by includes/init.php.
+ *
+ *  Sections in this file (search for the letter, e.g. "[B]"):
+ *   [A] Output, links and redirects
+ *   [B] Flash messages
+ *   [C] Form security (CSRF) and form input
+ *   [D] Dates and temporary passwords (Module 1.0)
+ *   [E] Fixed lists: competition formats and tie-breaks (Module 2.0)
+ *   [F] Competition and category chosen in the top bar
+ *   [G] Form error display and setup messages
+ * ============================================================================
+ */
 
+/* ----------------------------------------------------------------------------
+ *  [A] Output, links and redirects
+ * ---------------------------------------------------------------------------- */
 /** Escape text for safe output in HTML. */
 function e(?string $value): string
 {
@@ -19,6 +37,9 @@ function redirect(string $path): never
     exit;
 }
 
+/* ----------------------------------------------------------------------------
+ *  [B] Flash messages
+ * ---------------------------------------------------------------------------- */
 /**
  * Store a one-time message shown on the next page. Types: success, danger, warning, info.
  * The message is escaped when shown, unless $html is true (only for messages whose values are already escaped).
@@ -35,8 +56,9 @@ function take_flashes(): array
     return $messages;
 }
 
-/* ---------- CSRF protection for every form that changes data ---------- */
-
+/* ----------------------------------------------------------------------------
+ *  [C] Form security (CSRF) and form input
+ * ---------------------------------------------------------------------------- */
 function csrf_token(): string
 {
     if (empty($_SESSION['csrf'])) {
@@ -72,6 +94,9 @@ function input(string $key, string $default = ''): string
     return is_string($value) ? trim($value) : $default;
 }
 
+/* ----------------------------------------------------------------------------
+ *  [D] Dates and temporary passwords (Module 1.0)
+ * ---------------------------------------------------------------------------- */
 /** Check a dd/mm/yyyy or yyyy-mm-dd date and return it as yyyy-mm-dd, or null if invalid. */
 function valid_date(string $value): ?string
 {
@@ -95,6 +120,9 @@ function temp_password(int $length = 10): string
     return $out;
 }
 
+/* ----------------------------------------------------------------------------
+ *  [E] Fixed lists: competition formats and tie-breaks (Module 2.0)
+ * ---------------------------------------------------------------------------- */
 const FORMATS = [
     'league' => 'League',
     'knockout' => 'Knockout',
@@ -110,6 +138,9 @@ const TIEBREAKS = [
 
 /* ---------- Selected competition and category (top bar of the admin pages) ---------- */
 
+/* ----------------------------------------------------------------------------
+ *  [F] Competition and category chosen in the top bar
+ * ---------------------------------------------------------------------------- */
 /** Change the selected competition/category when the top bar lists are used. */
 function handle_context_switch(PDO $pdo): void
 {
@@ -122,7 +153,10 @@ function handle_context_switch(PDO $pdo): void
     }
 }
 
-/** The competition chosen in the top bar (or the latest one), or null if none exist. */
+/**
+ * The competition chosen in the top bar, or null if none exist.
+ * When nothing is chosen yet: the competition running today, else the next one to start, else the latest one.
+ */
 function current_competition(PDO $pdo): ?array
 {
     $id = $_SESSION['ctx_comp'] ?? 0;
@@ -130,7 +164,10 @@ function current_competition(PDO $pdo): ?array
     $stmt->execute([$id]);
     $comp = $stmt->fetch();
     if (!$comp) {
-        $comp = $pdo->query('SELECT * FROM competitions ORDER BY start_date DESC, competition_id DESC LIMIT 1')->fetch() ?: null;
+        $comp = $pdo->query('SELECT * FROM competitions
+                               ORDER BY CURDATE() BETWEEN start_date AND end_date DESC, start_date > CURDATE() DESC,
+                                        CASE WHEN start_date > CURDATE() THEN start_date END, start_date DESC, competition_id DESC
+                               LIMIT 1')->fetch() ?: null;
         $_SESSION['ctx_comp'] = $comp['competition_id'] ?? 0;
     }
     return $comp;
@@ -157,6 +194,9 @@ function current_category(PDO $pdo): ?array
 
 /* ---------- Form validation display ---------- */
 
+/* ----------------------------------------------------------------------------
+ *  [G] Form error display and setup messages
+ * ---------------------------------------------------------------------------- */
 /** "is-invalid" class when the field has an error. */
 function inv(array $errors, string $key): string
 {

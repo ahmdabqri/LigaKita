@@ -1,8 +1,20 @@
 <?php
 /**
- * lk_4003 Approve registration (Module 4.0, sub-process 4.3). Screen: Figure 4.8.
- * Lists the submitted teams of the category chosen in the top bar. Review runs the automatic checks
- * again; the administrator approves the team or returns it to the manager with a reason.
+ * ============================================================================
+ *  MODULE 4.0  Team and Player Registration
+ *  PROGRAM     lk_4003 Approve registration                  (DFD 4.3)
+ *  SCREEN      Figure 4.8 Approve Registration               USER: Administrator
+ * ============================================================================
+ *  Lists the submitted teams of the category chosen in the top bar.
+ *  Review runs the automatic checks again; the administrator approves
+ *  the team or returns it to the manager with a reason.
+ *
+ *  Sections in this file (search for the letter, e.g. "[B]"):
+ *   [A] Tabs and the team being reviewed
+ *   [B] Form actions: [B1] approve, [B2] return with a reason
+ *   [C] Team list with Pending / Approved / Rejected tabs (left)
+ *   [D] Review panel: automatic checks, approve or reject (right)
+ * ============================================================================
  */
 require __DIR__ . '/../includes/init.php';
 require_login('admin');
@@ -10,6 +22,9 @@ handle_context_switch($pdo);
 $comp = current_competition($pdo);
 $cat = current_category($pdo);
 
+/* ----------------------------------------------------------------------------
+ *  [A] Tabs and the team being reviewed
+ * ---------------------------------------------------------------------------- */
 $tabs = ['pending' => 'Pending', 'approved' => 'Approved', 'rejected' => 'Rejected'];
 $tab = isset($tabs[$_GET['tab'] ?? '']) ? $_GET['tab'] : 'pending';
 $reviewId = (int) ($_GET['review'] ?? $_POST['team_id'] ?? 0);
@@ -29,6 +44,10 @@ function load_team(PDO $pdo, int $id, int $catId): ?array
 
 $errors = [];
 $reason = '';
+
+/* ----------------------------------------------------------------------------
+ *  [B] Form actions (POST)
+ * ---------------------------------------------------------------------------- */
 if ($cat && is_post()) {
     check_csrf();
     $action = $_POST['action'] ?? '';
@@ -38,6 +57,7 @@ if ($cat && is_post()) {
     }
 
     if ($action === 'approve') {
+        // ---- [B1] Approve the team (every check must pass) ----
         if ($team['reg_status'] !== 'pending') {
             flash('warning', 'Only a pending registration can be approved.');
         } elseif (!checks_pass(registration_checks($pdo, $team))) {
@@ -53,6 +73,7 @@ if ($cat && is_post()) {
     }
 
     if ($action === 'reject') {
+        // ---- [B2] Return the team to the manager with a reason ----
         $reason = input('reason');
         if ($team['in_group']) {
             flash('danger', $team['team_name'] . ' is already placed in a group. Remove it from the group first.');
@@ -116,6 +137,7 @@ require __DIR__ . '/../includes/header.php';
 </ul>
 <div class="row g-4">
     <div class="col-xl-6">
+        <!-- ===== [C] Team list with Pending / Approved / Rejected tabs (left) ===== -->
         <div class="card">
             <div class="card-header"><?= ['pending' => 'Waiting for approval', 'approved' => 'Approved teams', 'rejected' => 'Returned to the manager'][$tab] ?> · <?= e($cat['name']) ?></div>
             <div class="table-responsive">
@@ -143,6 +165,7 @@ require __DIR__ . '/../includes/header.php';
     </div>
     <div class="col-xl-6">
         <?php if (!$review): ?>
+            <!-- ===== [D] Review panel: automatic checks, approve or reject (right) ===== -->
             <div class="card"><div class="card-body text-muted text-center py-5">Choose Review to check a team.</div></div>
         <?php else: ?>
         <div class="card">

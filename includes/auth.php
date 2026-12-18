@@ -1,5 +1,14 @@
 <?php
-/** Login state and role checks (Module 1.0 User Management). */
+/**
+ * ============================================================================
+ *  SHARED      Module 1.0 User Management : login state and role checks
+ * ============================================================================
+ *  Loaded by includes/init.php, so every page can use these functions.
+ *    current_user()   the logged-in user, or null
+ *    require_login()  stops the page unless the user has the right role
+ *    home_for()       the dashboard of the user's role
+ * ============================================================================
+ */
 
 function current_user(): ?array
 {

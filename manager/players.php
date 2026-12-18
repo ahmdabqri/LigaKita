@@ -1,11 +1,29 @@
 <?php
 /**
- * lk_4002 Register player and check eligibility (Module 4.0, sub-process 4.2). Screen: Figure 4.10.
- * Each player is checked when Add Player is pressed: age limit, registration with another team in the
- * same competition, jersey number and squad size. The team is then submitted for approval from here.
+ * ============================================================================
+ *  MODULE 4.0  Team and Player Registration
+ *  PROGRAM     lk_4002 Register player and check eligibility (DFD 4.2)
+ *  SCREEN      Figure 4.10 Register Player                   USER: Team manager
+ * ============================================================================
+ *  Each player is checked when Add Player is pressed: age limit,
+ *  registration with another team in the same competition, jersey number
+ *  and squad size. The team is then submitted for approval from here.
+ *
+ *  Sections in this file (search for the letter, e.g. "[B]"):
+ *   [A] Load the team chosen in the top bar
+ *   [B] Form actions: [B1] remove, [B2] submit, [B3] add player (checks 1 to 6)
+ *   [C] Data for the page
+ *   [D] Player details form (left)
+ *   [E] Registered players list (right)
+ *   [F] Submit for approval card (right)
+ * ============================================================================
  */
 require __DIR__ . '/../includes/init.php';
 $user = require_login('team_manager');
+
+/* ----------------------------------------------------------------------------
+ *  [A] Load the team chosen in the top bar
+ * ---------------------------------------------------------------------------- */
 $team = current_team($pdo, $user);
 if (!$team) {
     flash('info', 'Register your team first, then add its players.');
@@ -33,6 +51,9 @@ if ($editRow) {
 $errors = [];
 $alert = null;
 
+/* ----------------------------------------------------------------------------
+ *  [B] Form actions (POST)
+ * ---------------------------------------------------------------------------- */
 if (is_post()) {
     check_csrf();
     $action = $_POST['action'] ?? '';
@@ -42,6 +63,7 @@ if (is_post()) {
     }
 
     if ($action === 'remove') {
+        // ---- [B1] Remove a player from the team ----
         $id = (int) ($_POST['id'] ?? 0);
         $s = $pdo->prepare('SELECT tp.player_id, p.full_name, p.photo_path FROM team_players tp JOIN players p ON p.player_id = tp.player_id WHERE tp.team_player_id = ? AND tp.team_id = ?');
         $s->execute([$id, $teamId]);
@@ -62,6 +84,7 @@ if (is_post()) {
     }
 
     if ($action === 'submit') {
+        // ---- [B2] Submit the team for approval (goes to lk_4003) ----
         $checks = registration_checks($pdo, $team);
         if (!checks_pass($checks)) {
             flash('danger', 'The team cannot be submitted yet. Fix the items marked in red first.');
@@ -77,6 +100,7 @@ if (is_post()) {
     }
 
     if ($action === 'save') {
+        // ---- [B3] Add a player: eligibility checks 1 to 6, then save ----
         foreach (array_keys($form) as $k) {
             $form[$k] = input($k);
         }
@@ -190,6 +214,9 @@ if (is_post()) {
     }
 }
 
+/* ----------------------------------------------------------------------------
+ *  [C] Data for the page
+ * ---------------------------------------------------------------------------- */
 $players = team_players($pdo, $teamId);
 $checks = registration_checks($pdo, $team);
 $canSubmit = $editable && checks_pass($checks);
@@ -216,6 +243,7 @@ require __DIR__ . '/../includes/header.php';
 <div class="row g-4">
     <?php if ($editable): ?>
     <div class="col-xl-5">
+        <!-- ===== [D] Player details form (left) ===== -->
         <form method="post" enctype="multipart/form-data" class="card" novalidate id="player-form">
             <div class="card-header"><?= $editRow ? 'Edit ' . e($editRow['full_name']) : 'Player Details' ?></div>
             <div class="card-body">
@@ -277,6 +305,7 @@ require __DIR__ . '/../includes/header.php';
     <?php endif; ?>
 
     <div class="<?= $editable ? 'col-xl-7' : 'col-12' ?>">
+        <!-- ===== [E] Registered players list (right) ===== -->
         <div class="card mb-4">
             <div class="card-header">Registered Players (<?= count($players) ?> of <?= $team['max_squad'] ?>)</div>
             <div class="table-responsive">
@@ -310,6 +339,7 @@ require __DIR__ . '/../includes/header.php';
         </div>
 
         <?php if ($editable): ?>
+        <!-- ===== [F] Submit for approval card (right) ===== -->
         <div class="card">
             <div class="card-header">Submit for approval</div>
             <div class="card-body">

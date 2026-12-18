@@ -1,12 +1,26 @@
 <?php
 /**
- * Change password (Module 1.0). Team managers must use it after their first login
- * because their account starts with a temporary password.
+ * ============================================================================
+ *  MODULE 1.0  User Management
+ *  PROGRAM     Change password (part of lk_1001 / lk_1002)
+ *  SCREEN      Change Password                               USER: Administrator, team manager
+ * ============================================================================
+ *  Team managers must use it after their first login, because their
+ *  account starts with a temporary password (see admin/accounts.php).
+ *
+ *  Sections in this file (search for the letter, e.g. "[B]"):
+ *   [A] Check the current password and save the new one
+ *   [B] Change password form (HTML)
+ * ============================================================================
  */
 require __DIR__ . '/includes/init.php';
 $user = require_login();
 
 $errors = [];
+
+/* ----------------------------------------------------------------------------
+ *  [A] Check the current password and save the new one
+ * ---------------------------------------------------------------------------- */
 if (is_post()) {
     check_csrf();
     $current = $_POST['current'] ?? '';
@@ -45,6 +59,7 @@ require __DIR__ . '/includes/header.php';
     <h1>Change Password</h1>
     <p><?= $user['must_change_pw'] ? 'You are using a temporary password. Please choose your own password to continue.' : 'Choose a new password for your account.' ?></p>
 </div>
+<!-- ===== [B] Change password form (HTML) ===== -->
 <div class="card" style="max-width: 480px;">
     <div class="card-body">
         <form method="post" novalidate>

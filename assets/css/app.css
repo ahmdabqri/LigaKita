@@ -1,4 +1,14 @@
-/* LigaKita theme on top of Bootstrap 5 */
+/*
+ * ============================================================================
+ *  LigaKita theme on top of Bootstrap 5
+ * ============================================================================
+ *  [A] Colours                 [D] Forms, tables and module 2.0 screens
+ *  [B] Left menu (sidebar)     [E] Phones and small screens
+ *  [C] Top bar and content     [F] Module 4.0 and Module 5.0 screens
+ * ============================================================================
+ */
+
+/* ---- [A] Colours ---- */
 :root {
     --lk-green: #157347;
     --lk-green-dark: #0f5132;
@@ -6,6 +16,7 @@
     --lk-border: #dee2e6;
 }
 body.app { background: #fafbfc; font-size: .925rem; }
+/* ---- [B] Left menu (sidebar) ---- */
 .sidebar { width: 264px; min-height: 100vh; background: var(--lk-sidebar); border-right: 1px solid var(--lk-border);
     position: sticky; top: 0; height: 100vh; overflow-y: auto; flex-shrink: 0; }
 .brand { padding: 16px 18px; border-bottom: 1px solid var(--lk-border); color: inherit; text-decoration: none; }
@@ -22,6 +33,8 @@ body.app { background: #fafbfc; font-size: .925rem; }
 .menu-item.disabled:hover { background: none; }
 .menu-item .soon { margin-left: auto; flex-shrink: 0; font-size: .62rem; text-transform: uppercase; border: 1px solid #ced4da; border-radius: 8px; padding: 0 5px; }
 .menu-item.logout { margin: 8px 10px 14px; color: #6c757d; }
+
+/* ---- [C] Top bar and content area ---- */
 .topbar { height: 60px; background: #fff; border-bottom: 1px solid var(--lk-border); padding: 0 24px; position: sticky; top: 0; z-index: 10; }
 .topbar .crumb { font-weight: 600; }
 .topbar .ctx select { min-width: 120px; max-width: 280px; }
@@ -33,6 +46,8 @@ body.app { background: #fafbfc; font-size: .925rem; }
 .card-header { background: #fff; font-weight: 700; padding: 12px 16px; }
 .btn-primary { --bs-btn-bg: var(--lk-green); --bs-btn-border-color: var(--lk-green); --bs-btn-hover-bg: var(--lk-green-dark);
     --bs-btn-hover-border-color: var(--lk-green-dark); --bs-btn-active-bg: var(--lk-green-dark); }
+
+/* ---- [D] Forms, tables and Module 2.0 screens (format, tie-break, groups) ---- */
 .form-label { font-weight: 600; font-size: .85rem; margin-bottom: 4px; }
 .req::after { content: " *"; color: #dc3545; }
 .table > :not(caption) > * > * { padding: .55rem .75rem; }
@@ -43,6 +58,8 @@ body.app { background: #fafbfc; font-size: .925rem; }
 .tiebreak-item { border: 1px solid #ced4da; border-radius: 6px; padding: 8px 12px; background: #fff; }
 .group-card .form-select.dup { border-color: #dc3545; }
 .login-page { min-height: 100vh; background: #eef1f3; }
+
+/* ---- [E] Phones and small screens: the menu slides in ---- */
 @media (max-width: 991.98px) {
     .sidebar { position: fixed; left: -280px; z-index: 30; transition: left .2s; }
     .sidebar.open { left: 0; box-shadow: 0 0 24px rgba(0,0,0,.15); }
@@ -54,6 +71,7 @@ body.app { background: #fafbfc; font-size: .925rem; }
 .main { min-width: 0; }
 .topbar .crumb { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* ---- [F] Module 4.0 and Module 5.0 screens ---- */
 /* Module 4.0: upload previews and registration steps */
 .upload-thumb { width: 72px; height: 72px; flex-shrink: 0; border: 1px dashed #ced4da; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #adb5bd; font-size: 1.8rem; overflow: hidden; background: #f8f9fa; }
 .upload-thumb img { width: 100%; height: 100%; object-fit: cover; }
@@ -69,3 +87,9 @@ body.app { background: #fafbfc; font-size: .925rem; }
 .check-list li { display: flex; gap: 8px; padding: 3px 0; }
 .check-list .bi-check-lg { color: var(--lk-green); }
 .check-list .bi-exclamation-circle-fill { color: #dc3545; }
+
+/* Module 5.0: free slot choices on the reschedule page */
+.slot-options { display: grid; gap: 8px; }
+.slot-option { display: flex; align-items: center; flex-wrap: wrap; border: 1px solid var(--lk-border); border-radius: 8px; padding: 10px 14px; cursor: pointer; }
+.slot-option:has(input:checked) { border-color: var(--lk-green); box-shadow: 0 0 0 1px var(--lk-green); }
+.slot-option.disabled { color: #adb5bd; cursor: not-allowed; background: #f8f9fa; }

@@ -1,12 +1,30 @@
 <?php
 /**
- * lk_1002 Manage team manager accounts (Module 1.0, sub-process 1.2). Screen: Figure 4.2.
- * The administrator creates, edits, deactivates and resets the accounts of team managers.
+ * ============================================================================
+ *  MODULE 1.0  User Management
+ *  PROGRAM     lk_1002 Manage team manager accounts          (DFD 1.2)
+ *  SCREEN      Figure 4.2 Team Manager Accounts              USER: Administrator
+ * ============================================================================
+ *  The administrator creates, edits, deactivates and resets the accounts
+ *  of team managers. New accounts get a temporary password (made by
+ *  makePassword() in assets/js/app.js; a reset uses temp_password() in
+ *  includes/helpers.php) and must change it at first login.
+ *
+ *  Sections in this file (search for the letter, e.g. "[B]"):
+ *   [A] Load the account being edited (?edit=ID)
+ *   [B] Form actions: [B1] save account, [B2] reset password / activate
+ *   [C] Account list data (search and paging)
+ *   [D] Account form (left)
+ *   [E] Account list with Reset and Deactivate buttons (right)
+ * ============================================================================
  */
 require __DIR__ . '/../includes/init.php';
 $admin = require_login('admin');
 handle_context_switch($pdo);
 
+/* ----------------------------------------------------------------------------
+ *  [A] Load the account being edited (?edit=ID)
+ * ---------------------------------------------------------------------------- */
 $editId = (int) ($_GET['edit'] ?? $_POST['user_id'] ?? 0);
 $form = ['full_name' => '', 'club_name' => '', 'phone' => '', 'email' => '', 'username' => '', 'temp_password' => '', 'must_change_pw' => 1];
 $errors = [];
@@ -22,11 +40,15 @@ if ($editId) {
     $form = array_merge($form, $editing);
 }
 
+/* ----------------------------------------------------------------------------
+ *  [B] Form actions (POST)
+ * ---------------------------------------------------------------------------- */
 if (is_post()) {
     check_csrf();
     $action = $_POST['action'] ?? '';
 
     if ($action === 'save') {
+        // ---- [B1] Save a new or edited account (temporary password is hashed) ----
         foreach (['full_name', 'club_name', 'phone', 'email', 'username', 'temp_password'] as $k) {
             $form[$k] = input($k);
         }
@@ -74,6 +96,7 @@ if (is_post()) {
             redirect('admin/accounts.php');
         }
     } elseif ($action === 'reset' || $action === 'toggle') {
+        // ---- [B2] Reset the password, or activate / deactivate the account ----
         $id = (int) ($_POST['id'] ?? 0);
         $stmt = $pdo->prepare("SELECT * FROM users WHERE user_id = ? AND role = 'team_manager'");
         $stmt->execute([$id]);
@@ -94,6 +117,9 @@ if (is_post()) {
     }
 }
 
+/* ----------------------------------------------------------------------------
+ *  [C] Account list data (search and paging)
+ * ---------------------------------------------------------------------------- */
 // List with search and paging (8 per page, as in the design)
 $q = trim((string) ($_GET['q'] ?? ''));
 $page = max(1, (int) ($_GET['page'] ?? 1));
@@ -132,6 +158,7 @@ function field(string $name, string $label, array $form, array $errors, bool $re
 </div>
 <div class="row g-4">
     <div class="col-lg-5">
+        <!-- ===== [D] Account form (left) ===== -->
         <div class="card">
             <div class="card-header"><?= $editId ? 'Edit Account' : 'New Team Manager Account' ?></div>
             <form method="post" novalidate>
@@ -170,6 +197,7 @@ function field(string $name, string $label, array $form, array $errors, bool $re
         </div>
     </div>
     <div class="col-lg-7">
+        <!-- ===== [E] Account list with Reset and Deactivate buttons (right) ===== -->
         <div class="card">
             <div class="card-header d-flex align-items-center justify-content-between">
                 <span>Accounts (<?= $total ?>)</span>

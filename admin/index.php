@@ -1,13 +1,27 @@
 <?php
 /**
- * Administrator dashboard. The full dashboard with graphs is program lk_9001 (Module 9);
- * this version shows the setup progress of the selected competition.
+ * ============================================================================
+ *  MODULE 9.0  Reports and Dashboard (early version)
+ *  PROGRAM     part of lk_9001 Dashboard                     (DFD 9.1)
+ *  SCREEN      Administrator dashboard                       USER: Administrator
+ * ============================================================================
+ *  The full dashboard with graphs is built in Module 9.0. This version
+ *  shows the setup progress of the selected competition.
+ *
+ *  Sections in this file (search for the letter, e.g. "[B]"):
+ *   [A] Summary numbers (stat cards)
+ *   [B] Setup progress of each category
+ *   [C] Setup progress table (HTML)
+ * ============================================================================
  */
 require __DIR__ . '/../includes/init.php';
 $admin = require_login('admin');
 handle_context_switch($pdo);
 $comp = current_competition($pdo);
 
+/* ----------------------------------------------------------------------------
+ *  [A] Summary numbers (stat cards)
+ * ---------------------------------------------------------------------------- */
 $count = fn (string $sql, array $p = []) => (function () use ($pdo, $sql, $p) {
     $s = $pdo->prepare($sql);
     $s->execute($p);
@@ -22,6 +36,9 @@ $stats = [
 
 $pending = $comp ? $count("SELECT COUNT(*) FROM teams t JOIN categories k ON k.category_id = t.category_id WHERE k.competition_id = ? AND t.reg_status = 'pending'", [$comp['competition_id']]) : 0;
 
+/* ----------------------------------------------------------------------------
+ *  [B] Setup progress of each category
+ * ---------------------------------------------------------------------------- */
 $cats = [];
 if ($comp) {
     $s = $pdo->prepare("SELECT k.category_id, k.name,
@@ -56,6 +73,7 @@ $tick = fn (bool $ok) => $ok ? '<i class="bi bi-check-circle-fill text-success">
         </div>
     <?php endforeach; ?>
 </div>
+<!-- ===== [C] Setup progress table ===== -->
 <div class="card">
     <div class="card-header">Setup progress of each category</div>
     <?php if (!$comp): ?>

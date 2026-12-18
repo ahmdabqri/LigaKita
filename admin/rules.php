@@ -1,7 +1,20 @@
 <?php
 /**
- * lk_2003 Set competition rules (Module 2.0, sub-process 2.3). Screen: Figure 4.5.
- * Rules are stored per category because the tie-break order and qualification rules differ between competitions.
+ * ============================================================================
+ *  MODULE 2.0  Competition, Category and Group Management
+ *  PROGRAM     lk_2003 Set competition rules                 (DFD 2.3)
+ *  SCREEN      Figure 4.5 Competition Rules                  USER: Administrator
+ * ============================================================================
+ *  Rules are stored per category because the tie-break order and
+ *  qualification rules differ between competitions. max_per_day is used
+ *  by the fixture generator (Module 5.0).
+ *
+ *  Sections in this file (search for the letter, e.g. "[B]"):
+ *   [A] Default rules and the saved rules of the category
+ *   [B] Validate and save the rules
+ *   [C] Rules form (points, tie-break, qualification, discipline)
+ *   [D] Page script for the tie-break order list
+ * ============================================================================
  */
 require __DIR__ . '/../includes/init.php';
 require_login('admin');
@@ -9,6 +22,9 @@ handle_context_switch($pdo);
 $comp = current_competition($pdo);
 $cat = current_category($pdo);
 
+/* ----------------------------------------------------------------------------
+ *  [A] Default rules and the saved rules of the category
+ * ---------------------------------------------------------------------------- */
 $defaults = ['pts_win' => 3, 'pts_draw' => 1, 'pts_loss' => 0, 'tiebreak_order' => 'GD,GF,H2H,FP', 'qualify_per_group' => 2, 'best_thirds' => 0,
     'ko_draw_rule' => 'et_pens', 'yellow_limit' => 2, 'red_ban' => 1, 'clear_yellows' => 0, 'max_per_day' => 1];
 $form = $defaults;
@@ -24,6 +40,9 @@ if ($cat) {
     }
 }
 
+/* ----------------------------------------------------------------------------
+ *  [B] Validate and save the rules
+ * ---------------------------------------------------------------------------- */
 if ($cat && is_post()) {
     check_csrf();
     $int = function (string $k, int $min, int $max) use (&$errors, &$form, $defaults): int {
@@ -102,6 +121,7 @@ function num(string $name, string $label, array $form, array $errors, int $min, 
 </div>
 <?php if (!$comp): need_setup('competition'); elseif (!$cat): need_setup('category'); else: ?>
 <?php if (!$saved): ?><div class="alert alert-warning"><i class="bi bi-exclamation-triangle me-1"></i>No rules saved for <?= e($cat['name']) ?> yet. The default values are shown. Press Save Rules to keep them.</div><?php endif; ?>
+<!-- ===== [C] Rules form (points, tie-break, qualification, discipline) ===== -->
 <form method="post" novalidate>
     <?= csrf_field() ?>
     <div class="row g-4">
@@ -176,6 +196,7 @@ function num(string $name, string $label, array $form, array $errors, int $min, 
         </span>
     </div>
 </form>
+<!-- ===== [D] Page script for the tie-break order list ===== -->
 <script>
     const TB_LABELS = <?= json_encode(TIEBREAKS) ?>;
     const N_GROUPS = <?= $nGroups ?>;

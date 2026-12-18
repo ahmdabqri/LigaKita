@@ -1,18 +1,20 @@
 -- LigaKita sample data for testing and demonstration (fictional names).
 -- Import AFTER ligakita.sql. Team manager logins: benutfc_mgr ... penerokfc_mgr, password manager123
--- Includes 3 venues and 18 match slots (3 Saturdays) for Pontian District Youth Cup 2026.
+-- Includes 3 venues, 18 group-stage match slots (3 Saturdays) plus 10 slots for reschedules and the knockout days for Pontian District Youth Cup 2026.
 -- Also includes U15 squads (approved) and four U17 registrations for the approval screen.
 USE ligakita;
 
 INSERT INTO competitions (competition_id, created_by, name, season, organiser, format, start_date, end_date, description, status) VALUES
 (1, 1, 'Pontian District Youth Cup 2026', 2026, 'Pontian District Football Association', 'group_knockout', '2026-12-12', '2027-01-09', 'Sample competition for testing.', 'upcoming'),
-(2, 1, 'Kukup Community League 2026', 2026, 'Kukup Community Committee', 'league', '2026-10-03', '2026-12-19', NULL, 'ongoing');
+(2, 1, 'Kukup Community League 2026', 2026, 'Kukup Community Committee', 'league', '2026-10-03', '2026-12-19', NULL, 'ongoing'),
+(3, 1, 'Piala Belia Benut 2027', 2027, 'Benut Youth Football Committee', 'group_knockout', '2027-03-06', '2027-03-28', 'Sample competition that is still open for team registration.', 'upcoming');
 
 INSERT INTO categories (category_id, competition_id, name, born_on_or_after, min_squad, max_squad, half_minutes, reg_closes) VALUES
 (1, 1, 'U12', '2014-01-01', 11, 18, 25, '2026-12-05'),
 (2, 1, 'U15', '2011-01-01', 11, 20, 30, '2026-12-05'),
 (3, 1, 'U17', '2009-01-01', 11, 22, 35, '2026-12-05'),
-(4, 2, 'OPEN', '1950-01-01', 11, 25, 40, '2026-09-26');
+(4, 2, 'OPEN', '1950-01-01', 11, 25, 40, '2026-09-26'),
+(5, 3, 'U17', '2010-01-01', 11, 22, 35, '2027-02-27');
 
 INSERT INTO competition_rules (category_id, pts_win, pts_draw, pts_loss, tiebreak_order, qualify_per_group, best_thirds, ko_draw_rule, yellow_limit, red_ban, clear_yellows, max_per_day) VALUES
 (2, 3, 1, 0, 'GD,GF,H2H,FP', 2, 2, 'et_pens', 2, 1, 0, 1);
@@ -504,3 +506,26 @@ INSERT INTO team_players (team_player_id, team_id, player_id, jersey_no, positio
 (208, 16, 207, 10, 'DF', 'pending'),
 (209, 16, 208, 17, 'DF', 'pending'),
 (210, 16, 209, 19, 'MF', 'pending');
+
+-- Module 5.0: extra match slots.
+--   Wed 30/12/2026 evening slots, free for rescheduling postponed matches (lk_5002).
+--   Knockout days: quarter-finals Sat 02/01/2027, semi-finals Wed 06/01/2027, final Sat 09/01/2027.
+INSERT INTO match_slots (competition_id, venue_id, slot_date, kickoff, length_min) VALUES
+(1, 1, '2026-12-30', '16:30:00', 90),
+(1, 1, '2026-12-30', '18:00:00', 90),
+(1, 2, '2026-12-30', '16:30:00', 90),
+(1, 1, '2027-01-02', '08:00:00', 90),
+(1, 1, '2027-01-02', '09:30:00', 90),
+(1, 2, '2027-01-02', '08:00:00', 90),
+(1, 2, '2027-01-02', '09:30:00', 90),
+(1, 1, '2027-01-06', '16:30:00', 90),
+(1, 2, '2027-01-06', '16:30:00', 90),
+(1, 1, '2027-01-09', '16:30:00', 90);
+
+-- Groups of U15 (result of the draw, lk_2004), so fixtures can be generated straight away.
+-- They can still be redrawn on the Groups page until the group fixtures are published.
+INSERT INTO `groups` (group_id, category_id, group_name) VALUES (1, 2, 'A'), (2, 2, 'B'), (3, 2, 'C');
+INSERT INTO group_teams (group_id, team_id) VALUES
+(1, 1), (1, 4), (1, 2), (1, 3),
+(2, 5), (2, 8), (2, 6), (2, 7),
+(3, 9), (3, 12), (3, 10), (3, 11);

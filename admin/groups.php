@@ -1,7 +1,21 @@
 <?php
 /**
- * lk_2004 Create groups and assign teams (Module 2.0, sub-process 2.4). Screen: Figure 4.9.
- * The administrator enters the result of the draw, or lets the system draw the groups at random.
+ * ============================================================================
+ *  MODULE 2.0  Competition, Category and Group Management
+ *  PROGRAM     lk_2004 Create groups and assign teams        (DFD 2.4)
+ *  SCREEN      Figure 4.9 Groups                             USER: Administrator
+ * ============================================================================
+ *  The administrator enters the result of the draw, or lets the system
+ *  draw the groups at random. Groups are locked once group fixtures
+ *  are published (Module 5.0).
+ *
+ *  Sections in this file (search for the letter, e.g. "[B]"):
+ *   [A] Load the approved teams and the saved groups
+ *   [B] Form layout (number of groups, teams per group)
+ *   [C] Form actions: [C1] random draw, [C2] save or resize
+ *   [D] Groups screen (settings, team list, one card per group)
+ *   [E] Page script: duplicate check and resize
+ * ============================================================================
  */
 require __DIR__ . '/../includes/init.php';
 require_login('admin');
@@ -9,6 +23,9 @@ handle_context_switch($pdo);
 $comp = current_competition($pdo);
 $cat = current_category($pdo);
 
+/* ----------------------------------------------------------------------------
+ *  [A] Load the approved teams and the saved groups
+ * ---------------------------------------------------------------------------- */
 $teams = [];      // team_id => team_name (approved teams of the category)
 $existing = [];   // group letter => [team_id, ...]
 $locked = false;  // true when group fixtures already exist
@@ -31,6 +48,9 @@ if ($cat) {
     $locked = $s->fetchColumn() > 0;
 }
 
+/* ----------------------------------------------------------------------------
+ *  [B] Form layout (number of groups, teams per group)
+ * ---------------------------------------------------------------------------- */
 // Layout of the form: number of groups and teams per group
 $nTeams = count($teams);
 $nGroups = (int) ($_POST['n_groups'] ?? $_GET['n_groups'] ?? (count($existing) ?: min(4, max(1, (int) ceil($nTeams / 4)))));
@@ -47,6 +67,9 @@ foreach ($letters as $L) {
 $method = $_POST['method'] ?? 'manual';
 $errors = [];
 
+/* ----------------------------------------------------------------------------
+ *  [C] Form actions (POST)
+ * ---------------------------------------------------------------------------- */
 if ($cat && is_post()) {
     check_csrf();
     $action = $_POST['action'] ?? '';
@@ -55,6 +78,7 @@ if ($cat && is_post()) {
         redirect('admin/groups.php');
     }
     if ($action === 'draw') {
+        // ---- [C1] Random draw ----
         // Random draw: shuffle the approved teams and deal them into the groups in turn.
         $ids = array_keys($teams);
         shuffle($ids);
@@ -75,6 +99,7 @@ if ($cat && is_post()) {
             flash('info', 'Random draw done. Check the groups, then press Save Groups to keep them.');
         }
     } elseif ($action === 'save' || $action === 'resize') {
+        // ---- [C2] Save the groups, or redraw the form with a new size ----
         $sent = $_POST['slot'] ?? [];
         foreach ($letters as $L) {
             for ($i = 0; $i < $perGroup; $i++) {
@@ -140,6 +165,7 @@ require __DIR__ . '/../includes/header.php';
 <?php if (!$teams): ?>
     <div class="alert alert-info">There are no approved teams in <?= e($cat['name']) ?> yet. Teams appear here after their registration is approved (Module 4).</div>
 <?php else: ?>
+<!-- ===== [D] Groups screen (settings, team list, one card per group) ===== -->
 <form method="post" id="groups-form">
     <?= csrf_field() ?>
     <div class="card mb-4">
@@ -217,6 +243,7 @@ require __DIR__ . '/../includes/header.php';
     </div>
     <input type="hidden" name="action" value="" id="resize-action" disabled>
 </form>
+<!-- ===== [E] Page script: duplicate check and resize ===== -->
 <script>
     // Show which group each team is in, and mark a team chosen twice in red.
     function refresh() {

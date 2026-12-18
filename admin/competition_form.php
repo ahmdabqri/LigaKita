@@ -1,12 +1,27 @@
 <?php
 /**
- * lk_2001 Create competition (Module 2.0, sub-process 2.1). Screen: Figure 4.3.
- * Also used to edit an existing competition.
+ * ============================================================================
+ *  MODULE 2.0  Competition, Category and Group Management
+ *  PROGRAM     lk_2001 Create competition                    (DFD 2.1)
+ *  SCREEN      Figure 4.3 Create Competition                 USER: Administrator
+ * ============================================================================
+ *  Also used to edit an existing competition (?id=ID).
+ *
+ *  Sections in this file (search for the letter, e.g. "[B]"):
+ *   [A] Load the competition being edited (?id=ID)
+ *   [B] Validate and save the competition
+ *   [C] Competition details form
+ *   [D] Next steps card
+ *   [E] Existing competitions list
+ * ============================================================================
  */
 require __DIR__ . '/../includes/init.php';
 $admin = require_login('admin');
 handle_context_switch($pdo);
 
+/* ----------------------------------------------------------------------------
+ *  [A] Load the competition being edited (?id=ID)
+ * ---------------------------------------------------------------------------- */
 $id = (int) ($_GET['id'] ?? $_POST['id'] ?? 0);
 $form = ['name' => '', 'season' => date('Y'), 'start_date' => '', 'end_date' => '', 'organiser' => '', 'format' => 'group_knockout',
     'description' => '', 'status' => 'upcoming'];
@@ -23,6 +38,9 @@ if ($id) {
     $form = array_merge($form, $row);
 }
 
+/* ----------------------------------------------------------------------------
+ *  [B] Validate and save the competition
+ * ---------------------------------------------------------------------------- */
 if (is_post()) {
     check_csrf();
     foreach (array_keys($form) as $k) {
@@ -85,6 +103,7 @@ $formatHelp = ['league' => 'Round robin, all teams play each other', 'knockout' 
 </div>
 <div class="row g-4">
     <div class="col-xl-8">
+        <!-- ===== [C] Competition details form ===== -->
         <form method="post" class="card" novalidate>
             <div class="card-header">Competition Details</div>
             <div class="card-body">
@@ -155,6 +174,7 @@ $formatHelp = ['league' => 'Round robin, all teams play each other', 'knockout' 
         </form>
     </div>
     <div class="col-xl-4">
+        <!-- ===== [D] Next steps card ===== -->
         <div class="card mb-4">
             <div class="card-header">Next steps</div>
             <div class="list-group list-group-flush">
@@ -165,6 +185,7 @@ $formatHelp = ['league' => 'Round robin, all teams play each other', 'knockout' 
                 <a class="list-group-item list-group-item-action <?= $id ? '' : 'disabled' ?>" href="<?= url('admin/groups.php') ?>">5. Create groups after the draw</a>
             </div>
         </div>
+        <!-- ===== [E] Existing competitions list ===== -->
         <div class="card">
             <div class="card-header">Existing competitions</div>
             <ul class="list-group list-group-flush">

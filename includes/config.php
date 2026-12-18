@@ -1,8 +1,12 @@
 <?php
 /**
- * LigaKita configuration.
- * The defaults suit XAMPP and Laragon (MySQL user "root" with no password).
- * Change them here if your MySQL server uses a different user or password.
+ * ============================================================================
+ *  SETTINGS    Database connection
+ * ============================================================================
+ *  The defaults suit XAMPP and Laragon (MySQL user "root" with no password).
+ *  To change them, copy this array into includes/config.local.php
+ *  (ignored by Git) and change the values there.
+ * ============================================================================
  */
 return [
     'db_host' => '127.0.0.1',

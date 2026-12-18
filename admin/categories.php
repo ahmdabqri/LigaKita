@@ -1,12 +1,28 @@
 <?php
 /**
- * lk_2002 Manage categories and age limits (Module 2.0, sub-process 2.2). Screen: Figure 4.4.
+ * ============================================================================
+ *  MODULE 2.0  Competition, Category and Group Management
+ *  PROGRAM     lk_2002 Manage categories and age limits      (DFD 2.2)
+ *  SCREEN      Figure 4.4 Categories                         USER: Administrator
+ * ============================================================================
+ *  Categories (for example U15, U17) of the competition chosen in the top
+ *  bar, with the birth date limit, squad size and registration closing date.
+ *
+ *  Sections in this file (search for the letter, e.g. "[B]"):
+ *   [A] Load the category being edited (?edit=ID)
+ *   [B] Form actions: [B1] delete, otherwise validate and save
+ *   [C] Category form (left)
+ *   [D] Category list (right)
+ * ============================================================================
  */
 require __DIR__ . '/../includes/init.php';
 require_login('admin');
 handle_context_switch($pdo);
 $comp = current_competition($pdo);
 
+/* ----------------------------------------------------------------------------
+ *  [A] Load the category being edited (?edit=ID)
+ * ---------------------------------------------------------------------------- */
 $editId = (int) ($_GET['edit'] ?? $_POST['category_id'] ?? 0);
 $form = ['name' => '', 'born_on_or_after' => '', 'min_squad' => '11', 'max_squad' => '20', 'half_minutes' => '30', 'reg_closes' => ''];
 $errors = [];
@@ -21,11 +37,15 @@ if ($comp && $editId) {
     }
 }
 
+/* ----------------------------------------------------------------------------
+ *  [B] Form actions (POST): delete, or validate and save
+ * ---------------------------------------------------------------------------- */
 if ($comp && is_post()) {
     check_csrf();
     $action = $_POST['action'] ?? '';
 
     if ($action === 'delete') {
+        // ---- [B1] Delete a category ----
         $id = (int) ($_POST['id'] ?? 0);
         $stmt = $pdo->prepare('SELECT (SELECT COUNT(*) FROM teams WHERE category_id = ?) + (SELECT COUNT(*) FROM matches WHERE category_id = ?)');
         $stmt->execute([$id, $id]);
@@ -112,6 +132,7 @@ require __DIR__ . '/../includes/header.php';
 <?php if (!$comp): need_setup('competition'); else: ?>
 <div class="row g-4">
     <div class="col-lg-5">
+        <!-- ===== [C] Category form (left) ===== -->
         <form method="post" class="card" novalidate>
             <div class="card-header"><?= $editId ? 'Edit Category' : 'Add Category' ?></div>
             <div class="card-body">
@@ -163,6 +184,7 @@ require __DIR__ . '/../includes/header.php';
         </form>
     </div>
     <div class="col-lg-7">
+        <!-- ===== [D] Category list (right) ===== -->
         <div class="card">
             <div class="card-header">Categories in this competition</div>
             <div class="table-responsive">

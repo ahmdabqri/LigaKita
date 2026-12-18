@@ -1,8 +1,18 @@
 <?php
 /**
- * lk_4004 View squad status (Module 4.0, sub-process 4.4). Screen: Figure 4.21.
- * Shows the team manager which approved players can play in the next match:
- * Eligible, Suspended, or At risk (one more yellow card means a ban).
+ * ============================================================================
+ *  MODULE 4.0  Team and Player Registration
+ *  PROGRAM     lk_4004 View squad status                     (DFD 4.4)
+ *  SCREEN      Figure 4.21 Squad Status                      USER: Team manager
+ * ============================================================================
+ *  Shows the team manager which approved players can play in the next
+ *  match: Eligible, Suspended, or At risk (one more yellow card means a
+ *  ban). The status is worked out by squad_status() in includes/teams.php.
+ *
+ *  Sections in this file (search for the letter, e.g. "[B]"):
+ *   [A] Work out each player's status
+ *   [B] Player list with status filter (HTML)
+ * ============================================================================
  */
 require __DIR__ . '/../includes/init.php';
 $user = require_login('team_manager');
@@ -11,6 +21,10 @@ if (!$team) {
     flash('info', 'Register your team first.');
     redirect('manager/team.php');
 }
+
+/* ----------------------------------------------------------------------------
+ *  [A] Work out each player's status (Eligible, Suspended, At risk)
+ * ---------------------------------------------------------------------------- */
 $data = squad_status($pdo, $team);
 $players = $data['players'];
 $count = array_count_values(array_column($players, 'state')) + ['Eligible' => 0, 'Suspended' => 0, 'At risk' => 0];
@@ -51,6 +65,7 @@ $badge = ['Eligible' => 'text-bg-light border', 'Suspended' => 'text-bg-dark', '
         </div>
     <?php endforeach; ?>
 </div>
+<!-- ===== [B] Player list with status filter ===== -->
 <div class="card">
     <div class="card-header d-flex flex-wrap align-items-center gap-2">
         <span class="me-auto">Players</span>

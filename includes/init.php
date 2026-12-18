@@ -1,7 +1,15 @@
 <?php
 /**
- * Loaded at the top of every page: starts the session, connects to the
- * database and loads the shared helper functions.
+ * ============================================================================
+ *  STARTUP     Loaded at the top of every page
+ * ============================================================================
+ *  Starts the session, connects to the database ($pdo) and loads the
+ *  shared functions:
+ *    helpers.php   every module (escaping, CSRF, dates, top bar choice)
+ *    auth.php      Module 1.0 login and role checks
+ *    teams.php     Module 4.0 team and player registration
+ *    fixtures.php  Module 5.0 fixture and bracket generation
+ * ============================================================================
  */
 declare(strict_types=1);
 
@@ -44,3 +52,4 @@ try {
 require __DIR__ . '/helpers.php';
 require __DIR__ . '/auth.php';
 require __DIR__ . '/teams.php';
+require __DIR__ . '/fixtures.php';

@@ -1,15 +1,34 @@
 <?php
 /**
- * lk_1001 Log in and log out (Module 1.0, sub-process 1.1). Screen: Figure 4.1.
+ * ============================================================================
+ *  MODULE 1.0  User Management
+ *  PROGRAM     lk_1001 Log in and log out                    (DFD 1.1)
+ *  SCREEN      Figure 4.1 Login                              USER: Administrator, team manager
+ * ============================================================================
+ *  Checks the username and password, then opens the dashboard of the
+ *  user's role. Logging out is in logout.php.
+ *
+ *  Sections in this file (search for the letter, e.g. "[B]"):
+ *   [A] Already logged in: go straight to the dashboard
+ *   [B] Check the username and password (Login button)
+ *   [C] Login screen (HTML)
+ * ============================================================================
  */
 require __DIR__ . '/includes/init.php';
 
+/* ----------------------------------------------------------------------------
+ *  [A] Already logged in: go straight to the dashboard
+ * ---------------------------------------------------------------------------- */
 if ($u = current_user()) {
     redirect(home_for($u));
 }
 
 $username = '';
 $error = '';
+
+/* ----------------------------------------------------------------------------
+ *  [B] Check the username and password (Login button)
+ * ---------------------------------------------------------------------------- */
 if (is_post()) {
     check_csrf();
     $username = input('username');
@@ -47,6 +66,7 @@ if (is_post()) {
     }
 }
 ?>
+<!-- ===== [C] Login screen (HTML) ===== -->
 <!doctype html>
 <html lang="en">
 <head>

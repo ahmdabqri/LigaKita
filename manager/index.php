@@ -1,11 +1,25 @@
 <?php
 /**
- * Team manager dashboard: the manager's teams with their registration status and next step,
- * and the competitions that are open for registration.
+ * ============================================================================
+ *  MODULE 4.0  Team and Player Registration
+ *  PROGRAM     Team manager dashboard (part of lk_9001)
+ *  SCREEN      Team manager dashboard                        USER: Team manager
+ * ============================================================================
+ *  The manager's teams with their registration status and next step,
+ *  and the competitions that are open for registration.
+ *
+ *  Sections in this file (search for the letter, e.g. "[B]"):
+ *   [A] Load the manager's club, teams and open competitions
+ *   [B] Competitions open for registration (left)
+ *   [C] My teams with status and next step (right)
+ * ============================================================================
  */
 require __DIR__ . '/../includes/init.php';
 $user = require_login('team_manager');
 
+/* ----------------------------------------------------------------------------
+ *  [A] Load the manager's club, teams and open competitions
+ * ---------------------------------------------------------------------------- */
 $s = $pdo->prepare('SELECT club_name FROM users WHERE user_id = ?');
 $s->execute([$user['user_id']]);
 $club = $s->fetchColumn();
@@ -23,6 +37,7 @@ require __DIR__ . '/../includes/header.php';
 </div>
 <div class="row g-4">
     <div class="col-lg-7">
+        <!-- ===== [B] Competitions open for registration (left) ===== -->
         <div class="card">
             <div class="card-header">Competitions open for registration</div>
             <div class="table-responsive">
@@ -39,6 +54,7 @@ require __DIR__ . '/../includes/header.php';
         </div>
     </div>
     <div class="col-lg-5">
+        <!-- ===== [C] My teams with status and next step (right) ===== -->
         <div class="card">
             <div class="card-header d-flex justify-content-between align-items-center">My teams
                 <?php if ($open): ?><a class="btn btn-sm btn-primary" href="<?= url('manager/team.php?new=1') ?>"><i class="bi bi-plus-lg"></i> Register a team</a><?php endif; ?>

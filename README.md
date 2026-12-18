@@ -14,7 +14,8 @@ are included in `assets/vendor/`, so the system runs without an internet connect
 | 2.0 Competition, Category and Group Management | lk_2001 Competitions, lk_2002 Categories, lk_2003 Competition rules, lk_2004 Groups | Done |
 | 3.0 Venue and Match Slot Management | lk_3001 Venues and match slots | Done |
 | 4.0 Team and Player Registration | lk_4001 Register team, lk_4002 Register player and check eligibility, lk_4003 Approve registration, lk_4004 Squad status | Done |
-| 5.0 to 9.0 | Fixtures, results, knockout, standings, reports | Not started (shown as "soon" in the menu) |
+| 5.0 Fixture and Bracket Generation | lk_5001 Generate fixtures and bracket, lk_5002 Reschedule postponed match | Done |
+| 6.0 to 9.0 | Results, knockout progression, standings, reports | Not started (shown as "soon" in the menu) |
 
 ## Running it on your computer (XAMPP or Laragon)
 
@@ -28,11 +29,14 @@ are included in `assets/vendor/`, so the system runs without an internet connect
    `git clone https://github.com/ahmdabqri/LigaKita.git ligakita`
 3. Open phpMyAdmin (http://localhost/phpmyadmin), go to **Import** and import
    `database/ligakita.sql`. It creates the `ligakita` database with all 15 tables and the admin account.
-4. Optional: import `database/sample_data.sql` too. It adds fictional sample data
-   (2 competitions, 4 categories, rules for U15, 12 team managers and 12 approved U15 teams)
-   so the groups page has teams to draw,
-   plus 3 venues and 18 match slots on three Saturdays, squads for the 12 U15 teams and four U17
-   registrations (three waiting for approval, one draft) to try the approval screen.
+4. Optional: import `database/sample_data.sql` too (always after `ligakita.sql`). It adds fictional sample data:
+   - 3 competitions and 5 categories. Pontian District Youth Cup 2026 is the main demo.
+     Piala Belia Benut 2027 is still open for team registration.
+   - Rules for U15, 12 team managers and 12 approved U15 teams with squads.
+     The U15 teams are already drawn into Groups A, B and C, so fixtures can be generated straight away.
+   - 3 venues and 28 match slots: 18 on three Saturdays for the group stage,
+     plus 10 for reschedules (30/12/2026) and the knockout days (02/01, 06/01 and 09/01/2027).
+   - Four U17 registrations (three waiting for approval, one draft) to try the approval screen.
 5. Open http://localhost/ligakita/
 
 ### Logins
@@ -67,7 +71,9 @@ ligakita/
 │   ├── rules.php          lk_2003 Competition rules
 │   ├── groups.php         lk_2004 Groups and group draw
 │   ├── venues.php         lk_3001 Venues and match slots
-│   └── registrations.php  lk_4003 Approve team registrations
+│   ├── registrations.php  lk_4003 Approve team registrations
+│   ├── fixtures.php       lk_5001 Generate fixtures and bracket
+│   └── reschedule.php     lk_5002 Reschedule postponed match
 ├── manager/               Team manager pages
 │   ├── index.php          Dashboard (my teams and next step)
 │   ├── team.php           lk_4001 Register team
@@ -75,9 +81,57 @@ ligakita/
 │   └── squad.php          lk_4004 Squad status
 ├── uploads/               Team logos and player photos (not stored in Git)
 ├── includes/              Config, database connection, login checks, shared layout
+│   ├── teams.php          Shared functions of Module 4.0 (eligibility checks, squad status)
+│   └── fixtures.php       Shared functions of Module 5.0 (round robin, slot placing, bracket)
 ├── assets/                CSS, JavaScript and vendor libraries (Bootstrap)
 └── database/              ligakita.sql (structure) and sample_data.sql
 ```
+
+## Finding the code of each part
+
+Every file starts with a header that names its module, program (lk_MNNN), DFD process, screen in
+Chapter 4 and user. Below the header is a list of the sections in the file. Each section is marked in the code
+with its letter, for example `[B]` or `[B2]`.
+To find the code of a program, search the whole project for its code, for example `lk_5001`
+(VS Code: Ctrl+Shift+F).
+
+| Module | Program | File | Menu item |
+|---|---|---|---|
+| 1.0 | lk_1001 Login / logout | `login.php`, `logout.php`, `includes/auth.php` | Login page |
+| 1.0 | lk_1002 Team manager accounts | `admin/accounts.php` | Team Manager Accounts |
+| 2.0 | lk_2001 Create competition | `admin/competition_form.php`, `admin/competitions.php` | Competitions |
+| 2.0 | lk_2002 Categories | `admin/categories.php` | Categories |
+| 2.0 | lk_2003 Competition rules | `admin/rules.php` | Competition Rules |
+| 2.0 | lk_2004 Groups | `admin/groups.php` | Groups |
+| 3.0 | lk_3001 Venues and match slots | `admin/venues.php` | Venues & Match Slots |
+| 4.0 | lk_4001 Register team | `manager/team.php` | Team Registration (manager) |
+| 4.0 | lk_4002 Register player | `manager/players.php`, `includes/teams.php` | Players (manager) |
+| 4.0 | lk_4003 Approve registration | `admin/registrations.php`, `includes/teams.php` | Registrations |
+| 4.0 | lk_4004 Squad status | `manager/squad.php`, `includes/teams.php` | Squad Status (manager) |
+| 5.0 | lk_5001 Generate fixtures and bracket | `admin/fixtures.php`, `includes/fixtures.php` | Fixtures & Brackets |
+| 5.0 | lk_5002 Reschedule postponed match | `admin/reschedule.php`, `includes/fixtures.php` | Fixtures & Brackets, then Postpone / Reschedule |
+
+Shared parts: `includes/init.php` (loaded first by every page), `includes/helpers.php`,
+`includes/header.php` and `includes/footer.php` (menu and layout), `assets/css/app.css` and `assets/js/app.js`.
+The schema `database/ligakita.sql` notes which data store (D1 to D7) and module each table belongs to.
+
+## How Module 5.0 works
+
+1. Choose the competition and category in the top bar, then open **Fixtures & Brackets**.
+2. Choose the stage (group stage or knockout), the first match date and the venues, then press **Generate Fixtures**.
+   The system makes a round robin for each group (circle method). It then places each match in the first
+   free slot where no team plays more than the "max matches per day" rule and no team has two matches
+   at the same time. For the knockout stage it builds the bracket. Byes go to the top seeds.
+3. The result is a **draft** that is only kept in the session. Matches can be moved to another free slot,
+   or home and away can be swapped, before pressing **Publish Fixtures**.
+   Publishing saves the matches with status "scheduled". After that, the groups can no longer be changed.
+4. In the published list, **Postpone / Reschedule** opens lk_5002. It shows the free slots on a new date and runs
+   the clash check for each one, refuses past dates, saves the reason and can e-mail both team managers.
+   E-mail needs a mail server. On XAMPP without one, the page says so, and the managers should be told by phone or WhatsApp.
+5. The teams in knockout matches stay "Seed 1", "Winner of match N" and so on until the group results
+   are entered (Modules 6.0 and 7.0).
+
+Demo tip: for the knockout stage of the sample U15 category, choose **02/01/2027** as the first date.
 
 ## Security notes
 

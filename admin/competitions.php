@@ -1,11 +1,25 @@
 <?php
 /**
- * Competitions list (Module 2.0). Lists all competitions with links to create, edit or delete one.
+ * ============================================================================
+ *  MODULE 2.0  Competition, Category and Group Management
+ *  PROGRAM     Competition list (opens lk_2001 Create competition)
+ *  SCREEN      Competitions                                  USER: Administrator
+ * ============================================================================
+ *  Lists all competitions with links to create, edit or delete one.
+ *
+ *  Sections in this file (search for the letter, e.g. "[B]"):
+ *   [A] Delete a competition (only when it has no categories)
+ *   [B] Load all competitions
+ *   [C] Competition table
+ * ============================================================================
  */
 require __DIR__ . '/../includes/init.php';
 require_login('admin');
 handle_context_switch($pdo);
 
+/* ----------------------------------------------------------------------------
+ *  [A] Delete a competition (only when it has no categories)
+ * ---------------------------------------------------------------------------- */
 if (is_post() && ($_POST['action'] ?? '') === 'delete') {
     check_csrf();
     $id = (int) ($_POST['id'] ?? 0);
@@ -21,6 +35,9 @@ if (is_post() && ($_POST['action'] ?? '') === 'delete') {
     redirect('admin/competitions.php');
 }
 
+/* ----------------------------------------------------------------------------
+ *  [B] Load all competitions
+ * ---------------------------------------------------------------------------- */
 $rows = $pdo->query('SELECT c.*, (SELECT COUNT(*) FROM categories k WHERE k.competition_id = c.competition_id) AS n_cat,
                             (SELECT COUNT(*) FROM teams t JOIN categories k ON k.category_id = t.category_id
                               WHERE k.competition_id = c.competition_id AND t.reg_status = \'approved\') AS n_team
@@ -39,6 +56,7 @@ $badge = ['upcoming' => 'text-bg-info', 'ongoing' => 'text-bg-success', 'complet
     </div>
     <a class="btn btn-primary" href="<?= url('admin/competition_form.php') ?>"><i class="bi bi-plus-lg"></i> Create Competition</a>
 </div>
+<!-- ===== [C] Competition table ===== -->
 <div class="card">
     <div class="table-responsive">
         <table class="table align-middle mb-0">

@@ -1,9 +1,27 @@
 <?php
 /**
- * Shared functions for Module 4.0 Team and Player Registration:
- * the team chosen by a team manager, uploads, eligibility checks and squad status.
+ * ============================================================================
+ *  MODULE 4.0  Team and Player Registration : shared functions
+ * ============================================================================
+ *  Used by : manager/team.php    (lk_4001 Register team)
+ *            manager/players.php (lk_4002 Register player)
+ *            admin/registrations.php (lk_4003 Approve registration)
+ *            manager/squad.php   (lk_4004 Squad status)
+ *  Tables  : teams, players, team_players (D4 Teams and Players)
+ *
+ *  Sections in this file (search for the letter, e.g. "[B]"):
+ *   [A] Fixed lists and the status badge
+ *   [B] The team manager's teams
+ *   [C] Logo and photo uploads
+ *   [D] MyKad / birth certificate numbers
+ *   [E] Players and the automatic registration checks (lk_4002, lk_4003)
+ *   [F] Squad status: eligible, suspended, at risk (lk_4004)
+ * ============================================================================
  */
 
+/* ----------------------------------------------------------------------------
+ *  [A] Fixed lists and the status badge
+ * ---------------------------------------------------------------------------- */
 const POSITIONS = ['GK' => 'Goalkeeper', 'DF' => 'Defender', 'MF' => 'Midfielder', 'FW' => 'Forward'];
 const REG_STATUS = [
     'draft' => ['Draft', 'text-bg-light border'],
@@ -18,6 +36,9 @@ function status_badge(string $status): string
     return '<span class="badge ' . $class . '">' . e($label) . '</span>';
 }
 
+/* ----------------------------------------------------------------------------
+ *  [B] The team manager's teams
+ * ---------------------------------------------------------------------------- */
 /** All teams of a team manager, newest competition first. */
 function my_teams(PDO $pdo, int $userId): array
 {
@@ -55,6 +76,9 @@ function team_editable(array $team): bool
     return in_array($team['reg_status'], ['draft', 'rejected'], true) && $team['reg_closes'] >= date('Y-m-d');
 }
 
+/* ----------------------------------------------------------------------------
+ *  [C] Logo and photo uploads
+ * ---------------------------------------------------------------------------- */
 /**
  * Save an uploaded JPG or PNG (max 2 MB) into uploads/<folder>/.
  * Returns [path relative to the project folder or null if no file was chosen, error message or null].
@@ -95,6 +119,9 @@ function delete_upload(?string $path): void
     }
 }
 
+/* ----------------------------------------------------------------------------
+ *  [D] MyKad / birth certificate numbers
+ * ---------------------------------------------------------------------------- */
 /** MyKad / birth certificate number as 12 digits, or null if it is not 12 digits. */
 function clean_id_number(string $value): ?string
 {
@@ -116,6 +143,9 @@ function id_birth_date(string $digits): ?string
     return valid_date(sprintf('%04d-%s-%s', $year, substr($digits, 2, 2), substr($digits, 4, 2)));
 }
 
+/* ----------------------------------------------------------------------------
+ *  [E] Players and the automatic registration checks (lk_4002, lk_4003)
+ * ---------------------------------------------------------------------------- */
 /** Players of a team with their details, by jersey number. */
 function team_players(PDO $pdo, int $teamId): array
 {
@@ -178,6 +208,9 @@ function checks_pass(array $checks): bool
     return !in_array(false, array_column($checks, 0), true);
 }
 
+/* ----------------------------------------------------------------------------
+ *  [F] Squad status: eligible, suspended, at risk (lk_4004)
+ * ---------------------------------------------------------------------------- */
 /**
  * Squad status of lk_4004: goals and cards of each approved player and whether they can play next.
  * Returns ['players' => [...], 'next' => next match or null, 'limit' => yellow limit, 'played' => team matches completed].

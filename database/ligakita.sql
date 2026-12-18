@@ -1,6 +1,17 @@
 -- LigaKita: Web-Based Football Tournament Management System
 -- Database schema (15 tables). Matches the data dictionary in Chapter 4, section 4.3.3.
 -- Import this file in phpMyAdmin (Import tab) or run: mysql -u root < database/ligakita.sql
+--
+-- Which module writes each data store (Chapter 3 DFD data stores D1 to D7):
+--   D1 Users                users                                        Module 1.0
+--   D2 Competitions         competitions, categories, competition_rules,
+--                           groups, group_teams                          Module 2.0
+--   D3 Venues and Slots     venues, match_slots                          Module 3.0
+--   D4 Teams and Players    teams, players, team_players                 Module 4.0
+--   D5 Matches              matches                                      Module 5.0 (results: 6.0, knockout: 7.0)
+--   D6 Results and Events   match_results, match_events                  Module 6.0
+--   D7 Suspensions          suspensions                                  Module 6.0
+-- Each CREATE TABLE below starts with a comment naming its data store.
 
 CREATE DATABASE IF NOT EXISTS ligakita CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE ligakita;

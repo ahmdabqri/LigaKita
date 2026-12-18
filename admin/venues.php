@@ -1,14 +1,33 @@
 <?php
 /**
- * lk_3001 Manage venues and match slots (Module 3.0, sub-processes 3.1 and 3.2). Screen: Figure 4.6.
- * Venues are shared by all competitions. Match slots belong to the competition chosen in the top bar,
- * and the fixture generator (Module 6.0) only places matches into these slots.
+ * ============================================================================
+ *  MODULE 3.0  Venue and Match Slot Management
+ *  PROGRAM     lk_3001 Manage venues and match slots         (DFD 3.1, 3.2)
+ *  SCREEN      Figure 4.6 Venues and Match Slots             USER: Administrator
+ * ============================================================================
+ *  Venues are shared by all competitions. Match slots belong to the
+ *  competition chosen in the top bar, and the fixture generator
+ *  (Module 5.0, lk_5001) only places matches into these slots.
+ *
+ *  Sections in this file (search for the letter, e.g. "[B]"):
+ *   [A] Small time helpers
+ *   [B] Form actions: [B1] venues (DFD 3.1), [B2] match slots (DFD 3.2)
+ *   [C] Data for the page
+ *   [D] Venue form (left, top)
+ *   [E] Add Match Slots form (left, bottom)
+ *   [F] Venue list (right)
+ *   [G] Match slots of the chosen day (right)
+ *   [H] Page script: live preview of kick-off times
+ * ============================================================================
  */
 require __DIR__ . '/../includes/init.php';
 require_login('admin');
 handle_context_switch($pdo);
 $comp = current_competition($pdo);
 
+/* ----------------------------------------------------------------------------
+ *  [A] Small time helpers
+ * ---------------------------------------------------------------------------- */
 /** Minutes after midnight for a HH:MM or HH:MM:SS time. */
 function to_minutes(string $time): int
 {
@@ -41,11 +60,14 @@ if ($editVenue) {
     }
 }
 
+/* ----------------------------------------------------------------------------
+ *  [B] Form actions (POST)
+ * ---------------------------------------------------------------------------- */
 if (is_post()) {
     check_csrf();
     $action = $_POST['action'] ?? '';
 
-    // ---- 3.1 Add or edit a venue
+    // ---- [B1] DFD 3.1 Add, edit or delete a venue ----
     if ($action === 'save_venue') {
         $venueForm = ['name' => input('name'), 'town' => input('town')];
         if ($venueForm['name'] === '' || mb_strlen($venueForm['name']) > 100) {
@@ -86,7 +108,7 @@ if (is_post()) {
         redirect('admin/venues.php');
     }
 
-    // ---- 3.2 Generate match slots for one venue and match day
+    // ---- [B2] DFD 3.2 Generate match slots for one venue and match day, delete slots ----
     if ($action === 'generate' && $comp) {
         foreach (array_keys($slotForm) as $k) {
             $slotForm[$k] = input($k);
@@ -177,7 +199,9 @@ if (is_post()) {
     }
 }
 
-// ---- Data for the page
+/* ----------------------------------------------------------------------------
+ *  [C] Data for the page
+ * ---------------------------------------------------------------------------- */
 $venues = $pdo->query('SELECT v.*, (SELECT COUNT(*) FROM match_slots s WHERE s.venue_id = v.venue_id) AS n_slot
                          FROM venues v ORDER BY v.name')->fetchAll();
 
@@ -225,6 +249,7 @@ require __DIR__ . '/../includes/header.php';
 </div>
 <div class="row g-4">
     <div class="col-xl-5">
+        <!-- ===== [D] Venue form (left, top) ===== -->
         <form method="post" class="card mb-4" novalidate id="venue-form">
             <div class="card-header"><?= $editVenue ? 'Edit Venue' : 'Add Venue' ?></div>
             <div class="card-body">
@@ -248,6 +273,7 @@ require __DIR__ . '/../includes/header.php';
             </div>
         </form>
 
+        <!-- ===== [E] Add Match Slots form (left, bottom) ===== -->
         <form method="post" class="card" novalidate id="slot-form">
             <div class="card-header">Add Match Slots</div>
             <?php if (!$comp): ?>
@@ -307,6 +333,7 @@ require __DIR__ . '/../includes/header.php';
     </div>
 
     <div class="col-xl-7">
+        <!-- ===== [F] Venue list (right) ===== -->
         <div class="card mb-4">
             <div class="card-header">Venues (<?= count($venues) ?>)</div>
             <div class="table-responsive">
@@ -334,6 +361,7 @@ require __DIR__ . '/../includes/header.php';
         </div>
 
         <?php if ($comp): ?>
+        <!-- ===== [G] Match slots of the chosen day (right) ===== -->
         <div class="card">
             <div class="card-header d-flex flex-wrap align-items-center gap-2">
                 <span class="me-auto">Match Slots</span>
@@ -388,6 +416,7 @@ require __DIR__ . '/../includes/header.php';
         <?php endif; ?>
     </div>
 </div>
+<!-- ===== [H] Page script: live preview of kick-off times ===== -->
 <script>
 // Live preview of the kick-off times that Generate Slots will create.
 (function () {

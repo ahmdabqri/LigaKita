@@ -1,11 +1,30 @@
 <?php
 /**
- * lk_4001 Register team (Module 4.0, sub-process 4.1). Screen: Figure 4.7.
- * A team manager enters the details of a team for a category that is open for registration.
- * ?new=1 starts a new team; otherwise the team chosen in the top bar is shown.
+ * ============================================================================
+ *  MODULE 4.0  Team and Player Registration
+ *  PROGRAM     lk_4001 Register team                         (DFD 4.1)
+ *  SCREEN      Figure 4.7 Register Team                      USER: Team manager
+ * ============================================================================
+ *  A team manager enters the details of a team for a category that is
+ *  open for registration. ?new=1 starts a new team; otherwise the team
+ *  chosen in the top bar is shown.
+ *
+ *  Sections in this file (search for the letter, e.g. "[B]"):
+ *   [A] Load the team and the categories open for registration
+ *   [B] Validate and save the team (Save draft / Save and add players)
+ *   [C] Registration progress steps
+ *   [D] Team details form (left)
+ *   [E] Registration progress (right)
+ *   [F] Important dates (right)
+ *   [G] Page script: only show the categories of the chosen competition
+ * ============================================================================
  */
 require __DIR__ . '/../includes/init.php';
 $user = require_login('team_manager');
+
+/* ----------------------------------------------------------------------------
+ *  [A] Load the team and the categories open for registration
+ * ---------------------------------------------------------------------------- */
 $team = isset($_GET['new']) || ($_POST['team_id'] ?? '') === '0' ? null : current_team($pdo, $user);
 if ($team && is_post() && (int) ($_POST['team_id'] ?? 0) !== (int) $team['team_id']) {
     flash('warning', 'The team was changed in another tab. Please try again.');
@@ -39,6 +58,9 @@ if ($team) {
 }
 $errors = [];
 
+/* ----------------------------------------------------------------------------
+ *  [B] Validate and save the team (Save draft / Save and add players)
+ * ---------------------------------------------------------------------------- */
 if (is_post()) {
     check_csrf();
     if (!$editable) {
@@ -124,6 +146,9 @@ if (is_post()) {
     }
 }
 
+/* ----------------------------------------------------------------------------
+ *  [C] Registration progress steps
+ * ---------------------------------------------------------------------------- */
 $selCat = $cats[(int) $form['category_id']] ?? null;
 $step = !$team ? 2 : ($team['reg_status'] === 'approved' ? 6 : ($team['reg_status'] === 'pending' ? 5 : ($team['n_player'] >= $team['min_squad'] ? 4 : 3)));
 $steps = [
@@ -164,6 +189,7 @@ require __DIR__ . '/../includes/header.php';
 <?php else: ?>
 <div class="row g-4">
     <div class="col-xl-8">
+        <!-- ===== [D] Team details form (left) ===== -->
         <form method="post" enctype="multipart/form-data" class="card" novalidate>
             <div class="card-header">Team Details</div>
             <fieldset class="card-body" <?= $editable ? '' : 'disabled' ?>>
@@ -259,6 +285,7 @@ require __DIR__ . '/../includes/header.php';
         </form>
     </div>
     <div class="col-xl-4">
+        <!-- ===== [E] Registration progress (right) ===== -->
         <div class="card mb-4">
             <div class="card-header">Registration progress</div>
             <ol class="steps card-body mb-0">
@@ -268,6 +295,7 @@ require __DIR__ . '/../includes/header.php';
             </ol>
         </div>
         <?php if ($selCat): ?>
+        <!-- ===== [F] Important dates (right) ===== -->
         <div class="card">
             <div class="card-header">Important dates</div>
             <ul class="list-group list-group-flush">
@@ -279,6 +307,7 @@ require __DIR__ . '/../includes/header.php';
         <?php endif; ?>
     </div>
 </div>
+<!-- ===== [G] Page script: only show the categories of the chosen competition ===== -->
 <script>
 // Only show the categories of the chosen competition.
 (function () {

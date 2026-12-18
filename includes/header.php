@@ -1,11 +1,26 @@
 <?php
 /**
- * Page layout for logged-in users: left menu, top bar and the start of the content area.
- * Set $pageTitle, $active (menu item) and optionally $crumb before including this file.
+ * ============================================================================
+ *  LAYOUT      Top part of every logged-in page
+ * ============================================================================
+ *  Left menu, top bar and the start of the content area.
+ *  Set $pageTitle, $active (menu item) and optionally $crumb before
+ *  including this file. includes/footer.php closes the page.
+ *
+ *  Sections in this file (search for the letter, e.g. "[B]"):
+ *   [A] Menu items of each role (null link = module not built yet)
+ *   [B] Data for the top bar lists (competition, category, team)
+ *   [C] Left menu
+ *   [D] Top bar: context lists and user menu
+ *   [E] Flash messages, then the page content starts
+ * ============================================================================
  */
 $user = current_user();
 $isAdmin = $user['role'] === 'admin';
 
+/* ----------------------------------------------------------------------------
+ *  [A] Menu items of each role (null link = module not built yet)
+ * ---------------------------------------------------------------------------- */
 // Menu items: [label, link or null if the module is not built yet, icon]
 $menu = $isAdmin ? [
     'Main' => [['Dashboard', 'admin/index.php', 'speedometer2']],
@@ -21,7 +36,7 @@ $menu = $isAdmin ? [
         ['Team Manager Accounts', 'admin/accounts.php', 'people'],
     ],
     'Matches' => [
-        ['Fixtures & Brackets', null, 'calendar3'],
+        ['Fixtures & Brackets', 'admin/fixtures.php', 'calendar3'],
         ['Match Results', null, 'pencil-square'],
         ['Knockout Progression', null, 'diagram-2'],
         ['Standings', null, 'table'],
@@ -41,6 +56,9 @@ $menu = $isAdmin ? [
     ],
 ];
 
+/* ----------------------------------------------------------------------------
+ *  [B] Data for the top bar lists (competition, category, team)
+ * ---------------------------------------------------------------------------- */
 if (!$isAdmin) {
     $myTeams = my_teams($pdo, (int) $user['user_id']);
     $ctxTeamId = $_SESSION['ctx_team'] ?? 0;
@@ -69,6 +87,7 @@ if ($isAdmin) {
 </head>
 <body class="app">
 <div class="d-flex">
+    <!-- ===== [C] Left menu ===== -->
     <nav id="sidebar" class="sidebar d-flex flex-column">
         <a class="brand d-flex align-items-center gap-2" href="<?= url(home_for($user)) ?>">
             <span class="brand-logo"><i class="bi bi-trophy-fill"></i></span>
@@ -90,6 +109,7 @@ if ($isAdmin) {
     </nav>
 
     <div class="main flex-grow-1">
+        <!-- ===== [D] Top bar: context lists and user menu ===== -->
         <header class="topbar d-flex align-items-center gap-3">
             <button class="btn btn-sm btn-outline-secondary d-lg-none" type="button" onclick="document.getElementById('sidebar').classList.toggle('open')"><i class="bi bi-list"></i></button>
             <div class="crumb flex-grow-1"><?= e($crumb ?? $pageTitle) ?></div>
@@ -133,6 +153,7 @@ if ($isAdmin) {
                 </ul>
             </div>
         </header>
+        <!-- ===== [E] Flash messages, then the page content starts ===== -->
         <main class="content">
             <?php foreach (take_flashes() as $f): ?>
                 <div class="alert alert-<?= e($f['type']) ?> alert-dismissible fade show" role="alert">
