@@ -120,16 +120,22 @@ The schema `database/ligakita.sql` notes which data store (D1 to D7) and module 
 1. Choose the competition and category in the top bar, then open **Fixtures & Brackets**.
 2. Choose the stage (group stage or knockout), the first match date and the venues, then press **Generate Fixtures**.
    The system makes a round robin for each group (circle method). It then places each match in the first
-   free slot where no team plays more than the "max matches per day" rule and no team has two matches
-   at the same time. For the knockout stage it builds the bracket. Byes go to the top seeds.
+   free slot where no team plays more than the "max matches per team per day" rule (Competition Rules) and
+   a team's next match starts only after its previous match has ended. With the rule set to 2 or 3, several
+   rounds can share one day, so a short tournament (for example 2 days) fits.
+   For the knockout stage it builds the bracket. Each round starts after the previous round has ended,
+   and the same per-day rule applies (group matches on that day count too).
+   The bracket places are named "Winner Group A", "Runner-up Group B", "Best 3rd place #1"
+   (or "Draw position 1, 2 ..." for the Knockout format). Group winners get any byes, and teams
+   from the same group are kept apart in the first knockout round.
 3. The result is a **draft** that is only kept in the session. Matches can be moved to another free slot,
    or home and away can be swapped, before pressing **Publish Fixtures**.
    Publishing saves the matches with status "scheduled". After that, the groups can no longer be changed.
 4. In the published list, **Postpone / Reschedule** opens lk_5002. It shows the free slots on a new date and runs
    the clash check for each one, refuses past dates, saves the reason and can e-mail both team managers.
    E-mail needs a mail server. On XAMPP without one, the page says so, and the managers should be told by phone or WhatsApp.
-5. The teams in knockout matches stay "Seed 1", "Winner of match N" and so on until the group results
-   are entered (Modules 6.0 and 7.0).
+5. The knockout matches keep these place names ("Winner Group A", "Winner of match N") until the group results
+   are entered and Module 7.0 puts the qualified teams in.
 
 Demo tip: for the knockout stage of the sample U15 category, choose **02/01/2027** as the first date.
 

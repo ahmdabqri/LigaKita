@@ -29,7 +29,7 @@ require_login('admin');
  *  [A] Load the match (it must belong to a competition the admin can see)
  * ---------------------------------------------------------------------------- */
 $id = (int) ($_GET['match'] ?? $_POST['match'] ?? 0);
-$s = $pdo->prepare('SELECT m.*, k.name AS cat_name, k.competition_id, c.name AS comp_name, c.start_date, c.end_date,
+$s = $pdo->prepare('SELECT m.*, k.name AS cat_name, k.competition_id, c.name AS comp_name, c.format AS comp_format, c.start_date, c.end_date,
                            s.slot_date, s.kickoff, v.name AS venue, g.group_name,
                            h.team_name AS home_name, a.team_name AS away_name, h.manager_id AS home_mgr, a.manager_id AS away_mgr
                       FROM matches m
@@ -56,8 +56,9 @@ if ($match['status'] === 'completed') {
 }
 $rules = category_rules($pdo, (int) $match['category_id']) ?? ['max_per_day' => 1];
 $all = category_matches($pdo, (int) $match['category_id']);
-$home = side_name($match, 'home', $all);
-$away = side_name($match, 'away', $all);
+$labels = ko_published_labels($pdo, ['format' => $match['comp_format']], ['category_id' => $match['category_id']], $rules, $all);
+$home = side_name($match, 'home', $all, $labels);
+$away = side_name($match, 'away', $all, $labels);
 
 const REASONS = [
     'Heavy rain, pitch waterlogged',
@@ -69,19 +70,16 @@ const REASONS = [
 ];
 
 /* ----------------------------------------------------------------------------
- *  [B] Knockout order: a knockout match must stay after the matches that feed it
- *      and before the match its winner goes to.
+ *  [B] Knockout order: a knockout match must start after the matches that feed it
+ *      have ended and end before the match its winner goes to (ko_slot_problem()).
  * ---------------------------------------------------------------------------- */
-$after = '';
-$before = '9999-12-31';
+$bracket = [];   // the knockout matches: [match_id => ['next' => match_id or null, 'slot' => slot or null]]
 foreach ($all as $m) {
-    if ((int) $m['next_match_id'] === $id && $m['slot_date']) {
-        $after = max($after, $m['slot_date']);
-    }
-    if ($match['next_match_id'] && (int) $m['match_id'] === (int) $match['next_match_id'] && $m['slot_date']) {
-        $before = $m['slot_date'];
+    if ($m['stage'] !== 'group') {
+        $bracket[(int) $m['match_id']] = ['next' => $m['next_match_id'] ? (int) $m['next_match_id'] : null, 'slot' => $m['slot_date'] ? $m : null];
     }
 }
+$load = group_stage_load($pdo, (int) $match['category_id']);
 
 /* ----------------------------------------------------------------------------
  *  [C] Free slots on a date, each with its clash check (lk_5002 logic)
@@ -91,7 +89,7 @@ foreach ($all as $m) {
  *      - knockout matches must stay in round order
  *  Returns [slot_id => ['slot' => ..., 'checks' => [[ok, text], ...], 'ok' => bool]]
  * ---------------------------------------------------------------------------- */
-function slot_options(PDO $pdo, array $match, array $rules, string $date, string $after, string $before, string $home, string $away): array
+function slot_options(PDO $pdo, array $match, array $rules, string $date, array $bracket, array $load, string $home, string $away): array
 {
     $cal = new TeamCalendar((int) $rules['max_per_day']);
     $cal->loadPublished($pdo, (int) $match['category_id'], (int) $match['match_id']);
@@ -112,10 +110,15 @@ function slot_options(PDO $pdo, array $match, array $rules, string $date, string
             $checks[] = [$p === null, $p === null ? "$name has no other match at this time" . ($rules['max_per_day'] == 1 ? ' or day' : '') : "$name $p"];
         }
         $checks[] = [!$slot['used_by'], $slot['used_by'] ? 'Slot is already used by another match' : 'Slot is free'];
+        if ($match['stage'] === 'group' && $bracket) {
+            // A group match must still finish before the knockout stage starts.
+            $koStarts = array_filter(array_map(fn ($b) => $b['slot'] ? slot_time($b['slot'])[0] : null, $bracket));
+            $okGroup = !$koStarts || slot_time($slot)[1] <= min($koStarts);
+            $checks[] = [$okGroup, $okGroup ? 'Ends before the knockout stage starts' : 'Must end before the knockout stage starts'];
+        }
         if ($match['stage'] !== 'group') {
-            $okOrder = $date > $after && $date < $before;
-            $checks[] = [$okOrder, $okOrder ? 'Keeps the knockout rounds in order'
-                : ($date <= $after ? 'Must be after the earlier round (' . format_date($after) . ')' : 'Must be before the next round (' . format_date($before) . ')')];
+            $p = ko_slot_problem($bracket, (int) $match['match_id'], $slot, (int) $rules['max_per_day'], $load);
+            $checks[] = [$p === null, $p === null ? 'Keeps the knockout rounds in order' : 'Knockout: ' . $p];
         }
         $out[$slot['slot_id']] = ['slot' => $slot, 'checks' => $checks, 'ok' => !in_array(false, array_column($checks, 0), true)];
     }
@@ -187,7 +190,7 @@ if (is_post()) {
     } elseif ($date < $match['start_date'] || $date > $match['end_date']) {
         $errors['new_date'] = 'The date must be within the competition (' . format_date($match['start_date']) . ' to ' . format_date($match['end_date']) . ').';
     } else {
-        $options = slot_options($pdo, $match, $rules, $date, $after, $before, $home, $away);
+        $options = slot_options($pdo, $match, $rules, $date, $bracket, $load, $home, $away);
     }
 
     if ($action === 'save' && !$errors) {

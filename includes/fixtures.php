@@ -140,6 +140,46 @@ function slot_minutes(array $slot): array
     return [$h * 60 + $m, $h * 60 + $m + (int) $slot['length_min']];
 }
 
+/** Start and end of a slot in minutes counted from 1970, so that slots on different dates can be compared. */
+function slot_time(array $slot): array
+{
+    $day = intdiv((int) strtotime($slot['slot_date'] . ' 00:00:00 UTC'), 60);
+    [$start, $end] = slot_minutes($slot);
+    return [$day + $start, $day + $end];
+}
+
+/** "Sat 02/01/2027, 9:30 am": when a slot ends. */
+function slot_end_text(array $slot): string
+{
+    return format_day($slot['slot_date']) . ', ' . date('g:i a', strtotime($slot['kickoff']) + 60 * (int) $slot['length_min']);
+}
+
+/**
+ * Published group matches of a category, used when the knockout is placed after them:
+ *   per_day  : [date => the most group matches that any one team plays on that date]
+ *   last_end : when the last group match ends (slot_time minutes), 0 when there is none
+ */
+function group_stage_load(PDO $pdo, int $categoryId): array
+{
+    $s = $pdo->prepare("SELECT m.home_team_id, m.away_team_id, s.slot_date, s.kickoff, s.length_min
+                          FROM matches m JOIN match_slots s ON s.slot_id = m.slot_id
+                         WHERE m.category_id = ? AND m.stage = 'group'");
+    $s->execute([$categoryId]);
+    $count = [];
+    $perDay = [];
+    $lastEnd = 0;
+    foreach ($s->fetchAll() as $m) {
+        foreach ([$m['home_team_id'], $m['away_team_id']] as $team) {
+            if ($team) {
+                $count[$m['slot_date']][$team] = ($count[$m['slot_date']][$team] ?? 0) + 1;
+                $perDay[$m['slot_date']] = max($perDay[$m['slot_date']] ?? 0, $count[$m['slot_date']][$team]);
+            }
+        }
+        $lastEnd = max($lastEnd, slot_time($m)[1]);
+    }
+    return ['per_day' => $perDay, 'last_end' => $lastEnd];
+}
+
 /**
  * Keeps track of when each team already plays, so the generator and the
  * reschedule page can apply the clash rules:
@@ -150,6 +190,9 @@ final class TeamCalendar
 {
     /** [team_id][date] => list of [start, end] in minutes */
     private array $busy = [];
+
+    /** [team_id] => when the team's latest match ends (slot_time minutes) */
+    private array $lastEnd = [];
 
     public function __construct(private int $maxPerDay)
     {
@@ -173,8 +216,15 @@ final class TeamCalendar
         foreach ($teamIds as $t) {
             if ($t) {
                 $this->busy[$t][$slot['slot_date']][] = slot_minutes($slot);
+                $this->lastEnd[$t] = max($this->lastEnd[$t] ?? 0, slot_time($slot)[1]);
             }
         }
+    }
+
+    /** The earliest time (slot_time minutes) the team's next match may start: after its latest match ends. */
+    public function freeFrom(?int $teamId): int
+    {
+        return $teamId ? ($this->lastEnd[$teamId] ?? 0) : 0;
     }
 
     /** Number of matches of a team on a date. */
@@ -204,44 +254,113 @@ final class TeamCalendar
 }
 
 /**
- * Put each match into a free slot.
- * $rounds  : [[match, match, ...], ...]  each match is an array with 'home' and 'away' (team ids or null)
- * $days    : result of free_slots()
- * $oneDayPerRound : true for knockout rounds (a round must finish before the next one starts)
+ * Put each match into a free slot, round by round.
+ * $rounds   : [[match, match, ...], ...]  each match has 'home' and 'away' (team ids, or null in the knockout)
+ * $days     : result of free_slots()
+ * $knockout : true for knockout rounds
+ * Rules for every match:
+ *   - the slot is not used yet and neither team clashes (TeamCalendar: max matches per day, same time)
+ *   - GROUP STAGE: a team's next match starts after its previous match has ended, so several
+ *     rounds can share one match day when the "max matches per team per day" rule is 2 or 3
+ *   - KNOCKOUT: a round starts after the previous round (or the group stage: $notBefore) has ended,
+ *     and a team going through the bracket plays at most $maxPerDay matches on one day
+ *     ($groupLoad = most group matches that one team already plays on each date)
  * Each match gets 'slot' (the slot array) or null when no slot could be found.
  */
-function place_rounds(array $rounds, array $days, TeamCalendar $cal, bool $oneDayPerRound): array
+function place_rounds(array $rounds, array $days, TeamCalendar $cal, bool $knockout, int $maxPerDay = 1, int $notBefore = 0, array $groupLoad = []): array
 {
     $dates = array_keys($days);
     $used = [];        // slot_id => true
     $p = 0;            // index of the first match day this round may use
+    $roundsOn = [];    // knockout: date => number of knockout rounds already on that date
     foreach ($rounds as $r => $matches) {
         $firstUsed = null;
-        $lastUsed = null;
+        $roundEnd = $notBefore;
+        $roundDays = [];
         foreach ($matches as $k => $m) {
             $rounds[$r][$k]['slot'] = null;
             // Try the match days in order, starting at this round's first day.
             for ($d = $p; $d < count($dates) && !$rounds[$r][$k]['slot']; $d++) {
-                foreach ($days[$dates[$d]] as $slot) {
-                    if (isset($used[$slot['slot_id']]) || $cal->problem($m['home'], $slot) || $cal->problem($m['away'], $slot)) {
-                        continue; // slot taken, or one of the teams would clash
+                $date = $dates[$d];
+                if ($knockout && ($roundsOn[$date] ?? 0) + ($groupLoad[$date] ?? 0) >= $maxPerDay) {
+                    continue; // one more round on this day would be too many matches for a team
+                }
+                foreach ($days[$date] as $slot) {
+                    [$start, $end] = slot_time($slot);
+                    if (isset($used[$slot['slot_id']]) || $start < $notBefore
+                        || $start < $cal->freeFrom($m['home']) || $start < $cal->freeFrom($m['away'])
+                        || $cal->problem($m['home'], $slot) || $cal->problem($m['away'], $slot)) {
+                        continue; // slot taken, too early, or one of the teams would clash
                     }
                     $used[$slot['slot_id']] = true;
                     $cal->add([$m['home'], $m['away']], $slot);
                     $rounds[$r][$k]['slot'] = $slot;
                     $firstUsed ??= $d;
-                    $lastUsed = max($lastUsed ?? $d, $d);
+                    $roundEnd = max($roundEnd, $end);
+                    $roundDays[$date] = true;
                     break;
                 }
             }
         }
         if ($firstUsed !== null) {
-            // Group stage: the next round starts on the next match day.
-            // Knockout: the next round starts after the LAST day of this round.
-            $p = ($oneDayPerRound ? $lastUsed : $firstUsed) + 1;
+            $p = $firstUsed;
+            if ($knockout) {
+                // The next knockout round may only start when this whole round has finished.
+                $notBefore = $roundEnd;
+                foreach (array_keys($roundDays) as $date) {
+                    $roundsOn[$date] = ($roundsOn[$date] ?? 0) + 1;
+                }
+            }
         }
     }
     return $rounds;
+}
+
+/**
+ * Knockout rules when match $k is moved to $slot (edit page and lk_5002 reschedule).
+ * $matches : [key => ['next' => key or null, 'slot' => slot or null], ...] for the whole bracket
+ * $load    : result of group_stage_load()
+ * Returns why the slot cannot be used, or null:
+ *   - it must start after the matches that feed it (and the group stage) have ended
+ *   - it must end before the match its winner goes to starts
+ *   - a team on this path of the bracket may not play more than $maxPerDay matches that day
+ */
+function ko_slot_problem(array $matches, int $k, array $slot, int $maxPerDay, array $load): ?string
+{
+    [$start, $end] = slot_time($slot);
+    $date = $slot['slot_date'];
+    if ($start < $load['last_end']) {
+        return 'it must start after the last group match has ended';
+    }
+    foreach ($matches as $m) {
+        if ($m['next'] === $k && $m['slot'] && slot_time($m['slot'])[1] > $start) {
+            return 'it must start after the earlier round has ended (' . slot_end_text($m['slot']) . ')';
+        }
+    }
+    $next = $matches[$k]['next'];
+    if ($next !== null && $matches[$next]['slot'] && slot_time($matches[$next]['slot'])[0] < $end) {
+        return 'it must end before the next round starts (' . format_day($matches[$next]['slot']['slot_date']) . ', '
+             . format_kickoff($matches[$next]['slot']['kickoff']) . ')';
+    }
+    // Matches on this date along the path: earlier rounds that feed this match, then later rounds.
+    $earlier = function (int $key) use (&$earlier, $matches, $date): int {
+        $most = 0;
+        foreach ($matches as $j => $m) {
+            if ($m['next'] === $key) {
+                $most = max($most, ($m['slot'] && $m['slot']['slot_date'] === $date ? 1 : 0) + $earlier($j));
+            }
+        }
+        return $most;
+    };
+    $later = 0;
+    for ($n = $next; $n !== null; $n = $matches[$n]['next']) {
+        $later += $matches[$n]['slot'] && $matches[$n]['slot']['slot_date'] === $date ? 1 : 0;
+    }
+    $onDay = 1 + $earlier($k) + $later + ($load['per_day'][$date] ?? 0);
+    if ($onDay > $maxPerDay) {
+        return 'a team would play ' . $onDay . ' matches on ' . format_date($date) . ' (the limit is ' . $maxPerDay . ')';
+    }
+    return null;
 }
 
 /* ----------------------------------------------------------------------------
@@ -282,22 +401,23 @@ function knockout_qualifiers(PDO $pdo, array $comp, array $cat, ?array $rules): 
     return count(category_groups($pdo, (int) $cat['category_id'])) * (int) ($rules['qualify_per_group'] ?? 0) + (int) ($rules['best_thirds'] ?? 0);
 }
 
-/**
- * 1. size = the smallest power of two that is not less than the number of qualifiers.
- * 2. The first round has size/2 positions paired by seed: 1 v size, 2 v size-1, ...
- *    A position whose lower seed does not exist is a bye: the top seed goes straight to round 2,
- *    so no first-round match is created for it.
- * 3. Create the matches of every round up to the final, and link each match to the match its
- *    winner goes to (next = index of that match in the draft, next_side = home or away).
- * The teams stay empty: they are filled in by Module 7.0 after the group stage.
- */
-function draft_knockout(PDO $pdo, array $comp, array $cat, array $venueIds, string $firstDate, int $qualifiers): array
+/** Smallest bracket (2, 4, 8 or 16 places) that holds all the qualifiers. */
+function bracket_size(int $qualifiers): int
 {
     $size = 2;
     while ($size < $qualifiers) {
         $size *= 2;
     }
-    // Seed order of the bracket positions, e.g. size 8 -> 1,8,4,5,2,7,3,6 so that seeds 1 and 2 can only meet in the final.
+    return $size;
+}
+
+/**
+ * Seed of every bracket position, e.g. size 8 -> [1, 8, 4, 5, 2, 7, 3, 6]:
+ * position 0 holds seed 1, position 1 holds seed 8 ... so seeds 1 and 2 can only meet in the final.
+ * Seeds higher than the number of qualifiers are empty places: the team next to them gets a bye.
+ */
+function bracket_order(int $size): array
+{
     $order = [1];
     for ($n = 2; $n <= $size; $n *= 2) {
         $next = [];
@@ -307,6 +427,131 @@ function draft_knockout(PDO $pdo, array $comp, array $cat, array $venueIds, stri
         }
         $order = $next;
     }
+    return $order;
+}
+
+/** 1st, 2nd, 3rd, 4th ... */
+function ordinal(int $n): string
+{
+    return $n . ([1 => 'st', 2 => 'nd', 3 => 'rd'][$n] ?? 'th');
+}
+
+/** Every order of the values, e.g. [0, 1] -> [0, 1], [1, 0]. */
+function permutations(array $items): Generator
+{
+    if (count($items) <= 1) {
+        yield $items;
+        return;
+    }
+    foreach ($items as $i => $first) {
+        $rest = $items;
+        unset($rest[$i]);
+        foreach (permutations(array_values($rest)) as $perm) {
+            yield [$first, ...$perm];
+        }
+    }
+}
+
+/**
+ * Names of the bracket places before the teams are known: [position => label].
+ * Empty places (byes) are left out.
+ *  - Knockout format       : "Draw position 1", "Draw position 2" ... from the top of the bracket.
+ *  - Group stage + knockout: "Winner Group A", "Runner-up Group B", "Best 3rd place #1" ...
+ *    Group winners take the top seeds (so they get any byes). Runners-up (and 3rd places) are
+ *    placed so that two teams from the same group meet as late as possible, never in their
+ *    first knockout match when that can be avoided.
+ * Module 7.0 (Knockout Progression) uses the same places to put the qualified teams in.
+ */
+function ko_position_labels(PDO $pdo, array $comp, array $cat, ?array $rules, int $qualifiers, int $size): array
+{
+    $order = bracket_order($size);
+    $labels = [];
+    if ($comp['format'] === 'knockout') {
+        $n = 0;
+        foreach ($order as $p => $seed) {
+            if ($seed <= $qualifiers) {
+                $labels[$p] = 'Draw position ' . ++$n;
+            }
+        }
+        return $labels;
+    }
+
+    $groups = array_values(array_column(category_groups($pdo, (int) $cat['category_id']), 'name'));
+    $g = count($groups);
+    $q = (int) ($rules['qualify_per_group'] ?? 0);
+    $b = (int) ($rules['best_thirds'] ?? 0);
+    if ($g === 0 || $g * $q + $b !== $qualifiers) {
+        // The groups or rules were changed after the bracket was made.
+        foreach ($order as $p => $seed) {
+            if ($seed <= $qualifiers) {
+                $labels[$p] = 'Qualifier ' . $seed;
+            }
+        }
+        return $labels;
+    }
+
+    $pos = array_flip($order);              // seed => position
+    $rounds = (int) round(log($size, 2));
+    // How early teams of the same group could meet: 1000 for the first round ... 1 for the final.
+    $cost = function (array $groupOf) use ($pos, $rounds): int {
+        $c = 0;
+        $seeds = array_keys($groupOf);
+        foreach ($seeds as $x => $s1) {
+            foreach (array_slice($seeds, $x + 1) as $s2) {
+                if ($groupOf[$s1] === $groupOf[$s2]) {
+                    $meet = strlen(decbin($pos[$s1] ^ $pos[$s2])); // round in which the two places meet
+                    $c += 10 ** ($rounds - $meet);
+                }
+            }
+        }
+        return $c;
+    };
+    // Seeds 1..g are the group winners (A, B, C ...). Each next place (runner-up, 3rd ...) takes
+    // the next g seeds; try every order of the groups and keep the one with the lowest cost.
+    $groupOf = [];                          // seed => group index
+    for ($i = 0; $i < $g; $i++) {
+        $groupOf[$i + 1] = $i;
+    }
+    for ($t = 2; $t <= $q; $t++) {
+        $best = null;
+        $bestCost = PHP_INT_MAX;
+        foreach (permutations(range(0, $g - 1)) as $perm) {
+            $try = $groupOf;
+            foreach ($perm as $i => $grp) {
+                $try[($t - 1) * $g + $i + 1] = $grp;
+            }
+            if (($c = $cost($try)) < $bestCost) {
+                [$best, $bestCost] = [$try, $c];
+            }
+        }
+        $groupOf = $best;
+    }
+    $place = fn (int $t) => $t === 1 ? 'Winner' : ($t === 2 ? 'Runner-up' : ordinal($t) . ' place');
+    foreach ($groupOf as $seed => $grp) {
+        $labels[$pos[$seed]] = $place(intdiv($seed - 1, $g) + 1) . ' Group ' . $groups[$grp];
+    }
+    for ($n = 1; $n <= $b; $n++) {
+        $labels[$pos[$g * $q + $n]] = 'Best ' . ($q === 1 ? 'runner-up' : ordinal($q + 1) . ' place') . ' #' . $n;
+    }
+    ksort($labels);
+    return $labels;
+}
+
+/**
+ * 1. size = the smallest bracket that holds all qualifiers (2, 4, 8 or 16).
+ * 2. The first round pairs the bracket places 0 v 1, 2 v 3 ... (see bracket_order()).
+ *    A place without a team is a bye: the team next to it goes straight to round 2.
+ * 3. Create the matches of every round up to the final, and link each match to the match its
+ *    winner goes to (next = index of that match in the draft, next_side = home or away).
+ * 4. Label the places ("Winner Group A", "Draw position 1" ...). The teams themselves are
+ *    filled in by Module 7.0 after the group stage.
+ * 5. Place the rounds into slots (place_rounds with $knockout = true).
+ */
+function draft_knockout(PDO $pdo, array $comp, array $cat, ?array $rules, array $venueIds, string $firstDate, int $qualifiers): array
+{
+    $size = bracket_size($qualifiers);
+    $order = bracket_order($size);
+    $labels = ko_position_labels($pdo, $comp, $cat, $rules, $qualifiers, $size);
 
     // Build every round as [position => match or null], from the first round to the final.
     $rounds = [];
@@ -315,13 +560,11 @@ function draft_knockout(PDO $pdo, array $comp, array $cat, array $venueIds, stri
         $round = [];
         for ($i = 0; $i < $inRound; $i++) {
             if ($prev === null) {
-                // First round: seeds order[2i] v order[2i+1]; no match when the lower seed is a bye.
-                $hi = $order[2 * $i];
-                $lo = $order[2 * $i + 1];
-                $round[$i] = $lo > $qualifiers
-                    ? ['bye' => $hi] // marker only, not a match
+                // First round: places 2i v 2i+1; no match when the second place is empty (a bye).
+                $round[$i] = $order[2 * $i + 1] > $qualifiers
+                    ? ['bye' => $labels[2 * $i]] // marker only, not a match
                     : ['stage' => ko_stage($inRound), 'group_id' => null, 'group_name' => null, 'home' => null, 'away' => null,
-                       'home_label' => 'Seed ' . $hi, 'away_label' => 'Seed ' . $lo];
+                       'home_label' => $labels[2 * $i], 'away_label' => $labels[2 * $i + 1]];
             } else {
                 $round[$i] = ['stage' => ko_stage($inRound), 'group_id' => null, 'group_name' => null, 'home' => null, 'away' => null,
                               'home_label' => null, 'away_label' => null];
@@ -348,8 +591,8 @@ function draft_knockout(PDO $pdo, array $comp, array $cat, array $venueIds, stri
         foreach ($round as $i => $m) {
             $side = $i % 2 === 0 ? 'home' : 'away';
             if (isset($m['bye'])) {
-                // The bye seed waits in the next round.
-                $list[$index[$r + 1][intdiv($i, 2)]][$side . '_label'] = 'Seed ' . $m['bye'] . ' (bye)';
+                // The team with the bye waits in the next round.
+                $list[$index[$r + 1][intdiv($i, 2)]][$side . '_label'] = $m['bye'];
                 continue;
             }
             if ($r < count($rounds) - 1) {
@@ -362,13 +605,15 @@ function draft_knockout(PDO $pdo, array $comp, array $cat, array $venueIds, stri
         }
     }
 
-    // Place the rounds into slots, one round after another.
+    // Place the rounds into slots, each round after the previous one has finished.
     $byRound = [];
     foreach ($list as $k => $m) {
         $byRound[$m['round'] - 1][$k] = $m;
     }
-    $cal = new TeamCalendar(1);
-    $placed = place_rounds($byRound, free_slots($pdo, (int) $comp['competition_id'], $venueIds, $firstDate), $cal, true);
+    $max = (int) ($rules['max_per_day'] ?? 1);
+    $load = group_stage_load($pdo, (int) $cat['category_id']);
+    $placed = place_rounds($byRound, free_slots($pdo, (int) $comp['competition_id'], $venueIds, $firstDate),
+                           new TeamCalendar($max), true, $max, $load['last_end'], $load['per_day']);
     foreach ($placed as $round) {
         foreach ($round as $k => $m) {
             $list[$k] = $m;
@@ -467,8 +712,11 @@ function category_matches(PDO $pdo, int $categoryId): array
     return $s->fetchAll();
 }
 
-/** Name of one side of a published match: the team, "Winner of match N", or "To be decided". */
-function side_name(array $m, string $side, array $all): string
+/**
+ * Name of one side of a published match: the team, "Winner of match N", the place it is waiting
+ * for ("Winner Group A", from ko_published_labels()), or "To be decided".
+ */
+function side_name(array $m, string $side, array $all, array $labels = []): string
 {
     if ($m[$side . '_name']) {
         return $m[$side . '_name'];
@@ -478,7 +726,56 @@ function side_name(array $m, string $side, array $all): string
             return 'Winner of match ' . $f['match_no'];
         }
     }
-    return $m['stage'] === 'group' ? '–' : 'To be decided';
+    return $labels[(int) $m['match_id']][$side] ?? ($m['stage'] === 'group' ? '–' : 'To be decided');
+}
+
+/**
+ * Labels of the knockout places that are still waiting for a team, worked out again from the
+ * published bracket: [match_id => ['home' => 'Winner Group A', 'away' => ...]].
+ * Walks the bracket from the final back to the first round, so each place gets its position.
+ */
+function ko_published_labels(PDO $pdo, array $comp, array $cat, ?array $rules, array $all): array
+{
+    $sizes = ['final' => 2, 'sf' => 4, 'qf' => 8, 'r16' => 16];
+    $feeders = [];   // [match_id][side] => match_id of the match whose winner comes in
+    $final = null;
+    $size = 0;
+    foreach ($all as $m) {
+        if ($m['stage'] === 'group') {
+            continue;
+        }
+        $size = max($size, $sizes[$m['stage']]);
+        if ($m['next_match_id']) {
+            $feeders[(int) $m['next_match_id']][$m['next_side']] = (int) $m['match_id'];
+        } elseif ($m['stage'] === 'final') {
+            $final = (int) $m['match_id'];
+        }
+    }
+    if (!$final) {
+        return [];
+    }
+    $entries = [];   // places waiting for a team: [match_id, side, first position, width]
+    $walk = function (int $id, int $lo, int $span) use (&$walk, &$entries, $feeders): void {
+        foreach (['home' => 0, 'away' => 1] as $side => $half) {
+            $sub = $lo + $half * intdiv($span, 2);
+            if (isset($feeders[$id][$side])) {
+                $walk($feeders[$id][$side], $sub, intdiv($span, 2));
+            } else {
+                $entries[] = [$id, $side, $sub, intdiv($span, 2)];
+            }
+        }
+    };
+    $walk($final, 0, $size);
+    // A place wider than 1 is a bye: its top seed waits here and the other place is empty.
+    $qualifiers = $size - array_sum(array_map(fn ($e) => $e[3] - 1, $entries));
+    $order = bracket_order($size);
+    $labels = ko_position_labels($pdo, $comp, $cat, $rules, $qualifiers, $size);
+    $out = [];
+    foreach ($entries as [$id, $side, $lo, $width]) {
+        $part = array_slice($order, $lo, $width, true);
+        $out[$id][$side] = $labels[array_search(min($part), $part, true)] ?? 'To be decided';
+    }
+    return $out;
 }
 
 /** "Sat 19/12/2026" */

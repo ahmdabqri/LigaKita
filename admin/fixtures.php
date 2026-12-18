@@ -87,7 +87,9 @@ $form = ['stage' => $draft['stage'] ?? (array_key_first(array_diff_key($stages, 
          'first_date' => $draft['first_date'] ?? ($comp['start_date'] ?? ''),
          'venues' => $draft['venues'] ?? array_column($venues, 'venue_id')];
 if (($form['stage'] === 'knockout') && !empty($lastGroupDate) && !$draft) {
-    $form['first_date'] = date('Y-m-d', strtotime($lastGroupDate . ' +1 day'));
+    // With "max 1 match per team per day" the knockout starts the day after the group stage;
+    // with 2 or 3 it may start on the last group day, after the last group match.
+    $form['first_date'] = ($rules['max_per_day'] ?? 1) > 1 ? $lastGroupDate : date('Y-m-d', strtotime($lastGroupDate . ' +1 day'));
 }
 $errors = [];
 
@@ -112,8 +114,8 @@ if ($comp && $cat && is_post()) {
             $errors['first_date'] = 'Enter the first match date.';
         } elseif ($first < $comp['start_date'] || $first > $comp['end_date']) {
             $errors['first_date'] = 'The date must be within the competition (' . format_date($comp['start_date']) . ' to ' . format_date($comp['end_date']) . ').';
-        } elseif ($form['stage'] === 'knockout' && $lastGroupDate !== '' && $first <= $lastGroupDate) {
-            $errors['first_date'] = 'The knockout stage must start after the last group match (' . format_date($lastGroupDate) . ').';
+        } elseif ($form['stage'] === 'knockout' && $lastGroupDate !== '' && $first < $lastGroupDate) {
+            $errors['first_date'] = 'The knockout stage cannot start before the last group match day (' . format_date($lastGroupDate) . ').';
         }
         $form['venues'] = array_values(array_intersect($form['venues'], array_map('intval', array_column($venues, 'venue_id'))));
         if (!$form['venues']) {
@@ -122,7 +124,7 @@ if ($comp && $cat && is_post()) {
         if (!$errors) {
             $draft = $form['stage'] === 'group'
                 ? draft_group_stage($pdo, $comp, $cat, $rules, $form['venues'], $first)
-                : draft_knockout($pdo, $comp, $cat, $form['venues'], $first, $qualifiers);
+                : draft_knockout($pdo, $comp, $cat, $rules, $form['venues'], $first, $qualifiers);
             $_SESSION['fixture_draft'][$catId] = $draft;
             redirect('admin/fixtures.php?generated=1');
         }
@@ -206,7 +208,8 @@ if ($comp && $cat && is_post()) {
  */
 function move_options(PDO $pdo, array $comp, array $cat, ?array $rules, array $draft, int $k): array
 {
-    $cal = new TeamCalendar($draft['stage'] === 'group' ? (int) ($rules['max_per_day'] ?? 1) : 1);
+    $max = (int) ($rules['max_per_day'] ?? 1);
+    $cal = new TeamCalendar($max);
     $cal->loadPublished($pdo, (int) $cat['category_id']);
     $used = [];
     foreach ($draft['matches'] as $j => $m) {
@@ -216,16 +219,7 @@ function move_options(PDO $pdo, array $comp, array $cat, ?array $rules, array $d
         }
     }
     $me = $draft['matches'][$k];
-    $after = '';      // must be later than the matches that feed this one
-    $before = '9999'; // must be earlier than the match this one feeds
-    foreach ($draft['matches'] as $j => $m) {
-        if ($m['next'] === $k && $m['slot']) {
-            $after = max($after, $m['slot']['slot_date']);
-        }
-    }
-    if ($me['next'] !== null && $draft['matches'][$me['next']]['slot']) {
-        $before = $draft['matches'][$me['next']]['slot']['slot_date'];
-    }
+    $load = $draft['stage'] === 'knockout' ? group_stage_load($pdo, (int) $cat['category_id']) : null;
     $names = team_names($pdo, (int) $cat['category_id']);
     $out = [];
     foreach (free_slots($pdo, (int) $comp['competition_id'], $draft['venues'], $draft['first_date']) as $date => $slots) {
@@ -239,10 +233,9 @@ function move_options(PDO $pdo, array $comp, array $cat, ?array $rules, array $d
                     $problem = $names[$me[$side]] . ' ' . $p;
                 }
             }
-            if ($date <= $after) {
-                $problem = 'it must be after ' . format_date($after) . ' (the earlier round)';
-            } elseif ($date >= $before) {
-                $problem = 'it must be before ' . format_date($before) . ' (the next round)';
+            if ($problem === null && $load !== null) {
+                // Knockout: round order and the max matches per day along the bracket path.
+                $problem = ko_slot_problem($draft['matches'], $k, $slot, $max, $load);
             }
             $out[$slot['slot_id']] = ['slot' => $slot, 'problem' => $problem];
         }
@@ -254,11 +247,12 @@ function move_options(PDO $pdo, array $comp, array $cat, ?array $rules, array $d
  *  [C] Prepare the draft preview
  * ---------------------------------------------------------------------------- */
 $names = $cat ? team_names($pdo, (int) $cat['category_id']) : [];
+$koLabels = $cat ? ko_published_labels($pdo, $comp, $cat, $rules, $published) : [];
 $day = $_GET['day'] ?? '';
 $editK = isset($_GET['edit']) && $draft && isset($draft['matches'][(int) $_GET['edit']]) ? (int) $_GET['edit'] : null;
 $moveOptions = $editK !== null ? move_options($pdo, $comp, $cat, $rules, $draft, $editK) : [];
 
-/** Name of one side of a DRAFT match: team name, seed label, or "Winner of match N". */
+/** Name of one side of a DRAFT match: team name, "Winner of match N", or its place ("Winner Group A", "Draw position 1"). */
 function draft_side(array $draft, int $k, string $side, array $names): string
 {
     $m = $draft['matches'][$k];
@@ -429,8 +423,8 @@ $statusBadge = ['scheduled' => 'text-bg-light border', 'postponed' => 'text-bg-d
                     <td><?= format_kickoff($m['kickoff']) ?></td>
                     <td><?= e($m['venue'] ?? '–') ?></td>
                     <td><?= e($m['stage'] === 'group' ? 'Group ' . $m['group_name'] : STAGE_NAMES[$m['stage']]) ?></td>
-                    <td><?= e(side_name($m, 'home', $published)) ?></td>
-                    <td><?= e(side_name($m, 'away', $published)) ?></td>
+                    <td><?= e(side_name($m, 'home', $published, $koLabels)) ?></td>
+                    <td><?= e(side_name($m, 'away', $published, $koLabels)) ?></td>
                     <td><span class="badge <?= $statusBadge[$m['status']] ?>"><?= ucfirst($m['status']) ?></span></td>
                     <td class="text-end text-nowrap">
                         <?php if ($m['status'] !== 'completed'): ?>
