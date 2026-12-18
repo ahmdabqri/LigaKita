@@ -121,7 +121,8 @@ The schema `database/ligakita.sql` notes which data store (D1 to D7) and module 
 2. Choose the stage (group stage or knockout), the first match date and the venues, then press **Generate Fixtures**.
    The system makes a round robin for each group (circle method). It then places each match in the first
    free slot where no team plays more than the "max matches per team per day" rule (Competition Rules) and
-   a team's next match starts only after its previous match has ended. With the rule set to 2 or 3, several
+   a team's next match starts only after its previous match has ended plus the "min rest between matches"
+   (also in Competition Rules, 0 to 240 minutes). With the per-day rule set to 2 or 3, several
    rounds can share one day, so a short tournament (for example 2 days) fits.
    For the knockout stage it builds the bracket. Each round starts after the previous round has ended,
    and the same per-day rule applies (group matches on that day count too).

@@ -96,6 +96,7 @@ CREATE TABLE `competition_rules` (
   `red_ban` TINYINT(1) NOT NULL COMMENT 'Matches banned for a red card',
   `clear_yellows` TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'Clears yellow cards after the group stage',
   `max_per_day` TINYINT(1) NOT NULL COMMENT 'Maximum matches per team per day',
+  `min_rest` SMALLINT(3) NOT NULL DEFAULT 0 COMMENT 'Minimum rest in minutes between two matches of a team',
   PRIMARY KEY (`rule_id`),
   CONSTRAINT `fk_competition_rules_category_id` FOREIGN KEY (`category_id`) REFERENCES `categories` (`category_id`) ON DELETE CASCADE,
   UNIQUE KEY `uq_competition_rules_category_id` (`category_id`)

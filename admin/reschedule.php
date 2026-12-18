@@ -54,7 +54,7 @@ if ($match['status'] === 'completed') {
     flash('warning', 'Match ' . $match['match_no'] . ' has already been played and cannot be rescheduled.');
     redirect('admin/fixtures.php');
 }
-$rules = category_rules($pdo, (int) $match['category_id']) ?? ['max_per_day' => 1];
+$rules = category_rules($pdo, (int) $match['category_id']) ?? ['max_per_day' => 1, 'min_rest' => 0];
 $all = category_matches($pdo, (int) $match['category_id']);
 $labels = ko_published_labels($pdo, ['format' => $match['comp_format']], ['category_id' => $match['category_id']], $rules, $all);
 $home = side_name($match, 'home', $all, $labels);
@@ -85,13 +85,14 @@ $load = group_stage_load($pdo, (int) $match['category_id']);
  *  [C] Free slots on a date, each with its clash check (lk_5002 logic)
  *      - the slot must still be free
  *      - neither team may already reach max_per_day matches on that date,
+ *        play within min_rest minutes of its other match,
  *        or play at an overlapping time
  *      - knockout matches must stay in round order
  *  Returns [slot_id => ['slot' => ..., 'checks' => [[ok, text], ...], 'ok' => bool]]
  * ---------------------------------------------------------------------------- */
 function slot_options(PDO $pdo, array $match, array $rules, string $date, array $bracket, array $load, string $home, string $away): array
 {
-    $cal = new TeamCalendar((int) $rules['max_per_day']);
+    $cal = new TeamCalendar((int) $rules['max_per_day'], (int) $rules['min_rest']);
     $cal->loadPublished($pdo, (int) $match['category_id'], (int) $match['match_id']);
     $s = $pdo->prepare('SELECT s.slot_id, s.slot_date, s.kickoff, s.length_min, v.name AS venue, m.match_id AS used_by
                           FROM match_slots s JOIN venues v ON v.venue_id = s.venue_id
@@ -117,7 +118,7 @@ function slot_options(PDO $pdo, array $match, array $rules, string $date, array 
             $checks[] = [$okGroup, $okGroup ? 'Ends before the knockout stage starts' : 'Must end before the knockout stage starts'];
         }
         if ($match['stage'] !== 'group') {
-            $p = ko_slot_problem($bracket, (int) $match['match_id'], $slot, (int) $rules['max_per_day'], $load);
+            $p = ko_slot_problem($bracket, (int) $match['match_id'], $slot, (int) $rules['max_per_day'], $load, (int) $rules['min_rest']);
             $checks[] = [$p === null, $p === null ? 'Keeps the knockout rounds in order' : 'Knockout: ' . $p];
         }
         $out[$slot['slot_id']] = ['slot' => $slot, 'checks' => $checks, 'ok' => !in_array(false, array_column($checks, 0), true)];

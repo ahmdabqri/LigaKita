@@ -6,8 +6,8 @@
  *  SCREEN      Figure 4.5 Competition Rules                  USER: Administrator
  * ============================================================================
  *  Rules are stored per category because the tie-break order and
- *  qualification rules differ between competitions. max_per_day is used
- *  by the fixture generator (Module 5.0).
+ *  qualification rules differ between competitions. max_per_day and
+ *  min_rest are used by the fixture generator (Module 5.0).
  *
  *  Sections in this file (search for the letter, e.g. "[B]"):
  *   [A] Default rules and the saved rules of the category
@@ -26,7 +26,7 @@ $cat = current_category($pdo);
  *  [A] Default rules and the saved rules of the category
  * ---------------------------------------------------------------------------- */
 $defaults = ['pts_win' => 3, 'pts_draw' => 1, 'pts_loss' => 0, 'tiebreak_order' => 'GD,GF,H2H,FP', 'qualify_per_group' => 2, 'best_thirds' => 0,
-    'ko_draw_rule' => 'et_pens', 'yellow_limit' => 2, 'red_ban' => 1, 'clear_yellows' => 0, 'max_per_day' => 1];
+    'ko_draw_rule' => 'et_pens', 'yellow_limit' => 2, 'red_ban' => 1, 'clear_yellows' => 0, 'max_per_day' => 1, 'min_rest' => 0];
 $form = $defaults;
 $errors = [];
 $saved = false;
@@ -76,10 +76,11 @@ if ($cat && is_post()) {
     $int('yellow_limit', 1, 5);
     $int('red_ban', 1, 5);
     $int('max_per_day', 1, 3);
+    $int('min_rest', 0, 240);
     $form['clear_yellows'] = isset($_POST['clear_yellows']) ? 1 : 0;
 
     if (!$errors) {
-        $cols = ['pts_win', 'pts_draw', 'pts_loss', 'tiebreak_order', 'qualify_per_group', 'best_thirds', 'ko_draw_rule', 'yellow_limit', 'red_ban', 'clear_yellows', 'max_per_day'];
+        $cols = ['pts_win', 'pts_draw', 'pts_loss', 'tiebreak_order', 'qualify_per_group', 'best_thirds', 'ko_draw_rule', 'yellow_limit', 'red_ban', 'clear_yellows', 'max_per_day', 'min_rest'];
         $values = array_map(fn ($c) => $form[$c], $cols);
         if ($saved) {
             $set = implode(', ', array_map(fn ($c) => "$c = ?", $cols));
@@ -178,8 +179,10 @@ function num(string $name, string $label, array $form, array $errors, int $min, 
                     <div class="col-6"><?php num('yellow_limit', 'Yellow cards before a ban', $form, $errors, 1, 5); ?></div>
                     <div class="col-6"><?php num('red_ban', 'Matches banned for a red card', $form, $errors, 1, 5); ?></div>
                     <div class="col-6"><?php num('max_per_day', 'Max matches per team per day', $form, $errors, 1, 3); ?></div>
-                    <div class="col-6 d-flex align-items-end">
-                        <div class="form-check mb-2">
+                    <div class="col-6"><?php num('min_rest', 'Min rest between matches (minutes)', $form, $errors, 0, 240); ?></div>
+                    <div class="col-12">
+                        <div class="form-text mt-n2 mb-2">Rest is the time from the end of a team's match to the kick-off of its next match. 0 means no rest is needed.</div>
+                        <div class="form-check">
                             <input class="form-check-input" type="checkbox" id="clear_yellows" name="clear_yellows" value="1" <?= $form['clear_yellows'] ? 'checked' : '' ?>>
                             <label class="form-check-label" for="clear_yellows">Clear yellow cards after the group stage</label>
                         </div>

@@ -185,6 +185,7 @@ function group_stage_load(PDO $pdo, int $categoryId): array
  * reschedule page can apply the clash rules:
  *   - a team may play at most max_per_day matches on one date
  *   - a team can never have two matches at overlapping times
+ *   - between two matches of a team there must be at least min_rest minutes
  */
 final class TeamCalendar
 {
@@ -194,7 +195,7 @@ final class TeamCalendar
     /** [team_id] => when the team's latest match ends (slot_time minutes) */
     private array $lastEnd = [];
 
-    public function __construct(private int $maxPerDay)
+    public function __construct(private int $maxPerDay, private int $minRest = 0)
     {
     }
 
@@ -224,7 +225,7 @@ final class TeamCalendar
     /** The earliest time (slot_time minutes) the team's next match may start: after its latest match ends. */
     public function freeFrom(?int $teamId): int
     {
-        return $teamId ? ($this->lastEnd[$teamId] ?? 0) : 0;
+        return $teamId && isset($this->lastEnd[$teamId]) ? $this->lastEnd[$teamId] + $this->minRest : 0;
     }
 
     /** Number of matches of a team on a date. */
@@ -248,6 +249,10 @@ final class TeamCalendar
             if ($start < $e && $end > $s) {
                 return 'already plays at that time';
             }
+            if ($start < $e + $this->minRest && $end + $this->minRest > $s) {
+                return 'needs ' . $this->minRest . ' minutes of rest between matches (other match at '
+                     . sprintf('%d:%02d %s', ($s / 60 % 12) ?: 12, $s % 60, $s >= 720 ? 'pm' : 'am') . ')';
+            }
         }
         return null;
     }
@@ -265,9 +270,10 @@ final class TeamCalendar
  *   - KNOCKOUT: a round starts after the previous round (or the group stage: $notBefore) has ended,
  *     and a team going through the bracket plays at most $maxPerDay matches on one day
  *     ($groupLoad = most group matches that one team already plays on each date)
+ *   - $rest minutes of rest are kept after a team's match (min_rest rule)
  * Each match gets 'slot' (the slot array) or null when no slot could be found.
  */
-function place_rounds(array $rounds, array $days, TeamCalendar $cal, bool $knockout, int $maxPerDay = 1, int $notBefore = 0, array $groupLoad = []): array
+function place_rounds(array $rounds, array $days, TeamCalendar $cal, bool $knockout, int $maxPerDay = 1, int $notBefore = 0, array $groupLoad = [], int $rest = 0): array
 {
     $dates = array_keys($days);
     $used = [];        // slot_id => true
@@ -305,8 +311,8 @@ function place_rounds(array $rounds, array $days, TeamCalendar $cal, bool $knock
         if ($firstUsed !== null) {
             $p = $firstUsed;
             if ($knockout) {
-                // The next knockout round may only start when this whole round has finished.
-                $notBefore = $roundEnd;
+                // The next knockout round may only start when this whole round has finished (plus rest).
+                $notBefore = $roundEnd + $rest;
                 foreach (array_keys($roundDays) as $date) {
                     $roundsOn[$date] = ($roundsOn[$date] ?? 0) + 1;
                 }
@@ -324,23 +330,25 @@ function place_rounds(array $rounds, array $days, TeamCalendar $cal, bool $knock
  *   - it must start after the matches that feed it (and the group stage) have ended
  *   - it must end before the match its winner goes to starts
  *   - a team on this path of the bracket may not play more than $maxPerDay matches that day
+ *   - $rest minutes of rest are kept between the rounds (min_rest rule)
  */
-function ko_slot_problem(array $matches, int $k, array $slot, int $maxPerDay, array $load): ?string
+function ko_slot_problem(array $matches, int $k, array $slot, int $maxPerDay, array $load, int $rest = 0): ?string
 {
     [$start, $end] = slot_time($slot);
     $date = $slot['slot_date'];
-    if ($start < $load['last_end']) {
-        return 'it must start after the last group match has ended';
+    $restText = $rest ? ' and the ' . $rest . ' minutes of rest' : '';
+    if ($load['last_end'] && $start < $load['last_end'] + $rest) {
+        return 'it must start after the last group match has ended' . $restText;
     }
     foreach ($matches as $m) {
-        if ($m['next'] === $k && $m['slot'] && slot_time($m['slot'])[1] > $start) {
-            return 'it must start after the earlier round has ended (' . slot_end_text($m['slot']) . ')';
+        if ($m['next'] === $k && $m['slot'] && slot_time($m['slot'])[1] + $rest > $start) {
+            return 'it must start after the earlier round has ended (' . slot_end_text($m['slot']) . ')' . $restText;
         }
     }
     $next = $matches[$k]['next'];
-    if ($next !== null && $matches[$next]['slot'] && slot_time($matches[$next]['slot'])[0] < $end) {
+    if ($next !== null && $matches[$next]['slot'] && slot_time($matches[$next]['slot'])[0] < $end + $rest) {
         return 'it must end before the next round starts (' . format_day($matches[$next]['slot']['slot_date']) . ', '
-             . format_kickoff($matches[$next]['slot']['kickoff']) . ')';
+             . format_kickoff($matches[$next]['slot']['kickoff']) . ')' . $restText;
     }
     // Matches on this date along the path: earlier rounds that feed this match, then later rounds.
     $earlier = function (int $key) use (&$earlier, $matches, $date): int {
@@ -379,7 +387,7 @@ function draft_group_stage(PDO $pdo, array $comp, array $cat, array $rules, arra
             }
         }
     }
-    $cal = new TeamCalendar((int) $rules['max_per_day']);
+    $cal = new TeamCalendar((int) $rules['max_per_day'], (int) ($rules['min_rest'] ?? 0));
     $cal->loadPublished($pdo, (int) $cat['category_id']);
     $placed = place_rounds($rounds, free_slots($pdo, (int) $comp['competition_id'], $venueIds, $firstDate), $cal, false);
     return finish_draft(array_merge(...($placed ?: [[]])), 'group', $venueIds, $firstDate);
@@ -612,8 +620,10 @@ function draft_knockout(PDO $pdo, array $comp, array $cat, ?array $rules, array 
     }
     $max = (int) ($rules['max_per_day'] ?? 1);
     $load = group_stage_load($pdo, (int) $cat['category_id']);
+    $rest = (int) ($rules['min_rest'] ?? 0);
+    $notBefore = $load['last_end'] ? $load['last_end'] + $rest : 0;
     $placed = place_rounds($byRound, free_slots($pdo, (int) $comp['competition_id'], $venueIds, $firstDate),
-                           new TeamCalendar($max), true, $max, $load['last_end'], $load['per_day']);
+                           new TeamCalendar($max, $rest), true, $max, $notBefore, $load['per_day'], $rest);
     foreach ($placed as $round) {
         foreach ($round as $k => $m) {
             $list[$k] = $m;

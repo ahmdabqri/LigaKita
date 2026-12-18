@@ -209,7 +209,8 @@ if ($comp && $cat && is_post()) {
 function move_options(PDO $pdo, array $comp, array $cat, ?array $rules, array $draft, int $k): array
 {
     $max = (int) ($rules['max_per_day'] ?? 1);
-    $cal = new TeamCalendar($max);
+    $rest = (int) ($rules['min_rest'] ?? 0);
+    $cal = new TeamCalendar($max, $rest);
     $cal->loadPublished($pdo, (int) $cat['category_id']);
     $used = [];
     foreach ($draft['matches'] as $j => $m) {
@@ -235,7 +236,7 @@ function move_options(PDO $pdo, array $comp, array $cat, ?array $rules, array $d
             }
             if ($problem === null && $load !== null) {
                 // Knockout: round order and the max matches per day along the bracket path.
-                $problem = ko_slot_problem($draft['matches'], $k, $slot, $max, $load);
+                $problem = ko_slot_problem($draft['matches'], $k, $slot, $max, $load, $rest);
             }
             $out[$slot['slot_id']] = ['slot' => $slot, 'problem' => $problem];
         }
@@ -318,7 +319,7 @@ $statusBadge = ['scheduled' => 'text-bg-light border', 'postponed' => 'text-bg-d
                     <?php endforeach; ?>
                 </div>
                 <?= err($errors, 'venues') ?>
-                <?php if ($rules): ?><div class="form-text">Max <?= $rules['max_per_day'] ?> match<?= $rules['max_per_day'] > 1 ? 'es' : '' ?> per team per day</div><?php endif; ?>
+                <?php if ($rules): ?><div class="form-text">Max <?= $rules['max_per_day'] ?> match<?= $rules['max_per_day'] > 1 ? 'es' : '' ?> per team per day<?= $rules['min_rest'] ? ' · at least ' . $rules['min_rest'] . ' min rest between matches' : '' ?></div><?php endif; ?>
             </div>
             <div class="col-xl-2 d-grid align-self-end">
                 <button class="btn btn-primary" type="submit" <?= count($blocked) === count($stages) ? 'disabled' : '' ?>><?= $draft ? 'Regenerate' : 'Generate Fixtures' ?></button>
