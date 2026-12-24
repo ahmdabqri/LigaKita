@@ -97,6 +97,7 @@ body.app { background: #fafbfc; font-size: .925rem; }
 /* Module 6.0: score boxes on the Record Match Result page */
 .score-box { width: 72px; text-align: center; font-size: 1.3rem; font-weight: 700; }
 .score-box-sm { width: 56px; text-align: center; }
+.score-display { display: inline-flex; align-items: center; justify-content: center; height: 48px; border: 1px solid var(--bs-border-color); border-radius: .375rem; background: var(--bs-tertiary-bg); }
 .score-team { min-width: 140px; }
 .score-box.is-invalid, .score-box-sm.is-invalid { background-image: none; padding-right: .5rem; }
 .event-row .team-select { min-width: 150px; }

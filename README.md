@@ -150,11 +150,14 @@ Demo tip: for the knockout stage of the sample U15 category, choose **02/01/2027
 1. Open **Match Results**. It lists the published matches of the category with their score.
    **Record result** appears only for a match whose date has been reached and whose two teams are known.
    Knockout teams are filled in by Module 7.0.
-2. Enter the score, then add each goal (team, player, goal or own goal, minute) and each card (yellow or red).
+2. Add each goal (team, player, goal or own goal, minute) and each card (yellow or red).
    Only approved players can be chosen. A player who is suspended for this match is shown but cannot be picked.
-3. For a knockout match that is level, the page asks for extra time and/or penalties, following the
-   "drawn knockout match decided by" rule. Penalty scores cannot be equal.
-4. **Save Result** checks that the goals add up to the final score (an own goal counts for the other team),
+3. The score is not typed in. It is worked out from the goals as they are added (an own goal counts for the
+   other team), so the score and the goal list always agree. In a knockout match that is level at full time,
+   goals after full time (2 x the half length, e.g. minute 60 for U15) count as extra time, following the
+   "drawn knockout match decided by" rule. If the match is still level, the penalty shoot-out score is typed in;
+   it cannot be equal. A stoppage-time goal of the second half is entered as the last minute of normal time.
+4. **Save Result** checks the goal and card rows,
    saves the result, sets the match to completed and updates the suspensions:
    - a red card bans the player for the number of matches in Competition Rules;
    - reaching the yellow card limit bans the player for 1 match, and the count starts again;

@@ -31,7 +31,7 @@ const EVENT_TYPES = ['goal' => 'Goal', 'own_goal' => 'Own goal', 'yellow' => 'Ye
 /** One match with its category, slot, team names, rules and saved result (or null). */
 function result_match(PDO $pdo, int $matchId): ?array
 {
-    $s = $pdo->prepare("SELECT m.*, k.name AS cat_name, k.competition_id, s.slot_date, s.kickoff, v.name AS venue, g.group_name,
+    $s = $pdo->prepare("SELECT m.*, k.name AS cat_name, k.competition_id, k.half_minutes, s.slot_date, s.kickoff, v.name AS venue, g.group_name,
                                h.team_name AS home_name, a.team_name AS away_name, h.logo_path AS home_logo, a.logo_path AS away_logo,
                                r.home_score, r.away_score, r.home_score_et, r.away_score_et, r.home_pens, r.away_pens,
                                COALESCE(cr.ko_draw_rule, 'et_pens') AS ko_draw_rule
