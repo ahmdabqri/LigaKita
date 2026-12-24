@@ -217,31 +217,18 @@ function checks_pass(array $checks): bool
  */
 function squad_status(PDO $pdo, array $team): array
 {
-    $s = $pdo->prepare('SELECT * FROM competition_rules WHERE category_id = ?');
-    $s->execute([$team['category_id']]);
-    $rules = $s->fetch() ?: ['yellow_limit' => 2, 'clear_yellows' => 0];
-    $limit = (int) $rules['yellow_limit'];
-
-    // Yellow cards are cleared after the group stage when the rules say so and every group match is completed.
-    $knockoutOnly = false;
-    if ($rules['clear_yellows']) {
-        $s = $pdo->prepare("SELECT COUNT(*) AS n, SUM(status <> 'completed') AS open FROM matches WHERE category_id = ? AND stage = 'group'");
-        $s->execute([$team['category_id']]);
-        $g = $s->fetch();
-        $knockoutOnly = $g['n'] > 0 && (int) $g['open'] === 0;
-    }
+    // Yellow cards that have not led to a ban yet, using the same rules as lk_6001 (includes/results.php).
+    $d = discipline($pdo, (int) $team['category_id']);
+    $limit = $d['limit'];
 
     $s = $pdo->prepare("SELECT tp.team_player_id, tp.jersey_no, tp.position, p.full_name,
             SUM(e.event_type = 'goal') AS goals,
             SUM(e.event_type = 'yellow') AS yellows,
-            SUM(e.event_type = 'yellow' AND m.stage <> 'group') AS ko_yellows,
             SUM(e.event_type = 'red') AS reds,
-            (SELECT COUNT(*) FROM suspensions s WHERE s.team_player_id = tp.team_player_id AND s.reason = 'yellow_limit') AS yellow_bans,
-            (SELECT COUNT(*) FROM suspensions s WHERE s.team_player_id = tp.team_player_id AND s.status = 'active') AS active_ban
+            (SELECT s.reason FROM suspensions s WHERE s.team_player_id = tp.team_player_id AND s.status = 'active' ORDER BY s.suspension_id DESC LIMIT 1) AS active_ban
           FROM team_players tp
           JOIN players p ON p.player_id = tp.player_id
      LEFT JOIN match_events e ON e.team_player_id = tp.team_player_id
-     LEFT JOIN matches m ON m.match_id = e.match_id
          WHERE tp.team_id = ? AND tp.status = 'approved'
       GROUP BY tp.team_player_id ORDER BY tp.jersey_no");
     $s->execute([$team['team_id']]);
@@ -249,8 +236,7 @@ function squad_status(PDO $pdo, array $team): array
     $maxGoals = 0;
     foreach ($s->fetchAll() as $p) {
         $p = array_map(fn ($v) => $v ?? 0, $p);
-        // Yellow cards that have not yet led to a ban
-        $current = $knockoutOnly ? (int) $p['ko_yellows'] : (int) $p['yellows'] - $limit * (int) $p['yellow_bans'];
+        $current = $d['yellows'][(int) $p['team_player_id']] ?? 0;
         if ($p['active_ban']) {
             $p['state'] = 'Suspended';
         } elseif ($limit > 1 && $current === $limit - 1) {
@@ -258,11 +244,12 @@ function squad_status(PDO $pdo, array $team): array
         } else {
             $p['state'] = 'Eligible';
         }
+        $p['current_yellows'] = $current;
         $maxGoals = max($maxGoals, (int) $p['goals']);
         $players[] = $p;
     }
     foreach ($players as &$p) {
-        $p['note'] = $p['state'] === 'Suspended' ? ($p['reds'] ? 'Red card' : 'Reached ' . $limit . ' yellow cards') : '';
+        $p['note'] = $p['state'] === 'Suspended' ? ($p['active_ban'] === 'red_card' ? 'Red card' : 'Reached ' . $limit . ' yellow cards') : '';
         if ($maxGoals > 0 && (int) $p['goals'] === $maxGoals) {
             $p['note'] = trim($p['note'] . ' Team top scorer');
         }

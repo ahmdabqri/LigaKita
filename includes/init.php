@@ -9,6 +9,7 @@
  *    auth.php      Module 1.0 login and role checks
  *    teams.php     Module 4.0 team and player registration
  *    fixtures.php  Module 5.0 fixture and bracket generation
+ *    results.php   Module 6.0 match results, cards and suspensions
  * ============================================================================
  */
 declare(strict_types=1);
@@ -53,3 +54,4 @@ require __DIR__ . '/helpers.php';
 require __DIR__ . '/auth.php';
 require __DIR__ . '/teams.php';
 require __DIR__ . '/fixtures.php';
+require __DIR__ . '/results.php';

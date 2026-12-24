@@ -15,7 +15,8 @@ are included in `assets/vendor/`, so the system runs without an internet connect
 | 3.0 Venue and Match Slot Management | lk_3001 Venues and match slots | Done |
 | 4.0 Team and Player Registration | lk_4001 Register team, lk_4002 Register player and check eligibility, lk_4003 Approve registration, lk_4004 Squad status | Done |
 | 5.0 Fixture and Bracket Generation | lk_5001 Generate fixtures and bracket, lk_5002 Reschedule postponed match | Done |
-| 6.0 to 9.0 | Results, knockout progression, standings, reports | Not started (shown as "soon" in the menu) |
+| 6.0 Match Result and Event Recording | lk_6001 Record match result (score, extra time, penalties, goals, cards, suspensions) | Done |
+| 7.0 to 9.0 | Knockout progression, standings, reports | Not started (shown as "soon" in the menu) |
 
 ## Running it on your computer (XAMPP or Laragon)
 
@@ -73,7 +74,9 @@ ligakita/
 │   ├── venues.php         lk_3001 Venues and match slots
 │   ├── registrations.php  lk_4003 Approve team registrations
 │   ├── fixtures.php       lk_5001 Generate fixtures and bracket
-│   └── reschedule.php     lk_5002 Reschedule postponed match
+│   ├── reschedule.php     lk_5002 Reschedule postponed match
+│   ├── results.php        lk_6001 Match results list
+│   └── record_result.php  lk_6001 Record match result
 ├── manager/               Team manager pages
 │   ├── index.php          Dashboard (my teams and next step)
 │   ├── team.php           lk_4001 Register team
@@ -82,7 +85,8 @@ ligakita/
 ├── uploads/               Team logos and player photos (not stored in Git)
 ├── includes/              Config, database connection, login checks, shared layout
 │   ├── teams.php          Shared functions of Module 4.0 (eligibility checks, squad status)
-│   └── fixtures.php       Shared functions of Module 5.0 (round robin, slot placing, bracket)
+│   ├── fixtures.php       Shared functions of Module 5.0 (round robin, slot placing, bracket)
+│   └── results.php        Shared functions of Module 6.0 (saving results, suspensions)
 ├── assets/                CSS, JavaScript and vendor libraries (Bootstrap)
 └── database/              ligakita.sql (structure) and sample_data.sql
 ```
@@ -110,6 +114,7 @@ To find the code of a program, search the whole project for its code, for exampl
 | 4.0 | lk_4004 Squad status | `manager/squad.php`, `includes/teams.php` | Squad Status (manager) |
 | 5.0 | lk_5001 Generate fixtures and bracket | `admin/fixtures.php`, `includes/fixtures.php` | Fixtures & Brackets |
 | 5.0 | lk_5002 Reschedule postponed match | `admin/reschedule.php`, `includes/fixtures.php` | Fixtures & Brackets, then Postpone / Reschedule |
+| 6.0 | lk_6001 Record match result | `admin/results.php`, `admin/record_result.php`, `includes/results.php` | Match Results |
 
 Shared parts: `includes/init.php` (loaded first by every page), `includes/helpers.php`,
 `includes/header.php` and `includes/footer.php` (menu and layout), `assets/css/app.css` and `assets/js/app.js`.
@@ -139,6 +144,27 @@ The schema `database/ligakita.sql` notes which data store (D1 to D7) and module 
    are entered and Module 7.0 puts the qualified teams in.
 
 Demo tip: for the knockout stage of the sample U15 category, choose **02/01/2027** as the first date.
+
+## How Module 6.0 works
+
+1. Open **Match Results**. It lists the published matches of the category with their score.
+   **Record result** appears only for a match whose date has been reached and whose two teams are known.
+   Knockout teams are filled in by Module 7.0.
+2. Enter the score, then add each goal (team, player, goal or own goal, minute) and each card (yellow or red).
+   Only approved players can be chosen. A player who is suspended for this match is shown but cannot be picked.
+3. For a knockout match that is level, the page asks for extra time and/or penalties, following the
+   "drawn knockout match decided by" rule. Penalty scores cannot be equal.
+4. **Save Result** checks that the goals add up to the final score (an own goal counts for the other team),
+   saves the result, sets the match to completed and updates the suspensions:
+   - a red card bans the player for the number of matches in Competition Rules;
+   - reaching the yellow card limit bans the player for 1 match, and the count starts again;
+   - a banned player serves the ban in his team's next matches;
+   - with "Clear yellow cards after the group stage", the counts start again in the knockout stage.
+   The suspensions are worked out again from all the cards each time a result is saved, edited or deleted,
+   so correcting an earlier result keeps them right. Squad Status (team manager) shows the same information.
+5. **Edit result** corrects a saved result. **Delete result** removes it, and the match is scheduled again.
+
+The sample data has no results. To try it, publish the U15 group fixtures first. The matches on 12/12 and 19/12/2026 can then be recorded.
 
 ## Security notes
 
