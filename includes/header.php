@@ -38,7 +38,7 @@ $menu = $isAdmin ? [
     'Matches' => [
         ['Fixtures & Brackets', 'admin/fixtures.php', 'calendar3'],
         ['Match Results', 'admin/results.php', 'pencil-square'],
-        ['Knockout Progression', null, 'diagram-2'],
+        ['Knockout Progression', 'admin/knockout.php', 'diagram-2'],
         ['Standings', null, 'table'],
     ],
     'Reports' => [['Reports', null, 'file-earmark-bar-graph']],

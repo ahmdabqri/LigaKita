@@ -4,7 +4,7 @@
  * ============================================================================
  *  [A] Colours                 [D] Forms, tables and module 2.0 screens
  *  [B] Left menu (sidebar)     [E] Phones and small screens
- *  [C] Top bar and content     [F] Module 4.0, 5.0 and 6.0 screens
+ *  [C] Top bar and content     [F] Module 4.0 to 7.0 screens
  * ============================================================================
  */
 
@@ -71,7 +71,7 @@ body.app { background: #fafbfc; font-size: .925rem; }
 .main { min-width: 0; }
 .topbar .crumb { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* ---- [F] Module 4.0, 5.0 and 6.0 screens ---- */
+/* ---- [F] Module 4.0 to 7.0 screens ---- */
 /* Module 4.0: upload previews and registration steps */
 .upload-thumb { width: 72px; height: 72px; flex-shrink: 0; border: 1px dashed #ced4da; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #adb5bd; font-size: 1.8rem; overflow: hidden; background: #f8f9fa; }
 .upload-thumb img { width: 100%; height: 100%; object-fit: cover; }
@@ -103,3 +103,20 @@ body.app { background: #fafbfc; font-size: .925rem; }
 .event-row .team-select { min-width: 150px; }
 .event-row .player-select { min-width: 210px; }
 .event-row .type-select { min-width: 110px; }
+
+/* Knockout bracket (Module 7.0): one grid column per round; a match of round r spans 2^r rows.
+   Lines: a stub right of each match, a vertical line joining two matches that feed the same
+   next match (.feeds-down / .feeds-up), and a stub left of a match that is fed. */
+.bracket { --gap: .75rem; display: grid; grid-template-rows: auto repeat(var(--rows), minmax(92px, auto)); column-gap: 2rem; row-gap: var(--gap); }
+.bracket-head { grid-row: 1; font-weight: 600; text-align: center; padding-bottom: .25rem; }
+.bracket-cell { display: flex; align-items: center; position: relative; }
+.bracket-match { width: 100%; border: 1px solid var(--bs-border-color); border-radius: .375rem; background: #fff; position: relative; }
+.bracket-team { display: flex; justify-content: space-between; gap: .5rem; padding: .35rem .6rem; }
+.bracket-team + .bracket-team { border-top: 1px solid var(--bs-border-color-translucent); }
+.bracket-meta { font-size: .72rem; color: var(--bs-secondary-color); padding: .15rem .6rem .3rem; border-top: 1px dashed var(--bs-border-color-translucent); }
+.bracket-cell.feeds .bracket-match::after { content: ""; position: absolute; right: calc(-1rem - 1px); top: 50%; width: 1rem; border-top: 1px solid var(--bs-gray-500); }
+.bracket-cell.fed .bracket-match::before { content: ""; position: absolute; left: calc(-1rem - 1px); top: 50%; width: 1rem; border-top: 1px solid var(--bs-gray-500); }
+.bracket-cell.feeds-down::after, .bracket-cell.feeds-up::after { content: ""; position: absolute; right: -1rem; height: calc(50% + var(--gap) / 2); border-right: 1px solid var(--bs-gray-500); }
+.bracket-cell.feeds-down::after { top: 50%; }
+.bracket-cell.feeds-up::after { bottom: 50%; }
+.bracket-champion { width: 100%; text-align: center; padding: 1rem; border-radius: .375rem; background: var(--bs-tertiary-bg); border: 1px solid var(--bs-border-color); }

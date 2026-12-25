@@ -16,7 +16,8 @@ are included in `assets/vendor/`, so the system runs without an internet connect
 | 4.0 Team and Player Registration | lk_4001 Register team, lk_4002 Register player and check eligibility, lk_4003 Approve registration, lk_4004 Squad status | Done |
 | 5.0 Fixture and Bracket Generation | lk_5001 Generate fixtures and bracket, lk_5002 Reschedule postponed match | Done |
 | 6.0 Match Result and Event Recording | lk_6001 Record match result (score, extra time, penalties, goals, cards, suspensions) | Done |
-| 7.0 to 9.0 | Knockout progression, standings, reports | Not started (shown as "soon" in the menu) |
+| 7.0 Knockout Progression | lk_7001 Determine qualifiers and knockout draw, lk_7002 Advance match winner | Done |
+| 8.0 to 9.0 | Standings and public portal, reports | Not started (shown as "soon" in the menu). The group table calculation (`includes/standings.php`) is already built because the knockout draw needs it |
 
 ## Running it on your computer (XAMPP or Laragon)
 
@@ -76,7 +77,8 @@ ligakita/
 │   ├── fixtures.php       lk_5001 Generate fixtures and bracket
 │   ├── reschedule.php     lk_5002 Reschedule postponed match
 │   ├── results.php        lk_6001 Match results list
-│   └── record_result.php  lk_6001 Record match result
+│   ├── record_result.php  lk_6001 Record match result
+│   └── knockout.php       lk_7001 Knockout draw, lk_7002 bracket
 ├── manager/               Team manager pages
 │   ├── index.php          Dashboard (my teams and next step)
 │   ├── team.php           lk_4001 Register team
@@ -86,9 +88,11 @@ ligakita/
 ├── includes/              Config, database connection, login checks, shared layout
 │   ├── teams.php          Shared functions of Module 4.0 (eligibility checks, squad status)
 │   ├── fixtures.php       Shared functions of Module 5.0 (round robin, slot placing, bracket)
-│   └── results.php        Shared functions of Module 6.0 (saving results, suspensions)
+│   ├── results.php        Shared functions of Module 6.0 (saving results, suspensions)
+│   ├── knockout.php       Shared functions of Module 7.0 (draw, moving winners on)
+│   └── standings.php      Group tables with tie-breaks (Module 8.0, used by the draw)
 ├── assets/                CSS, JavaScript and vendor libraries (Bootstrap)
-└── database/              ligakita.sql (structure) and sample_data.sql
+└── database/              ligakita.sql (structure), sample_data.sql, demo_dates.sql (optional)
 ```
 
 ## Finding the code of each part
@@ -115,6 +119,8 @@ To find the code of a program, search the whole project for its code, for exampl
 | 5.0 | lk_5001 Generate fixtures and bracket | `admin/fixtures.php`, `includes/fixtures.php` | Fixtures & Brackets |
 | 5.0 | lk_5002 Reschedule postponed match | `admin/reschedule.php`, `includes/fixtures.php` | Fixtures & Brackets, then Postpone / Reschedule |
 | 6.0 | lk_6001 Record match result | `admin/results.php`, `admin/record_result.php`, `includes/results.php` | Match Results |
+| 7.0 | lk_7001 Determine qualifiers and knockout draw | `admin/knockout.php`, `includes/knockout.php`, `includes/standings.php` | Knockout Progression |
+| 7.0 | lk_7002 Advance match winner | `includes/knockout.php` (called by `includes/results.php` when a knockout result is saved) | Knockout Progression (bracket) |
 
 Shared parts: `includes/init.php` (loaded first by every page), `includes/helpers.php`,
 `includes/header.php` and `includes/footer.php` (menu and layout), `assets/css/app.css` and `assets/js/app.js`.
@@ -168,6 +174,35 @@ Demo tip: for the knockout stage of the sample U15 category, choose **02/01/2027
 5. **Edit result** corrects a saved result. **Delete result** removes it, and the match is scheduled again.
 
 The sample data has no results. To try it, publish the U15 group fixtures first. The matches on 12/12 and 19/12/2026 can then be recorded.
+
+## How Module 7.0 works
+
+1. Generate and publish the knockout bracket in **Fixtures & Brackets** (Module 5.0). Its places are
+   named "Winner Group A", "Runner-up Group B", "Best 3rd place #1" ... (or "Draw position 1" ... for a
+   knockout-only competition).
+2. Open **Knockout Progression**.
+   - Group stage + knockout: the page works out the group tables (points, then the tie-breaks in
+     Competition Rules), shows the group winners and runners-up and ranks the third-placed teams
+     (points, goal difference, goals scored). The best third-placed teams are put into the
+     "Best 3rd place" places so that no team meets a team from its own group in its first knockout
+     match. Until every group match has a result the table is marked **Provisional** and cannot be published.
+   - Knockout format: the approved teams are drawn into the places at random. **Regenerate** draws again.
+     Teams in the top places get any byes and go straight to the next round.
+3. **Confirm and Publish** saves the teams into the knockout matches, so they appear in Fixtures and
+   Match Results. From then on the group results are locked. **Clear draw** undoes it, but only before
+   any knockout match has a result.
+4. When a knockout result is saved in Match Results, the winner (penalties, then extra time, then the
+   score) is written into its place in the next match (lk_7002). After the last final of the competition,
+   the competition is set to completed. Deleting or changing a result takes the winner out again, unless
+   the next match has already been played (delete that result first).
+5. The bracket at the bottom of the page shows every round, the scores (penalties in brackets), the
+   winners in bold and the champion.
+
+**Trying the whole competition today.** The sample competition runs until 09/01/2027, and a result can only
+be recorded on or after its match day. To show every stage now, import the optional
+`database/demo_dates.sql` after `sample_data.sql`. It moves the Pontian District Youth Cup 2026 back five
+weeks (group days 07/11, 14/11, 21/11/2026; knockout days 28/11, 02/12, 05/12/2026). Use 28/11/2026 as the
+first date of the knockout bracket.
 
 ## Security notes
 

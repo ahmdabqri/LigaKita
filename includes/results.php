@@ -77,7 +77,7 @@ function approved_squad(PDO $pdo, int $teamId): array
 function result_blocked(array $m): ?string
 {
     if (!$m['home_team_id'] || !$m['away_team_id']) {
-        return 'The teams of this match are not known yet. They are filled in by Knockout Progression (Module 7.0).';
+        return 'The teams of this match are not known yet. They come from the knockout draw (Knockout Progression) or from the winners of the earlier matches.';
     }
     if ($m['status'] === 'postponed' || !$m['slot_date']) {
         return 'This match is postponed. Give it a new date first (Fixtures & Brackets, Reschedule).';
@@ -242,8 +242,9 @@ function save_result(PDO $pdo, array $m, array $score, array $events): array
         }
         $pdo->prepare("UPDATE matches SET status = 'completed' WHERE match_id = ?")->execute([$id]);
         $d = rebuild_suspensions($pdo, $catId);
-        // Step 7: a group result changes the standings (lk_8001, Module 8.0, worked out when the standings
-        // are shown); a knockout result moves the winner on (lk_7002, Module 7.0).
+        // Step 7: a group result changes the standings (lk_8001, worked out each time they are shown);
+        // a knockout result moves the winner on to the next match (lk_7002, includes/knockout.php).
+        advance_winner($pdo, $id);
         $pdo->commit();
         return array_values(array_filter($d['bans'], fn ($b) => $b['match_id'] === $id));
     } catch (Throwable $ex) {
@@ -263,6 +264,7 @@ function delete_result(PDO $pdo, array $m): void
         $pdo->prepare('DELETE FROM match_events WHERE match_id = ?')->execute([$m['match_id']]);
         $pdo->prepare('DELETE FROM match_results WHERE match_id = ?')->execute([$m['match_id']]);
         $pdo->prepare("UPDATE matches SET status = 'scheduled' WHERE match_id = ?")->execute([$m['match_id']]);
+        undo_advance($pdo, $m);   // a knockout winner leaves the next match again (Module 7.0)
         rebuild_suspensions($pdo, $catId);
         $pdo->commit();
     } catch (Throwable $ex) {

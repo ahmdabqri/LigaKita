@@ -18,7 +18,7 @@
  *  Sections in this file (search for the letter, e.g. "[C2]"):
  *   [A] Load the match, the two squads and the suspended players
  *   [B] Read the form (or the saved result when the page is opened)
- *   [C] Buttons: [C1] delete result, [C2] SAVE RESULT with checks 1 to 4
+ *   [C] Buttons: [C1] delete result, [C2] SAVE RESULT with checks 1 to 5
  *   [D] Score card (score from the goals, extra time, penalties)
  *   [E] Goals card
  *   [F] Cards card with the suspension preview
@@ -100,6 +100,10 @@ if (is_post()) {
 
     // ---- [C1] DELETE RESULT (entered by mistake): the match is scheduled again ----
     if ($action === 'delete' && $m['status'] === 'completed') {
+        if ($why = ko_change_problem($pdo, $m, null, true)) {
+            flash('danger', $why);
+            redirect('admin/record_result.php?match=' . $id);
+        }
         delete_result($pdo, $m);
         flash('success', 'The result of match ' . $m['match_no'] . ' was deleted. The match is scheduled again.');
         redirect('admin/results.php');
@@ -174,6 +178,11 @@ if (is_post()) {
             }
         }
 
+        // Check 5 (Module 7.0): the change must not break the knockout bracket.
+        if (!$errors && ($why = ko_change_problem($pdo, $m, winner_side($score)))) {
+            $errors['goals'] = $why;
+        }
+
         // Save (lk_6001 steps 4 to 6), then show the result and any new suspension (step 8).
         if (!$errors) {
             $wasEdit = $m['status'] === 'completed';
@@ -241,7 +250,10 @@ $blank = ['team' => '', 'player' => '', 'type' => '', 'minute' => ''];
     <h1>Record Match Result</h1>
     <p><?= e($m['cat_name'] . ' · ' . $stageText . ' · Match ' . $m['match_no'] . ' · ' . format_day($m['slot_date']) . ', ' . format_kickoff($m['kickoff']) . ' · ' . $m['venue']) ?></p>
 </div>
-<?php if (!empty($alert)): ?><div class="alert alert-danger"><?= e($alert) ?></div><?php endif; ?>
+<?php if (!empty($alert)): ?><div class="alert alert-danger"><?= e($alert) ?></div>
+<?php elseif ($m['status'] === 'completed' && ($lock = ko_change_problem($pdo, $m, null, true))): ?>
+    <div class="alert alert-warning small"><i class="bi bi-lock me-1"></i><?= e($lock) ?></div>
+<?php endif; ?>
 <?php if ($suspended): ?>
     <div class="alert alert-warning small">
         <i class="bi bi-person-x me-1"></i><strong>Not allowed to play (suspended):</strong>

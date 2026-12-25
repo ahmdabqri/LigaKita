@@ -742,9 +742,23 @@ function side_name(array $m, string $side, array $all, array $labels = []): stri
 /**
  * Labels of the knockout places that are still waiting for a team, worked out again from the
  * published bracket: [match_id => ['home' => 'Winner Group A', 'away' => ...]].
- * Walks the bracket from the final back to the first round, so each place gets its position.
  */
 function ko_published_labels(PDO $pdo, array $comp, array $cat, ?array $rules, array $all): array
+{
+    $out = [];
+    foreach (ko_places($pdo, $comp, $cat, $rules, $all) as $p) {
+        $out[$p['match_id']][$p['side']] = $p['label'];
+    }
+    return $out;
+}
+
+/**
+ * The bracket places that are filled by the knockout draw (Module 7.0, lk_7001): every side of a
+ * knockout match that is not fed by an earlier match, i.e. the first-round places and the places
+ * of teams with a bye. [['match_id' => 21, 'side' => 'home', 'label' => 'Winner Group A'], ...]
+ * Walks the bracket from the final back to the first round, so each place gets its position.
+ */
+function ko_places(PDO $pdo, array $comp, array $cat, ?array $rules, array $all): array
 {
     $sizes = ['final' => 2, 'sf' => 4, 'qf' => 8, 'r16' => 16];
     $feeders = [];   // [match_id][side] => match_id of the match whose winner comes in
@@ -783,7 +797,7 @@ function ko_published_labels(PDO $pdo, array $comp, array $cat, ?array $rules, a
     $out = [];
     foreach ($entries as [$id, $side, $lo, $width]) {
         $part = array_slice($order, $lo, $width, true);
-        $out[$id][$side] = $labels[array_search(min($part), $part, true)] ?? 'To be decided';
+        $out[] = ['match_id' => $id, 'side' => $side, 'label' => $labels[array_search(min($part), $part, true)] ?? 'To be decided', 'bye' => $width > 1];
     }
     return $out;
 }
