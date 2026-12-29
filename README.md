@@ -186,6 +186,9 @@ The sample data has no results. To try it, publish the U15 group fixtures first.
      (points, goal difference, goals scored). The best third-placed teams are put into the
      "Best 3rd place" places so that no team meets a team from its own group in its first knockout
      match. Until every group match has a result the table is marked **Provisional** and cannot be published.
+   - If teams are still level after every tie-break and their order decides a knockout place, the page
+     asks for the result of a **penalty shoot-out** between them (saved in `group_teams.shootout_goals`).
+     The team that scores more takes the higher place. Changing a result of that group clears the shoot-out.
    - Knockout format: the approved teams are drawn into the places at random. **Regenerate** draws again.
      Teams in the top places get any byes and go straight to the next round.
 3. **Confirm and Publish** saves the teams into the knockout matches, so they appear in Fixtures and

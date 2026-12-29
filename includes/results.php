@@ -245,6 +245,7 @@ function save_result(PDO $pdo, array $m, array $score, array $events): array
         // Step 7: a group result changes the standings (lk_8001, worked out each time they are shown);
         // a knockout result moves the winner on to the next match (lk_7002, includes/knockout.php).
         advance_winner($pdo, $id);
+        clear_shootouts($pdo, $m['group_id'] ? (int) $m['group_id'] : null);   // a tie-break shoot-out may no longer apply
         $pdo->commit();
         return array_values(array_filter($d['bans'], fn ($b) => $b['match_id'] === $id));
     } catch (Throwable $ex) {
@@ -265,6 +266,7 @@ function delete_result(PDO $pdo, array $m): void
         $pdo->prepare('DELETE FROM match_results WHERE match_id = ?')->execute([$m['match_id']]);
         $pdo->prepare("UPDATE matches SET status = 'scheduled' WHERE match_id = ?")->execute([$m['match_id']]);
         undo_advance($pdo, $m);   // a knockout winner leaves the next match again (Module 7.0)
+        clear_shootouts($pdo, $m['group_id'] ? (int) $m['group_id'] : null);
         rebuild_suspensions($pdo, $catId);
         $pdo->commit();
     } catch (Throwable $ex) {

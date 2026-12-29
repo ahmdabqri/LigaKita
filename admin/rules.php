@@ -145,7 +145,7 @@ function num(string $name, string $label, array $form, array $errors, int $min, 
                         <button class="btn btn-outline-secondary" type="button" onclick="tbAdd()">+ Add criterion</button>
                     </div>
                     <?= err($errors, 'tiebreak_order') ?>
-                    <div class="form-text">Use the arrows to change the order. The first criterion is used first.</div>
+                    <div class="form-text">Use the arrows to change the order. The first criterion is used first. Teams still level after all of them are separated by a penalty shoot-out, entered in Knockout Progression.</div>
                 </div>
             </div>
         </div>

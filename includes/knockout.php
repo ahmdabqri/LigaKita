@@ -136,17 +136,15 @@ function ko_draw(PDO $pdo, array $comp, array $cat, ?array $rules, int $variant 
             }
         }
 
-        // Ties that are still level after every tie-break and decide who qualifies.
-        foreach ($st as $g) {
-            foreach ($g['level'] as $teamsLevel) {
-                $res['level'][] = 'Group ' . $g['name'] . ': ' . implode(', ', $teamsLevel);
-            }
-        }
+        // Teams still level after every tie-break for a place that counts: a penalty shoot-out decides.
+        $res['level'] = ties_to_settle($st, $rules);
         $total = array_sum(array_column($st, 'total'));
         $played = array_sum(array_column($st, 'played'));
         if (!group_stage_finished($st)) {
             $res['why'] = $played . ' of ' . $total . ' group matches have a result. The qualified teams below are provisional. '
                         . 'The draw can be published when every group match has a result.';
+        } elseif ($res['level']) {
+            $res['why'] = 'Some teams are still level after every tie-break. Enter the result of their penalty shoot-out below, then publish the draw.';
         } else {
             $res['ready'] = true;
         }

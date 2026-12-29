@@ -17,6 +17,7 @@
  *   [A] Group tables: played, won, drawn, lost, goals, points, fair play
  *   [B] Tie-breaks in the order set in Competition Rules
  *   [C] Ranking teams in the same place across the groups (best 3rd places)
+ *   [D] Penalty shoot-out between teams still level after every tie-break
  * ============================================================================
  */
 
@@ -27,21 +28,24 @@
 /**
  * Tables of every group of a category, best team first:
  * [group_id => ['name' => 'A', 'rows' => [row, ...], 'played' => 5, 'total' => 6, 'level' => [[team, team], ...]]]
- * A row: team_id, team_name, group, p, w, d, l, gf, ga, gd, pts, fp (fair play points: yellow 1, red 3), pos.
- * 'level' lists teams that are still level after every tie-break (shown in name order).
+ * A row: team_id, team_name, group, p, w, d, l, gf, ga, gd, pts, fp (fair play points: yellow 1, red 3),
+ * so (goals in a tie-break penalty shoot-out, or null), pos.
+ * 'level' lists the sets of teams that are still level after every tie-break and have no
+ * shoot-out result yet: [[row, row], ...], shown in name order until the shoot-out is entered.
  */
 function group_standings(PDO $pdo, int $categoryId, ?array $rules = null): array
 {
     $rules ??= category_rules($pdo, $categoryId) ?? ['pts_win' => 3, 'pts_draw' => 1, 'pts_loss' => 0, 'tiebreak_order' => 'GD,GF,H2H,FP'];
     $out = [];
-    $s = $pdo->prepare('SELECT g.group_id, g.group_name, t.team_id, t.team_name FROM `groups` g
+    $s = $pdo->prepare('SELECT g.group_id, g.group_name, t.team_id, t.team_name, gt.shootout_goals FROM `groups` g
                           JOIN group_teams gt ON gt.group_id = g.group_id JOIN teams t ON t.team_id = gt.team_id
                          WHERE g.category_id = ? ORDER BY g.group_name, t.team_name');
     $s->execute([$categoryId]);
     foreach ($s->fetchAll() as $r) {
         $out[$r['group_id']] ??= ['name' => $r['group_name'], 'rows' => [], 'played' => 0, 'total' => 0, 'level' => []];
         $out[$r['group_id']]['rows'][$r['team_id']] = ['team_id' => (int) $r['team_id'], 'team_name' => $r['team_name'], 'group' => $r['group_name'],
-            'p' => 0, 'w' => 0, 'd' => 0, 'l' => 0, 'gf' => 0, 'ga' => 0, 'gd' => 0, 'pts' => 0, 'fp' => 0, 'pos' => 0];
+            'p' => 0, 'w' => 0, 'd' => 0, 'l' => 0, 'gf' => 0, 'ga' => 0, 'gd' => 0, 'pts' => 0, 'fp' => 0,
+            'so' => $r['shootout_goals'] === null ? null : (int) $r['shootout_goals'], 'pos' => 0];
     }
 
     // Results of the group matches (a group match has no extra time).
@@ -100,11 +104,13 @@ function group_standings(PDO $pdo, int $categoryId, ?array $rules = null): array
         // Points first, then the tie-breaks in the order of the rules.
         $level = [];
         $g['rows'] = rank_teams(array_values($g['rows']), ['PTS', ...$criteria], $results[$gid] ?? [], $rules, $level);
-        $g['level'] = $level;
         foreach ($g['rows'] as $i => &$row) {
             $row['pos'] = $i + 1;
         }
         unset($row);
+        // Give each level set the positions it covers, e.g. teams level for 2nd and 3rd place.
+        $posOf = array_column($g['rows'], 'pos', 'team_id');
+        $g['level'] = array_map(fn ($set) => array_map(fn ($r) => ['pos' => $posOf[$r['team_id']]] + $r, $set), $level);
     }
     unset($g);
     return $out;
@@ -129,7 +135,8 @@ function group_stage_finished(array $standings): bool
  * Orders teams by the criteria one after another. Teams that are level on one criterion are
  * split by the next one. H2H (head-to-head) is worked out only between the teams that are
  * still level at that point: points in the matches between them, then goal difference in
- * those matches. Teams level after every criterion stay in name order and are added to $level.
+ * those matches. Teams level after every criterion are separated by their penalty shoot-out
+ * (see [D]); without one they stay in name order and are added to $level.
  */
 function rank_teams(array $rows, array $criteria, array $results, array $rules, array &$level): array
 {
@@ -137,8 +144,14 @@ function rank_teams(array $rows, array $criteria, array $results, array $rules, 
         return $rows;
     }
     if (!$criteria) {
+        // Last step: the penalty shoot-out between these teams, if it has been entered for all of them.
         usort($rows, fn ($a, $b) => strcmp($a['team_name'], $b['team_name']));
-        $level[] = array_column($rows, 'team_name');
+        $shootout = array_column($rows, 'so');
+        if (in_array(null, $shootout, true) || count(array_unique($shootout)) < count($shootout)) {
+            $level[] = $rows;
+            return $rows;
+        }
+        usort($rows, fn ($a, $b) => $b['so'] <=> $a['so']);
         return $rows;
     }
     $c = array_shift($criteria);
@@ -202,4 +215,44 @@ function rank_place(array $standings, int $place): array
     }
     usort($list, fn ($a, $b) => [$b['pts'], $b['gd'], $b['gf'], $a['fp'], $a['team_name']] <=> [$a['pts'], $a['gd'], $a['gf'], $b['fp'], $b['team_name']]);
     return $list;
+}
+
+/* ----------------------------------------------------------------------------
+ *  [D] Penalty shoot-out between teams still level after every tie-break
+ * ---------------------------------------------------------------------------- */
+
+/**
+ * Level sets that decide a place in the knockout stage, so they must be separated by a
+ * shoot-out: any set reaching into the places that qualify (and the place of the best
+ * third-placed teams, when they also go through). [['group' => 'A', 'group_id' => 1, 'teams' => [row, ...]], ...]
+ */
+function ties_to_settle(array $standings, ?array $rules): array
+{
+    $last = (int) ($rules['qualify_per_group'] ?? 0) + ((int) ($rules['best_thirds'] ?? 0) > 0 ? 1 : 0);
+    $out = [];
+    foreach ($standings as $gid => $g) {
+        foreach ($g['level'] as $set) {
+            if (min(array_column($set, 'pos')) <= $last) {
+                $out[] = ['group' => $g['name'], 'group_id' => $gid, 'teams' => $set];
+            }
+        }
+    }
+    return $out;
+}
+
+/** Saves the shoot-out goals of the level teams of one group: [team_id => goals]. */
+function save_shootout(PDO $pdo, int $groupId, array $goals): void
+{
+    $s = $pdo->prepare('UPDATE group_teams SET shootout_goals = ? WHERE group_id = ? AND team_id = ?');
+    foreach ($goals as $team => $n) {
+        $s->execute([$n, $groupId, $team]);
+    }
+}
+
+/** A result in the group changed, so an earlier shoot-out may no longer be between the right teams. */
+function clear_shootouts(PDO $pdo, ?int $groupId): void
+{
+    if ($groupId) {
+        $pdo->prepare('UPDATE group_teams SET shootout_goals = NULL WHERE group_id = ?')->execute([$groupId]);
+    }
 }

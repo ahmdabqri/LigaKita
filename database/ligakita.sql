@@ -162,6 +162,7 @@ CREATE TABLE `group_teams` (
   `group_team_id` INT NOT NULL AUTO_INCREMENT COMMENT 'Unique identification number',
   `group_id` INT NOT NULL COMMENT 'Group',
   `team_id` INT NOT NULL COMMENT 'Team placed in the group',
+  `shootout_goals` TINYINT(2) NULL COMMENT 'Goals in a penalty shoot-out held when teams are still level after every tie-break',
   PRIMARY KEY (`group_team_id`),
   CONSTRAINT `fk_group_teams_group_id` FOREIGN KEY (`group_id`) REFERENCES `groups` (`group_id`) ON DELETE CASCADE,
   CONSTRAINT `fk_group_teams_team_id` FOREIGN KEY (`team_id`) REFERENCES `teams` (`team_id`) ON DELETE RESTRICT,

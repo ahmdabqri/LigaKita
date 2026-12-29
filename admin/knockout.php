@@ -18,8 +18,10 @@
  *  The shared logic is in includes/knockout.php and includes/standings.php.
  *
  *  Sections in this file (search for the letter, e.g. "[C]"):
- *   [A] Load the draw; buttons REGENERATE, CONFIRM AND PUBLISH, CLEAR DRAW
+ *   [A] Load the draw; buttons REGENERATE, CONFIRM AND PUBLISH, CLEAR DRAW,
+ *       SAVE SHOOT-OUT (teams still level after every tie-break)
  *   [B] Group winners and runners-up / ranking of third-placed teams
+ *   [B2] Penalty shoot-out between teams still level
  *   [C] First-round pairings with the buttons
  *   [D] Bracket with the results and the champion
  * ============================================================================
@@ -31,7 +33,7 @@ $comp = current_competition($pdo);
 $cat = current_category($pdo);
 
 /* ----------------------------------------------------------------------------
- *  [A] Load the draw; buttons REGENERATE, CONFIRM AND PUBLISH, CLEAR DRAW
+ *  [A] Load the draw; buttons REGENERATE, CONFIRM AND PUBLISH, CLEAR DRAW, SAVE SHOOT-OUT
  * ---------------------------------------------------------------------------- */
 $draw = null;
 if ($comp && $cat && $comp['format'] !== 'league') {
@@ -56,6 +58,30 @@ if ($comp && $cat && $comp['format'] !== 'league') {
                 }
                 publish_draw($pdo, $d['places']);
                 flash('success', 'The knockout draw was published. The teams now appear in the fixtures, and each winner moves on when its result is recorded.');
+            } elseif ($action === 'shootout') {
+                // ---- [A4] SAVE SHOOT-OUT: separates teams still level after every tie-break ----
+                $d = ko_draw($pdo, $comp, $cat, $rules, $_SESSION['ko_variant'][$catId]);
+                $gid = (int) ($_POST['group_id'] ?? 0);
+                $set = array_values(array_filter($d['level'], fn ($l) => $l['group_id'] === $gid))[0] ?? null;
+                if ($d['published'] || !$set) {
+                    throw new RuntimeException('There is no shoot-out to enter for this group.');
+                }
+                $goals = [];
+                foreach ($set['teams'] as $t) {
+                    $v = filter_var($_POST['so'][$t['team_id']] ?? '', FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 99]]);
+                    if ($v === false) {
+                        throw new RuntimeException('Enter the shoot-out goals of every team in Group ' . $set['group'] . ', 0 to 99.');
+                    }
+                    $goals[$t['team_id']] = $v;
+                }
+                if (count(array_unique($goals)) < count($goals)) {
+                    throw new RuntimeException('The shoot-out must have a winner: two teams cannot have the same number of goals.');
+                }
+                save_shootout($pdo, $gid, $goals);
+                arsort($goals);
+                $names = array_column($set['teams'], 'team_name', 'team_id');
+                flash('success', 'Shoot-out saved for Group ' . $set['group'] . ': ' . implode(', ', array_map(fn ($t, $n) => $names[$t] . ' ' . $n, array_keys($goals), $goals))
+                               . '. ' . $names[array_key_first($goals)] . ' takes the higher place.');
             } elseif ($action === 'clear') {
                 // ---- [A3] CLEAR DRAW: only before any knockout result ----
                 clear_draw($pdo, $catId);
@@ -111,11 +137,6 @@ require __DIR__ . '/../includes/header.php';
     <?php if ($draw['why'] && !$draw['published']): ?>
         <div class="alert alert-info"><i class="bi bi-info-circle me-1"></i><?= e($draw['why']) ?></div>
     <?php endif; ?>
-    <?php if ($draw['level'] && !$draw['published']): ?>
-        <div class="alert alert-warning small"><i class="bi bi-exclamation-triangle me-1"></i>
-            These teams are level after every tie-break and are listed in name order: <?= e(implode('; ', $draw['level'])) ?>.
-            If their order decides who qualifies, settle it by drawing lots as the competition rules say.</div>
-    <?php endif; ?>
 
     <?php if ($comp['format'] === 'group_knockout'):
         $q = (int) $rules['qualify_per_group'];
@@ -143,7 +164,7 @@ require __DIR__ . '/../includes/header.php';
                         </tbody>
                     </table>
                 </div>
-                <div class="card-footer bg-white small text-muted">Order: points, then <?= e(implode(', ', array_map(fn ($c) => strtolower(TIEBREAKS[$c] ?? $c), explode(',', $rules['tiebreak_order'])))) ?>.</div>
+                <div class="card-footer bg-white small text-muted">Order: points, then <?= e(implode(', ', array_map(fn ($c) => strtolower(TIEBREAKS[$c] ?? $c), explode(',', $rules['tiebreak_order'])))) ?>, then a penalty shoot-out if still level.</div>
             </div>
         </div>
         <?php if ($b): ?>
@@ -172,6 +193,31 @@ require __DIR__ . '/../includes/header.php';
             </div>
         </div>
         <?php endif; ?>
+    </div>
+    <?php endif; ?>
+
+    <?php if ($draw['level'] && !$draw['published'] && group_stage_finished($draw['standings'])): ?>
+    <!-- ===== [B2] Penalty shoot-out between teams still level after every tie-break ===== -->
+    <div class="card mb-4 border-warning" id="shootout-card">
+        <div class="card-header"><i class="bi bi-exclamation-triangle text-warning me-1"></i>Penalty shoot-out to separate level teams</div>
+        <div class="card-body">
+            <p class="small text-muted">These teams are level on points and on every tie-break in the competition rules, and their
+                order decides a place in the knockout stage. They take a penalty shoot-out; enter how many penalties each team scored.
+                The team with more goals takes the higher place.</p>
+            <?php foreach ($draw['level'] as $set): $pos = array_column($set['teams'], 'pos'); ?>
+                <form method="post" class="d-flex flex-wrap align-items-center gap-3 py-2 border-top shootout-form" data-group="<?= e($set['group']) ?>">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="group_id" value="<?= $set['group_id'] ?>">
+                    <span class="fw-semibold">Group <?= e($set['group']) ?> <span class="small text-muted fw-normal">(<?= ordinal(min($pos)) ?> to <?= ordinal(max($pos)) ?> place)</span></span>
+                    <?php foreach ($set['teams'] as $t): ?>
+                        <label class="d-flex align-items-center gap-2"><?= e($t['team_name']) ?>
+                            <input type="number" name="so[<?= $t['team_id'] ?>]" class="form-control form-control-sm score-box-sm" min="0" max="99" required aria-label="Shoot-out goals of <?= e($t['team_name']) ?>">
+                        </label>
+                    <?php endforeach; ?>
+                    <button class="btn btn-sm btn-primary ms-auto" name="action" value="shootout">Save shoot-out</button>
+                </form>
+            <?php endforeach; ?>
+        </div>
     </div>
     <?php endif; ?>
 
