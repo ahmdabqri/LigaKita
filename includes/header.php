@@ -134,12 +134,12 @@ if ($isAdmin) {
                 <form method="get" class="d-none d-md-flex ctx">
                     <select name="ctx_team" class="form-select form-select-sm" onchange="this.form.submit()" aria-label="Team">
                         <?php foreach ($myTeams as $t): ?>
-                            <option value="<?= $t['team_id'] ?>" <?= $t['team_id'] == $ctxTeamId ? 'selected' : '' ?>>Team: <?= e($t['team_name'] . ' (' . $t['cat_name'] . ')') ?></option>
+                            <option value="<?= $t['team_id'] ?>" <?= $t['team_id'] == $ctxTeamId ? 'selected' : '' ?>>Team: <?= e($t['team_name'] . ' (' . $t['cat_name'] . ', ' . $t['season'] . ')') ?></option>
                         <?php endforeach; ?>
                     </select>
                 </form>
             <?php elseif (!$isAdmin && $myTeams): ?>
-                <span class="d-none d-md-inline badge text-bg-light border fw-normal fs-6">Team: <?= e($myTeams[0]['team_name'] . ' (' . $myTeams[0]['cat_name'] . ')') ?></span>
+                <span class="d-none d-md-inline badge text-bg-light border fw-normal fs-6">Team: <?= e($myTeams[0]['team_name'] . ' (' . $myTeams[0]['cat_name'] . ', ' . $myTeams[0]['season'] . ')') ?></span>
             <?php endif; ?>
             <div class="dropdown">
                 <button class="user d-flex align-items-center gap-2 btn btn-link text-decoration-none text-reset p-0 dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
