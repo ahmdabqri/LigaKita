@@ -12,6 +12,7 @@
  *    results.php   Module 6.0 match results, cards and suspensions
  *    knockout.php  Module 7.0 knockout draw and moving winners on
  *    standings.php Module 8.0 group tables (also used by the knockout draw)
+ *    portal.php    Module 8.0 public portal, standings and bracket display
  * ============================================================================
  */
 declare(strict_types=1);
@@ -59,3 +60,4 @@ require __DIR__ . '/fixtures.php';
 require __DIR__ . '/results.php';
 require __DIR__ . '/knockout.php';
 require __DIR__ . '/standings.php';
+require __DIR__ . '/portal.php';

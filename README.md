@@ -17,7 +17,8 @@ are included in `assets/vendor/`, so the system runs without an internet connect
 | 5.0 Fixture and Bracket Generation | lk_5001 Generate fixtures and bracket, lk_5002 Reschedule postponed match | Done |
 | 6.0 Match Result and Event Recording | lk_6001 Record match result (score, extra time, penalties, goals, cards, suspensions) | Done |
 | 7.0 Knockout Progression | lk_7001 Determine qualifiers and knockout draw, lk_7002 Advance match winner | Done |
-| 8.0 to 9.0 | Standings and public portal, reports | Not started (shown as "soon" in the menu). The group table calculation (`includes/standings.php`) is already built because the knockout draw needs it |
+| 8.0 Standings, Brackets and Public Portal | lk_8001 Calculate group standings, lk_8002 Public portal, lk_8003 Team fixtures and results | Done |
+| 9.0 Reports | lk_9001, lk_9002 | Not started (shown as "soon" in the menu) |
 
 ## Running it on your computer (XAMPP or Laragon)
 
@@ -61,7 +62,8 @@ If your MySQL is different, copy the array from `includes/config.php` into a new
 
 ```
 ligakita/
-├── index.php              Public home page (tournament list)
+├── index.php              lk_8002 Public home page (all tournaments)
+├── tournament.php         lk_8002 Tournament page: overview, fixtures, standings, bracket, top scorers
 ├── login.php, logout.php  lk_1001
 ├── change_password.php
 ├── admin/                 Administrator pages
@@ -78,19 +80,25 @@ ligakita/
 │   ├── reschedule.php     lk_5002 Reschedule postponed match
 │   ├── results.php        lk_6001 Match results list
 │   ├── record_result.php  lk_6001 Record match result
-│   └── knockout.php       lk_7001 Knockout draw, lk_7002 bracket
+│   ├── knockout.php       lk_7001 Knockout draw, lk_7002 bracket
+│   └── standings.php      lk_8001 Group standings and top scorers
 ├── manager/               Team manager pages
 │   ├── index.php          Dashboard (my teams and next step)
 │   ├── team.php           lk_4001 Register team
 │   ├── players.php        lk_4002 Register players and submit for approval
-│   └── squad.php          lk_4004 Squad status
+│   ├── squad.php          lk_4004 Squad status
+│   ├── fixtures.php       lk_8003 Team fixtures and results
+│   ├── standings.php      lk_8001 Standings (manager view)
+│   └── bracket.php        Knockout bracket (manager view)
 ├── uploads/               Team logos and player photos (not stored in Git)
 ├── includes/              Config, database connection, login checks, shared layout
 │   ├── teams.php          Shared functions of Module 4.0 (eligibility checks, squad status)
 │   ├── fixtures.php       Shared functions of Module 5.0 (round robin, slot placing, bracket)
 │   ├── results.php        Shared functions of Module 6.0 (saving results, suspensions)
 │   ├── knockout.php       Shared functions of Module 7.0 (draw, moving winners on)
-│   └── standings.php      Group tables with tie-breaks (Module 8.0, used by the draw)
+│   ├── standings.php      Group tables with tie-breaks (lk_8001, also used by the draw)
+│   ├── portal.php         Shared functions of Module 8.0 (match lists, top scorers, tables, bracket)
+│   └── public_header.php, public_footer.php  Layout of the public pages
 ├── assets/                CSS, JavaScript and vendor libraries (Bootstrap)
 └── database/              ligakita.sql (structure), sample_data.sql, demo_dates.sql (optional)
 ```
@@ -121,6 +129,9 @@ To find the code of a program, search the whole project for its code, for exampl
 | 6.0 | lk_6001 Record match result | `admin/results.php`, `admin/record_result.php`, `includes/results.php` | Match Results |
 | 7.0 | lk_7001 Determine qualifiers and knockout draw | `admin/knockout.php`, `includes/knockout.php`, `includes/standings.php` | Knockout Progression |
 | 7.0 | lk_7002 Advance match winner | `includes/knockout.php` (called by `includes/results.php` when a knockout result is saved) | Knockout Progression (bracket) |
+| 8.0 | lk_8001 Calculate group standings | `includes/standings.php`, `includes/portal.php`, `admin/standings.php`, `manager/standings.php` | Standings |
+| 8.0 | lk_8002 Public portal | `index.php`, `tournament.php`, `includes/portal.php`, `includes/public_header.php` | Public site (no login) |
+| 8.0 | lk_8003 Team fixtures and results | `manager/fixtures.php`, `includes/portal.php` | Fixtures & Results (manager) |
 
 Shared parts: `includes/init.php` (loaded first by every page), `includes/helpers.php`,
 `includes/header.php` and `includes/footer.php` (menu and layout), `assets/css/app.css` and `assets/js/app.js`.
@@ -206,6 +217,28 @@ be recorded on or after its match day. To show every stage now, import the optio
 `database/demo_dates.sql` after `sample_data.sql`. It moves the Pontian District Youth Cup 2026 back five
 weeks (group days 07/11, 14/11, 21/11/2026; knockout days 28/11, 02/12, 05/12/2026). Use 28/11/2026 as the
 first date of the knockout bracket.
+
+## How Module 8.0 works
+
+Nothing in this module is stored: the tables, top scorers and records are worked out from the results
+each time a page opens.
+
+- **Public site** (no login), `index.php`: upcoming matches and latest results of every tournament, and a
+  card for each tournament. In the top bar, choosing a tournament fills the Category list with that
+  tournament's categories only. Choosing a category opens `tournament.php` with five tabs:
+  - **Overview**: the next match, latest results (penalty winners noted), top 5 scorers and recent updates
+    (postponed matches and the latest results recorded).
+  - **Fixtures & Results**: every match by day, filtered by All / Results / Upcoming, team and date.
+    Pressing a played match shows its goals and cards.
+  - **Standings** (lk_8001): group tables with the qualifying rows shaded, and the tie-break order.
+  - **Knockout Bracket**: the bracket of Module 7.0.
+  - **Top Scorers**: goals per player (own goals not counted); players level on goals share a rank.
+  Public pages show player names only, never a date of birth, ID number or photo.
+- **Administrator**: **Standings** shows the same tables and the top 10 scorers of the category in the top bar.
+- **Team manager**: **Fixtures & Results** (lk_8003) shows the team's next match, every result with W / D / L,
+  its group table and its totals. **Standings** and **Knockout Bracket** show the whole category.
+
+To see every part filled in, import `database/demo_dates.sql` (see Module 7.0) and record some results.
 
 ## Security notes
 

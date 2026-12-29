@@ -39,7 +39,7 @@ $menu = $isAdmin ? [
         ['Fixtures & Brackets', 'admin/fixtures.php', 'calendar3'],
         ['Match Results', 'admin/results.php', 'pencil-square'],
         ['Knockout Progression', 'admin/knockout.php', 'diagram-2'],
-        ['Standings', null, 'table'],
+        ['Standings', 'admin/standings.php', 'table'],
     ],
     'Reports' => [['Reports', null, 'file-earmark-bar-graph']],
 ] : [
@@ -48,11 +48,11 @@ $menu = $isAdmin ? [
         ['Team Registration', 'manager/team.php', 'shield'],
         ['Players', 'manager/players.php', 'person-badge'],
         ['Squad Status', 'manager/squad.php', 'person-check'],
-        ['Fixtures & Results', null, 'calendar3'],
+        ['Fixtures & Results', 'manager/fixtures.php', 'calendar3'],
     ],
     'Competition' => [
-        ['Standings', null, 'table'],
-        ['Knockout Bracket', null, 'diagram-2'],
+        ['Standings', 'manager/standings.php', 'table'],
+        ['Knockout Bracket', 'manager/bracket.php', 'diagram-2'],
     ],
 ];
 

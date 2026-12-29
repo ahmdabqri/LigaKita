@@ -272,69 +272,7 @@ require __DIR__ . '/../includes/header.php';
         </div>
     </div>
 
-    <?php
-    /* ---- [D] Bracket: each round is a column; a match of round r takes 2^r rows of the grid ---- */
-    $sizes = ['r16' => 16, 'qf' => 8, 'sf' => 4, 'final' => 2];
-    $ko = array_filter($draw['all'], fn ($m) => $m['stage'] !== 'group');
-    $size = max(array_map(fn ($m) => $sizes[$m['stage']], $ko));
-    $rounds = (int) round(log($size, 2));
-    $feeders = [];
-    $final = null;
-    foreach ($ko as $m) {
-        if ($m['next_match_id']) {
-            $feeders[$m['next_match_id']][$m['next_side']] = (int) $m['match_id'];
-        } else {
-            $final = (int) $m['match_id'];
-        }
-    }
-    $cells = [];   // [round][position] => match_id
-    $walk = function (int $id, int $round, int $pos) use (&$walk, &$cells, $feeders): void {
-        $cells[$round][$pos] = $id;
-        foreach (['home' => 0, 'away' => 1] as $side => $half) {
-            if (isset($feeders[$id][$side])) {
-                $walk($feeders[$id][$side], $round - 1, $pos * 2 + $half);
-            }
-        }
-    };
-    $walk($final, $rounds - 1, 0);
-    $champion = null;
-    if (isset($results[$final]) && ($w = winner_side($results[$final]))) {
-        $champion = $byId[$final][$w . '_name'];
-    }
-    ?>
-    <!-- ===== [D] Bracket with the results and the champion ===== -->
-    <div class="card">
-        <div class="card-header">Knockout bracket · <?= e($cat['name']) ?></div>
-        <div class="card-body overflow-auto">
-            <div class="bracket" style="--rows: <?= $size / 2 ?>; grid-template-columns: repeat(<?= $rounds ?>, minmax(190px, 1fr)) 170px; min-width: <?= $rounds * 222 + 170 ?>px">
-                <?php for ($r = 0; $r < $rounds; $r++): $anyId = reset($cells[$r]); ?>
-                    <div class="bracket-head" style="grid-column: <?= $r + 1 ?>"><?= e(STAGE_NAMES[$byId[$anyId]['stage']]) ?></div>
-                    <?php foreach ($cells[$r] as $pos => $id): $m = $byId[$id]; $res = $results[$id] ?? null; $w = $res ? winner_side($res) : null; ?>
-                        <?php
-                        // Lines: "feeds" = has a next match; "fed" = an earlier match feeds it; the vertical
-                        // line goes down from the upper match of a pair and up from the lower one.
-                        $line = ($m['next_match_id'] ? ' feeds' . ($pos % 2 ? ' feeds-up' : ' feeds-down') : '') . (isset($feeders[$id]) ? ' fed' : '');
-                        ?>
-                        <div class="bracket-cell<?= $line ?>" style="grid-column: <?= $r + 1 ?>; grid-row: <?= $pos * 2 ** $r + 2 ?> / span <?= 2 ** $r ?>">
-                            <div class="bracket-match" data-match="<?= $m['match_no'] ?>">
-                                <?php foreach (['home', 'away'] as $side): ?>
-                                    <div class="bracket-team <?= $w === $side ? 'fw-bold' : '' ?> <?= $m[$side . '_name'] ? '' : 'text-muted' ?>">
-                                        <span class="text-truncate"><?= e(side_name($m, $side, $draw['all'], $labels)) ?></span>
-                                        <span><?= $res ? ($res[$side . '_score_et'] ?? $res[$side . '_score']) . ($res['home_pens'] !== null ? ' (' . $res[$side . '_pens'] . ')' : '') : '–' ?></span>
-                                    </div>
-                                <?php endforeach; ?>
-                                <div class="bracket-meta">Match <?= $m['match_no'] ?> · <?= $m['slot_date'] ? date('d/m', strtotime($m['slot_date'])) . ' ' . format_kickoff($m['kickoff']) : 'Date to be decided' ?></div>
-                            </div>
-                        </div>
-                    <?php endforeach; ?>
-                <?php endfor; ?>
-                <div class="bracket-head" style="grid-column: <?= $rounds + 1 ?>">Champion</div>
-                <div class="bracket-cell" style="grid-column: <?= $rounds + 1 ?>; grid-row: 2 / span <?= $size / 2 ?>">
-                    <div class="bracket-champion" id="champion"><i class="bi bi-trophy d-block fs-4 mb-1"></i><?= $champion ? '<strong>' . e($champion) . '</strong>' : '<span class="text-muted">To be decided</span>' ?></div>
-                </div>
-            </div>
-            <div class="small text-muted mt-3">Winners in bold. Scores after extra time where played; penalty scores in brackets.</div>
-        </div>
-    </div>
+    <!-- ===== [D] Bracket with the results and the champion (drawn by render_bracket() in includes/portal.php) ===== -->
+    <?php render_bracket($pdo, $comp, $cat, $rules); ?>
 <?php endif; ?>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

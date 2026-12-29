@@ -1,0 +1,356 @@
+<?php
+/**
+ * ============================================================================
+ *  MODULE 8.0  Standings, Brackets and Public Portal : shared functions
+ * ============================================================================
+ *  Used by : index.php, tournament.php          (lk_8002 Public portal)
+ *            admin/standings.php                 (lk_8001 Calculate group standings)
+ *            admin/knockout.php                  (bracket, Module 7.0)
+ *            manager/fixtures.php, standings.php, bracket.php (lk_8003)
+ *  Tables  : competitions, categories (D2), teams, players (D4: names only),
+ *            matches (D5), match_results, match_events (D6)
+ *  The group tables themselves are worked out in includes/standings.php.
+ *  Public pages never show a player's date of birth, ID number or photo.
+ *
+ *  Sections in this file (search for the letter, e.g. "[B]"):
+ *   [A] Lists of matches (upcoming, results) with names and scores
+ *   [B] Top scorers (lk_8001) and a team's record (lk_8003)
+ *   [C] Category summary: number of teams, stage, recent updates
+ *   [D] Display parts: group tables, bracket, top scorer bars, match row
+ * ============================================================================
+ */
+
+/* ----------------------------------------------------------------------------
+ *  [A] Lists of matches (upcoming, results) with names and scores
+ * ---------------------------------------------------------------------------- */
+
+/**
+ * Published matches with competition, category, slot, venue, team names and result.
+ * $where is SQL added after WHERE (with ? placeholders for $params).
+ */
+function portal_matches(PDO $pdo, string $where, array $params, string $order, int $limit = 0): array
+{
+    $s = $pdo->prepare("SELECT m.*, c.competition_id, c.name AS comp_name, k.name AS cat_name, s.slot_date, s.kickoff, v.name AS venue,
+                               g.group_name, h.team_name AS home_name, a.team_name AS away_name,
+                               r.home_score, r.away_score, r.home_score_et, r.away_score_et, r.home_pens, r.away_pens, r.recorded_at
+                          FROM matches m
+                          JOIN categories k ON k.category_id = m.category_id
+                          JOIN competitions c ON c.competition_id = k.competition_id
+                     LEFT JOIN match_slots s ON s.slot_id = m.slot_id
+                     LEFT JOIN venues v ON v.venue_id = s.venue_id
+                     LEFT JOIN `groups` g ON g.group_id = m.group_id
+                     LEFT JOIN teams h ON h.team_id = m.home_team_id
+                     LEFT JOIN teams a ON a.team_id = m.away_team_id
+                     LEFT JOIN match_results r ON r.match_id = m.match_id
+                         WHERE $where ORDER BY $order" . ($limit ? ' LIMIT ' . (int) $limit : ''));
+    $s->execute($params);
+    return $s->fetchAll();
+}
+
+/**
+ * Next scheduled matches of one category, or of every competition when $categoryId is null.
+ * Across all competitions only matches from today on are listed; inside one category the next
+ * match is the first one still scheduled, even when its day has passed and the result is not in yet.
+ */
+function upcoming_matches(PDO $pdo, ?int $categoryId, int $limit): array
+{
+    return portal_matches($pdo, "m.status = 'scheduled' AND s.slot_date IS NOT NULL" . ($categoryId ? ' AND m.category_id = ?' : ' AND s.slot_date >= CURDATE()'),
+                          $categoryId ? [$categoryId] : [], 's.slot_date, s.kickoff, m.match_no', $limit);
+}
+
+/** Latest results of one category, or of every competition when $categoryId is null. */
+function latest_results(PDO $pdo, ?int $categoryId, int $limit): array
+{
+    return portal_matches($pdo, "m.status = 'completed'" . ($categoryId ? ' AND m.category_id = ?' : ''),
+                          $categoryId ? [$categoryId] : [], 's.slot_date DESC, s.kickoff DESC, m.match_no DESC', $limit);
+}
+
+/** Goals and cards of the completed matches of a category: [match_id => [event, ...]] in minute order. */
+function category_events(PDO $pdo, int $categoryId): array
+{
+    $s = $pdo->prepare('SELECT e.match_id, e.event_type, e.minute, p.full_name, tp.jersey_no, tp.team_id, t.team_name
+                          FROM match_events e JOIN matches m ON m.match_id = e.match_id
+                          JOIN team_players tp ON tp.team_player_id = e.team_player_id
+                          JOIN players p ON p.player_id = tp.player_id JOIN teams t ON t.team_id = tp.team_id
+                         WHERE m.category_id = ? ORDER BY e.match_id, e.minute, e.event_id');
+    $s->execute([$categoryId]);
+    $out = [];
+    foreach ($s->fetchAll() as $e) {
+        $out[$e['match_id']][] = $e;
+    }
+    return $out;
+}
+
+/** Short status of a match for the public lists: FT, AET, Pens, Upcoming, Postponed. */
+function match_status_label(array $m): string
+{
+    if ($m['status'] === 'postponed') {
+        return 'Postponed';
+    }
+    if ($m['status'] !== 'completed' || $m['home_score'] === null) {
+        return 'Upcoming';
+    }
+    return $m['home_pens'] !== null ? 'Pens' : ($m['home_score_et'] !== null ? 'AET' : 'FT');
+}
+
+/** "Group A", "Quarter-final" ... */
+function stage_text(array $m): string
+{
+    return $m['stage'] === 'group' ? ($m['group_name'] ? 'Group ' . $m['group_name'] : 'League') : STAGE_NAMES[$m['stage']];
+}
+
+/* ----------------------------------------------------------------------------
+ *  [B] Top scorers (lk_8001) and a team's record (lk_8003)
+ * ---------------------------------------------------------------------------- */
+
+/**
+ * Goals per player in a category, own goals not counted, most goals first. Players with the
+ * same number of goals share a rank (1, 2, 3, 3, 5 ...). "matches" is the number of matches
+ * the player's team has played (the system has no line-ups).
+ */
+function top_scorers(PDO $pdo, int $categoryId, int $limit = 0): array
+{
+    $s = $pdo->prepare("SELECT tp.team_player_id, p.full_name, tp.jersey_no, t.team_id, t.team_name, COUNT(*) AS goals,
+                               (SELECT COUNT(*) FROM matches m2 WHERE m2.status = 'completed' AND (m2.home_team_id = t.team_id OR m2.away_team_id = t.team_id)) AS matches
+                          FROM match_events e JOIN matches m ON m.match_id = e.match_id
+                          JOIN team_players tp ON tp.team_player_id = e.team_player_id
+                          JOIN players p ON p.player_id = tp.player_id JOIN teams t ON t.team_id = tp.team_id
+                         WHERE m.category_id = ? AND e.event_type = 'goal'
+                      GROUP BY tp.team_player_id, p.full_name, tp.jersey_no, t.team_id, t.team_name
+                      ORDER BY goals DESC, p.full_name");
+    $s->execute([$categoryId]);
+    $rows = $s->fetchAll();
+    foreach ($rows as $i => &$r) {
+        $r['goals'] = (int) $r['goals'];
+        $r['rank'] = $i > 0 && $rows[$i - 1]['goals'] === $r['goals'] ? $rows[$i - 1]['rank'] : $i + 1;
+    }
+    unset($r);
+    return $limit ? array_slice($rows, 0, $limit) : $rows;
+}
+
+/**
+ * Matches of one team with the result from the team's side:
+ * ['matches' => [match + 'opponent', 'for', 'against', 'outcome' W/D/L], 'next' => match or null,
+ *  'record' => ['p', 'w', 'd', 'l', 'gf', 'ga']]. A knockout match decided on penalties counts
+ * as a draw (D) in the record, with the shoot-out shown next to the score.
+ */
+function team_record(PDO $pdo, int $teamId): array
+{
+    $all = portal_matches($pdo, 'm.home_team_id = ? OR m.away_team_id = ?', [$teamId, $teamId], 's.slot_date IS NULL, s.slot_date, s.kickoff');
+    $out = ['matches' => [], 'next' => null, 'record' => ['p' => 0, 'w' => 0, 'd' => 0, 'l' => 0, 'gf' => 0, 'ga' => 0]];
+    foreach ($all as $m) {
+        $side = (int) $m['home_team_id'] === $teamId ? 'home' : 'away';
+        $other = $side === 'home' ? 'away' : 'home';
+        $m['opponent'] = $m[$other . '_name'] ?? 'To be decided';
+        if ($m['status'] === 'completed' && $m['home_score'] !== null) {
+            $m['for'] = (int) ($m[$side . '_score_et'] ?? $m[$side . '_score']);
+            $m['against'] = (int) ($m[$other . '_score_et'] ?? $m[$other . '_score']);
+            $m['outcome'] = $m['for'] > $m['against'] ? 'W' : ($m['for'] === $m['against'] ? 'D' : 'L');
+            $r = &$out['record'];
+            $r['p']++;
+            $r[strtolower($m['outcome'])]++;
+            $r['gf'] += $m['for'];
+            $r['ga'] += $m['against'];
+            unset($r);
+            $m['side'] = $side;
+            $out['matches'][] = $m;
+        } elseif ($m['status'] === 'scheduled' && !$out['next'] && $m['slot_date']) {
+            $out['next'] = $m;
+        }
+    }
+    return $out;
+}
+
+/* ----------------------------------------------------------------------------
+ *  [C] Category summary: number of teams, stage, recent updates
+ * ---------------------------------------------------------------------------- */
+
+/** Where a category is: Fixtures not published / Group stage / League / Knockout stage / Completed. */
+function category_stage(array $comp, array $matches): string
+{
+    if (!$matches) {
+        return 'Fixtures not published yet';
+    }
+    $open = array_filter($matches, fn ($m) => $m['status'] !== 'completed');
+    if (!$open) {
+        return 'Completed';
+    }
+    $groupOpen = array_filter($open, fn ($m) => $m['stage'] === 'group');
+    if ($groupOpen) {
+        return $comp['format'] === 'league' ? 'League' : 'Group stage';
+    }
+    return 'Knockout stage';
+}
+
+/**
+ * "Recent updates" (Chapter 4: worked out from the match changes, no extra table):
+ * postponed matches first, then the latest results recorded, newest first.
+ */
+function recent_updates(PDO $pdo, int $categoryId, int $limit = 5): array
+{
+    $out = [];
+    foreach (portal_matches($pdo, "m.category_id = ? AND m.status = 'postponed'", [$categoryId], 'm.match_no') as $m) {
+        $out[] = ['date' => null, 'text' => 'Match ' . $m['match_no'] . ' (' . ($m['home_name'] ?? '?') . ' v ' . ($m['away_name'] ?? '?') . ') postponed'
+                                           . ($m['postpone_reason'] ? ': ' . $m['postpone_reason'] : '') . '. New date to be announced.'];
+    }
+    foreach (portal_matches($pdo, "m.category_id = ? AND m.status = 'completed'", [$categoryId], 'r.recorded_at DESC, m.match_no DESC', $limit) as $m) {
+        $out[] = ['date' => $m['recorded_at'], 'text' => 'Result: ' . $m['home_name'] . ' ' . score_text($m) . ' ' . $m['away_name'] . ' (' . stage_text($m) . ')'];
+    }
+    return array_slice($out, 0, $limit);
+}
+
+/* ----------------------------------------------------------------------------
+ *  [D] Display parts: group tables, bracket, top scorer bars, match row
+ * ---------------------------------------------------------------------------- */
+
+/**
+ * The table of every group (lk_8001). Rows in a qualifying position are shaded: the first
+ * qualify_per_group of each group, and the best third-placed teams that also go through.
+ * $highlight is a team_id to show in bold (the team manager's own team).
+ */
+function render_group_tables(array $standings, array $comp, ?array $rules, int $highlight = 0, bool $compact = false): void
+{
+    $q = $comp['format'] === 'group_knockout' ? (int) ($rules['qualify_per_group'] ?? 0) : 0;
+    $b = $comp['format'] === 'group_knockout' ? (int) ($rules['best_thirds'] ?? 0) : 0;
+    $bestIds = $b ? array_column(array_slice(rank_place($standings, $q + 1), 0, $b), 'team_id') : [];
+    foreach ($standings as $g): ?>
+        <div class="<?= $compact ? '' : 'col-xl-6' ?>">
+            <div class="card h-100 standings-card" data-group="<?= e($g['name']) ?>">
+                <div class="card-header d-flex justify-content-between"><?= $comp['format'] === 'league' ? 'League table' : 'Group ' . e($g['name']) ?>
+                    <span class="small text-muted fw-normal"><?= $g['total'] ? $g['played'] . ' of ' . $g['total'] . ' matches played' : 'No matches yet' ?></span></div>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0 standings-table">
+                        <thead><tr><th class="ps-3">Pos</th><th>Team</th><th class="text-end">P</th>
+                            <?php if (!$compact): ?><th class="text-end">W</th><th class="text-end">D</th><th class="text-end">L</th><th class="text-end">GF</th><th class="text-end">GA</th><?php endif; ?>
+                            <th class="text-end">GD</th><th class="text-end pe-3">Pts</th></tr></thead>
+                        <tbody>
+                        <?php foreach ($g['rows'] as $r):
+                            $qualifies = $r['pos'] <= $q || in_array($r['team_id'], $bestIds, true); ?>
+                            <tr class="<?= $qualifies ? 'qualify-row' : '' ?> <?= $r['team_id'] === $highlight ? 'fw-bold' : '' ?>">
+                                <td class="ps-3"><?= $r['pos'] ?></td>
+                                <td><?= e($r['team_name']) ?><?= $r['so'] !== null ? ' <span class="small text-muted" title="Placed by a penalty shoot-out">(shoot-out ' . $r['so'] . ')</span>' : '' ?></td>
+                                <td class="text-end"><?= $r['p'] ?></td>
+                                <?php if (!$compact): ?><td class="text-end"><?= $r['w'] ?></td><td class="text-end"><?= $r['d'] ?></td><td class="text-end"><?= $r['l'] ?></td><td class="text-end"><?= $r['gf'] ?></td><td class="text-end"><?= $r['ga'] ?></td><?php endif; ?>
+                                <td class="text-end"><?= ($r['gd'] > 0 ? '+' : '') . $r['gd'] ?></td>
+                                <td class="text-end pe-3 fw-semibold"><?= $r['pts'] ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    <?php endforeach;
+}
+
+/** The "Key and tie-break order" card that goes with the group tables. */
+function render_standings_key(array $comp, ?array $rules): void
+{
+    $q = (int) ($rules['qualify_per_group'] ?? 0);
+    $b = (int) ($rules['best_thirds'] ?? 0);
+    $order = array_map(fn ($c) => TIEBREAKS[$c] ?? $c, array_filter(explode(',', (string) ($rules['tiebreak_order'] ?? ''))));
+    ?>
+    <div class="card h-100">
+        <div class="card-header">Key and tie-break order</div>
+        <div class="card-body small">
+            <?php if ($comp['format'] === 'group_knockout'): ?>
+                <p class="d-flex align-items-center gap-2"><span class="key-swatch qualify-row"></span>
+                    Shaded rows: in a qualifying place (<?= $q === 1 ? 'group winners' : 'top ' . $q . ' of each group' ?><?= $b ? ', plus the best ' . $b . ' ' . ($q === 1 ? 'runners-up' : ordinal($q + 1) . '-placed teams') : '' ?>).</p>
+            <?php endif; ?>
+            <p class="mb-1 fw-semibold">Points: win <?= (int) ($rules['pts_win'] ?? 3) ?>, draw <?= (int) ($rules['pts_draw'] ?? 1) ?>, loss <?= (int) ($rules['pts_loss'] ?? 0) ?>. Teams level on points are ranked by:</p>
+            <ol class="mb-2"><?php foreach ($order as $o): ?><li><?= e($o) ?></li><?php endforeach; ?><li>Penalty shoot-out, if still level</li></ol>
+            <?php if ($b): ?><p class="mb-0 text-muted">Best <?= e($q === 1 ? 'runners-up' : ordinal($q + 1) . '-placed teams') ?> are ranked by points, goal difference, then goals scored.</p><?php endif; ?>
+        </div>
+    </div>
+    <?php
+}
+
+/** The knockout bracket (Figure 4.19): one column per round, scores, winners in bold, the champion. */
+function render_bracket(PDO $pdo, array $comp, array $cat, ?array $rules): void
+{
+    $all = category_matches($pdo, (int) $cat['category_id']);
+    $sizes = ['r16' => 16, 'qf' => 8, 'sf' => 4, 'final' => 2];
+    $ko = array_filter($all, fn ($m) => $m['stage'] !== 'group');
+    if (!$ko) {
+        echo '<div class="card"><div class="card-body text-muted">The knockout bracket has not been published yet.</div></div>';
+        return;
+    }
+    $byId = array_column($all, null, 'match_id');
+    $labels = ko_published_labels($pdo, $comp, $cat, $rules, $all);
+    $s = $pdo->prepare('SELECT r.* FROM match_results r JOIN matches m ON m.match_id = r.match_id WHERE m.category_id = ?');
+    $s->execute([$cat['category_id']]);
+    $results = array_column($s->fetchAll(), null, 'match_id');
+
+    $size = max(array_map(fn ($m) => $sizes[$m['stage']], $ko));
+    $rounds = (int) round(log($size, 2));
+    $feeders = [];
+    $final = null;
+    foreach ($ko as $m) {
+        if ($m['next_match_id']) {
+            $feeders[$m['next_match_id']][$m['next_side']] = (int) $m['match_id'];
+        } else {
+            $final = (int) $m['match_id'];
+        }
+    }
+    // Each round is a column; a match of round r takes 2^r rows of the grid.
+    $cells = [];   // [round][position] => match_id
+    $walk = function (int $id, int $round, int $pos) use (&$walk, &$cells, $feeders): void {
+        $cells[$round][$pos] = $id;
+        foreach (['home' => 0, 'away' => 1] as $side => $half) {
+            if (isset($feeders[$id][$side])) {
+                $walk($feeders[$id][$side], $round - 1, $pos * 2 + $half);
+            }
+        }
+    };
+    $walk($final, $rounds - 1, 0);
+    $champion = null;
+    if (isset($results[$final]) && ($w = winner_side($results[$final]))) {
+        $champion = $byId[$final][$w . '_name'];
+    }
+    ?>
+    <div class="card">
+        <div class="card-header">Knockout bracket · <?= e($cat['name']) ?></div>
+        <div class="card-body overflow-auto">
+            <div class="bracket" style="--rows: <?= $size / 2 ?>; grid-template-columns: repeat(<?= $rounds ?>, minmax(190px, 1fr)) 170px; min-width: <?= $rounds * 222 + 170 ?>px">
+                <?php for ($r = 0; $r < $rounds; $r++): $anyId = reset($cells[$r]); ?>
+                    <div class="bracket-head" style="grid-column: <?= $r + 1 ?>"><?= e(STAGE_NAMES[$byId[$anyId]['stage']]) ?></div>
+                    <?php foreach ($cells[$r] as $pos => $id): $m = $byId[$id]; $res = $results[$id] ?? null; $w = $res ? winner_side($res) : null;
+                        // Lines: "feeds" = has a next match; "fed" = an earlier match feeds it; the vertical
+                        // line goes down from the upper match of a pair and up from the lower one.
+                        $line = ($m['next_match_id'] ? ' feeds' . ($pos % 2 ? ' feeds-up' : ' feeds-down') : '') . (isset($feeders[$id]) ? ' fed' : ''); ?>
+                        <div class="bracket-cell<?= $line ?>" style="grid-column: <?= $r + 1 ?>; grid-row: <?= $pos * 2 ** $r + 2 ?> / span <?= 2 ** $r ?>">
+                            <div class="bracket-match" data-match="<?= $m['match_no'] ?>">
+                                <?php foreach (['home', 'away'] as $side): ?>
+                                    <div class="bracket-team <?= $w === $side ? 'fw-bold' : '' ?> <?= $m[$side . '_name'] ? '' : 'text-muted' ?>">
+                                        <span class="text-truncate"><?= e(side_name($m, $side, $all, $labels)) ?></span>
+                                        <span><?= $res ? ($res[$side . '_score_et'] ?? $res[$side . '_score']) . ($res['home_pens'] !== null ? ' (' . $res[$side . '_pens'] . ')' : '') : '–' ?></span>
+                                    </div>
+                                <?php endforeach; ?>
+                                <div class="bracket-meta">Match <?= $m['match_no'] ?> · <?= $m['slot_date'] ? date('d/m', strtotime($m['slot_date'])) . ' ' . format_kickoff($m['kickoff']) : 'Date to be decided' ?></div>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                <?php endfor; ?>
+                <div class="bracket-head" style="grid-column: <?= $rounds + 1 ?>">Champion</div>
+                <div class="bracket-cell" style="grid-column: <?= $rounds + 1 ?>; grid-row: 2 / span <?= $size / 2 ?>">
+                    <div class="bracket-champion" id="champion"><i class="bi bi-trophy d-block fs-4 mb-1"></i><?= $champion ? '<strong>' . e($champion) . '</strong>' : '<span class="text-muted">To be decided</span>' ?></div>
+                </div>
+            </div>
+            <div class="small text-muted mt-3">Winners in bold. Scores after extra time where played; penalty scores in brackets.</div>
+        </div>
+    </div>
+    <?php
+}
+
+/** Top scorers as a bar list: one bar per player, length = goals, the number written next to it. */
+function render_scorer_bars(array $scorers): void
+{
+    $max = max(array_column($scorers, 'goals') ?: [1]);
+    foreach ($scorers as $p): ?>
+        <div class="scorer-bar-row" title="<?= e($p['full_name'] . ' (' . $p['team_name'] . '): ' . $p['goals'] . ' goal' . ($p['goals'] > 1 ? 's' : '')) ?>">
+            <div class="scorer-bar-name"><span class="fw-semibold"><?= e($p['full_name']) ?></span><span class="small text-muted d-block"><?= e($p['team_name']) ?></span></div>
+            <div class="scorer-bar-track"><span class="scorer-bar" style="width: <?= round($p['goals'] / $max * 100) ?>%"></span></div>
+            <div class="scorer-bar-value"><?= $p['goals'] ?></div>
+        </div>
+    <?php endforeach;
+}

@@ -5,6 +5,7 @@
  *  [A] Colours                 [D] Forms, tables and module 2.0 screens
  *  [B] Left menu (sidebar)     [E] Phones and small screens
  *  [C] Top bar and content     [F] Module 4.0 to 7.0 screens
+ *                             [G] Module 8.0 standings and public portal
  * ============================================================================
  */
 
@@ -120,3 +121,25 @@ body.app { background: #fafbfc; font-size: .925rem; }
 .bracket-cell.feeds-down::after { top: 50%; }
 .bracket-cell.feeds-up::after { bottom: 50%; }
 .bracket-champion { width: 100%; text-align: center; padding: 1rem; border-radius: .375rem; background: var(--bs-tertiary-bg); border: 1px solid var(--bs-border-color); }
+
+/* ---- [G] Module 8.0: standings, top scorers and the public portal ---- */
+.qualify-row > td { background: #e8f3ec; }
+.key-swatch { display: inline-block; width: 1.1rem; height: 1.1rem; border: 1px solid var(--bs-border-color); border-radius: .2rem; background: #e8f3ec; }
+.scorer-bar-row { display: grid; grid-template-columns: minmax(120px, 40%) 1fr 2rem; align-items: center; gap: .75rem; padding: .45rem 0; }
+.scorer-bar-track { height: 14px; }
+.scorer-bar { display: block; height: 100%; min-width: 6px; background: var(--lk-green); border-radius: 0 4px 4px 0; }
+.scorer-bar-value { font-weight: 600; text-align: right; }
+.public-nav .form-select { min-width: 200px; }
+.tour-head { background: var(--bs-tertiary-bg); border-bottom: 1px solid var(--bs-border-color); }
+.tour-tabs .nav-link { color: var(--bs-body-color); border-bottom: 3px solid transparent; border-radius: 0; padding: .9rem .25rem; margin-right: 1.25rem; }
+.tour-tabs .nav-link.active { font-weight: 600; border-bottom-color: var(--lk-green); }
+.score-pill { display: inline-block; min-width: 64px; text-align: center; font-weight: 700; padding: .2rem .5rem; border-radius: .375rem; background: var(--bs-tertiary-bg); border: 1px solid var(--bs-border-color); white-space: nowrap; }
+.score-pill.upcoming { font-weight: 400; color: var(--bs-secondary-color); background: #fff; }
+.match-day-head { background: var(--bs-tertiary-bg); font-weight: 600; }
+.match-row { cursor: default; }
+.match-row[data-bs-toggle] { cursor: pointer; }
+.event-list { list-style: none; padding: 0; margin: 0; columns: 2; }
+.outcome { display: inline-flex; align-items: center; justify-content: center; width: 1.7rem; height: 1.7rem; border-radius: 50%; font-size: .8rem; font-weight: 700; border: 1px solid var(--bs-border-color); }
+.outcome-W { background: #e8f3ec; }
+.outcome-L { background: #fbeaea; }
+@media (max-width: 575.98px) { .event-list { columns: 1; } .scorer-bar-row { grid-template-columns: 1fr 1fr 2rem; } }
