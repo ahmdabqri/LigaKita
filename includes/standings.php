@@ -10,6 +10,8 @@
  *
  *  Used by : admin/knockout.php   (lk_7001 qualified teams and knockout draw)
  *            includes/knockout.php
+ *            includes/portal.php  (lk_8001 standings pages, Module 8.0)
+ *            includes/reports.php (Group standings and final reports, Module 9.0)
  *  Tables  : matches (D5), match_results and match_events (D6),
  *            groups, group_teams and competition_rules (D2), teams (D4)
  *
@@ -32,8 +34,10 @@
  * so (goals in a tie-break penalty shoot-out, or null), pos.
  * 'level' lists the sets of teams that are still level after every tie-break and have no
  * shoot-out result yet: [[row, row], ...], shown in name order until the shoot-out is entered.
+ * $upTo (Y-m-d) leaves out the matches played after that day: the table as it stood on that day
+ * (used by the Group standings report of lk_9002).
  */
-function group_standings(PDO $pdo, int $categoryId, ?array $rules = null): array
+function group_standings(PDO $pdo, int $categoryId, ?array $rules = null, ?string $upTo = null): array
 {
     $rules ??= category_rules($pdo, $categoryId) ?? ['pts_win' => 3, 'pts_draw' => 1, 'pts_loss' => 0, 'tiebreak_order' => 'GD,GF,H2H,FP'];
     $out = [];
@@ -49,17 +53,19 @@ function group_standings(PDO $pdo, int $categoryId, ?array $rules = null): array
     }
 
     // Results of the group matches (a group match has no extra time).
-    $s = $pdo->prepare("SELECT m.match_id, m.group_id, m.home_team_id, m.away_team_id, m.status, r.home_score, r.away_score
+    $s = $pdo->prepare("SELECT m.match_id, m.group_id, m.home_team_id, m.away_team_id, m.status, r.home_score, r.away_score, sl.slot_date
                           FROM matches m LEFT JOIN match_results r ON r.match_id = m.match_id
+                          LEFT JOIN match_slots sl ON sl.slot_id = m.slot_id
                          WHERE m.category_id = ? AND m.stage = 'group'");
     $s->execute([$categoryId]);
+    $late = fn ($date) => $upTo !== null && ($date === null || $date > $upTo);   // played after the report date
     $results = [];   // group_id => [[home, away, home goals, away goals], ...] for head-to-head
     foreach ($s->fetchAll() as $m) {
         if (!isset($out[$m['group_id']])) {
             continue;
         }
         $out[$m['group_id']]['total']++;
-        if ($m['status'] !== 'completed' || $m['home_score'] === null) {
+        if ($m['status'] !== 'completed' || $m['home_score'] === null || $late($m['slot_date'])) {
             continue;
         }
         $out[$m['group_id']]['played']++;
@@ -91,8 +97,9 @@ function group_standings(PDO $pdo, int $categoryId, ?array $rules = null): array
     $s = $pdo->prepare("SELECT tp.team_id, SUM(CASE e.event_type WHEN 'yellow' THEN 1 WHEN 'red' THEN 3 ELSE 0 END) AS fp
                           FROM match_events e JOIN matches m ON m.match_id = e.match_id
                           JOIN team_players tp ON tp.team_player_id = e.team_player_id
-                         WHERE m.category_id = ? AND m.stage = 'group' GROUP BY tp.team_id");
-    $s->execute([$categoryId]);
+                          LEFT JOIN match_slots sl ON sl.slot_id = m.slot_id
+                         WHERE m.category_id = ? AND m.stage = 'group' AND (? IS NULL OR sl.slot_date <= ?) GROUP BY tp.team_id");
+    $s->execute([$categoryId, $upTo, $upTo]);
     $fp = array_map('intval', $s->fetchAll(PDO::FETCH_KEY_PAIR));
 
     $criteria = array_values(array_filter(explode(',', (string) $rules['tiebreak_order'])));

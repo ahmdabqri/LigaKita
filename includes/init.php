@@ -13,6 +13,7 @@
  *    knockout.php  Module 7.0 knockout draw and moving winners on
  *    standings.php Module 8.0 group tables (also used by the knockout draw)
  *    portal.php    Module 8.0 public portal, standings and bracket display
+ *    reports.php   Module 9.0 dashboard figures and reports
  * ============================================================================
  */
 declare(strict_types=1);
@@ -61,3 +62,4 @@ require __DIR__ . '/results.php';
 require __DIR__ . '/knockout.php';
 require __DIR__ . '/standings.php';
 require __DIR__ . '/portal.php';
+require __DIR__ . '/reports.php';

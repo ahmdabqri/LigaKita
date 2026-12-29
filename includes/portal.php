@@ -204,15 +204,36 @@ function recent_updates(PDO $pdo, int $categoryId, int $limit = 5): array
  * ---------------------------------------------------------------------------- */
 
 /**
+ * Team ids in a qualifying position of the group tables: the first qualify_per_group of each
+ * group and the best third-placed teams that also go through (group + knockout format only).
+ * Also used by the Group standings report (lk_9002).
+ */
+function qualifying_ids(array $standings, array $comp, ?array $rules): array
+{
+    if ($comp['format'] !== 'group_knockout') {
+        return [];
+    }
+    $q = (int) ($rules['qualify_per_group'] ?? 0);
+    $b = (int) ($rules['best_thirds'] ?? 0);
+    $ids = $b ? array_column(array_slice(rank_place($standings, $q + 1), 0, $b), 'team_id') : [];
+    foreach ($standings as $g) {
+        foreach ($g['rows'] as $r) {
+            if ($r['pos'] <= $q) {
+                $ids[] = $r['team_id'];
+            }
+        }
+    }
+    return $ids;
+}
+
+/**
  * The table of every group (lk_8001). Rows in a qualifying position are shaded: the first
  * qualify_per_group of each group, and the best third-placed teams that also go through.
  * $highlight is a team_id to show in bold (the team manager's own team).
  */
 function render_group_tables(array $standings, array $comp, ?array $rules, int $highlight = 0, bool $compact = false): void
 {
-    $q = $comp['format'] === 'group_knockout' ? (int) ($rules['qualify_per_group'] ?? 0) : 0;
-    $b = $comp['format'] === 'group_knockout' ? (int) ($rules['best_thirds'] ?? 0) : 0;
-    $bestIds = $b ? array_column(array_slice(rank_place($standings, $q + 1), 0, $b), 'team_id') : [];
+    $qualifyIds = qualifying_ids($standings, $comp, $rules);
     foreach ($standings as $g): ?>
         <div class="<?= $compact ? '' : 'col-xl-6' ?>">
             <div class="card h-100 standings-card" data-group="<?= e($g['name']) ?>">
@@ -225,7 +246,7 @@ function render_group_tables(array $standings, array $comp, ?array $rules, int $
                             <th class="text-end">GD</th><th class="text-end pe-3">Pts</th></tr></thead>
                         <tbody>
                         <?php foreach ($g['rows'] as $r):
-                            $qualifies = $r['pos'] <= $q || in_array($r['team_id'], $bestIds, true); ?>
+                            $qualifies = in_array($r['team_id'], $qualifyIds, true); ?>
                             <tr class="<?= $qualifies ? 'qualify-row' : '' ?> <?= $r['team_id'] === $highlight ? 'fw-bold' : '' ?>">
                                 <td class="ps-3"><?= $r['pos'] ?></td>
                                 <td><?= e($r['team_name']) ?><?= $r['so'] !== null ? ' <span class="small text-muted" title="Placed by a penalty shoot-out">(shoot-out ' . $r['so'] . ')</span>' : '' ?></td>

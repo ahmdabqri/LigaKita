@@ -41,7 +41,7 @@ $menu = $isAdmin ? [
         ['Knockout Progression', 'admin/knockout.php', 'diagram-2'],
         ['Standings', 'admin/standings.php', 'table'],
     ],
-    'Reports' => [['Reports', null, 'file-earmark-bar-graph']],
+    'Reports' => [['Reports', 'admin/reports.php', 'file-earmark-bar-graph']],
 ] : [
     'My team' => [
         ['Dashboard', 'manager/index.php', 'speedometer2'],

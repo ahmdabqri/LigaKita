@@ -18,7 +18,7 @@ are included in `assets/vendor/`, so the system runs without an internet connect
 | 6.0 Match Result and Event Recording | lk_6001 Record match result (score, extra time, penalties, goals, cards, suspensions) | Done |
 | 7.0 Knockout Progression | lk_7001 Determine qualifiers and knockout draw, lk_7002 Advance match winner | Done |
 | 8.0 Standings, Brackets and Public Portal | lk_8001 Calculate group standings, lk_8002 Public portal, lk_8003 Team fixtures and results | Done |
-| 9.0 Reports | lk_9001, lk_9002 | Not started (shown as "soon" in the menu) |
+| 9.0 Reports and Dashboard | lk_9001 Administrator dashboard, lk_9002 Generate and print reports | Done |
 
 ## Running it on your computer (XAMPP or Laragon)
 
@@ -67,7 +67,7 @@ ligakita/
 ├── login.php, logout.php  lk_1001
 ├── change_password.php
 ├── admin/                 Administrator pages
-│   ├── index.php          Dashboard
+│   ├── index.php          lk_9001 Dashboard
 │   ├── accounts.php       lk_1002 Team manager accounts
 │   ├── competitions.php   Competition list
 │   ├── competition_form.php  lk_2001 Create / edit competition
@@ -81,7 +81,9 @@ ligakita/
 │   ├── results.php        lk_6001 Match results list
 │   ├── record_result.php  lk_6001 Record match result
 │   ├── knockout.php       lk_7001 Knockout draw, lk_7002 bracket
-│   └── standings.php      lk_8001 Group standings and top scorers
+│   ├── standings.php      lk_8001 Group standings and top scorers
+│   ├── reports.php        lk_9002 Reports (generate, print)
+│   └── report_pdf.php     lk_9002 Export PDF
 ├── manager/               Team manager pages
 │   ├── index.php          Dashboard (my teams and next step)
 │   ├── team.php           lk_4001 Register team
@@ -98,8 +100,11 @@ ligakita/
 │   ├── knockout.php       Shared functions of Module 7.0 (draw, moving winners on)
 │   ├── standings.php      Group tables with tie-breaks (lk_8001, also used by the draw)
 │   ├── portal.php         Shared functions of Module 8.0 (match lists, top scorers, tables, bracket)
+│   ├── reports.php        Shared functions of Module 9.0 (dashboard figures, the seven reports)
+│   ├── report_pdf.php     Writes a report to a PDF file (Module 9.0)
+│   ├── lib/fpdf/          FPDF library for PDF files (free, www.fpdf.org)
 │   └── public_header.php, public_footer.php  Layout of the public pages
-├── assets/                CSS, JavaScript and vendor libraries (Bootstrap)
+├── assets/                CSS, JavaScript and vendor libraries (Bootstrap, Chart.js)
 └── database/              ligakita.sql (structure), sample_data.sql, demo_dates.sql (optional)
 ```
 
@@ -132,6 +137,8 @@ To find the code of a program, search the whole project for its code, for exampl
 | 8.0 | lk_8001 Calculate group standings | `includes/standings.php`, `includes/portal.php`, `admin/standings.php`, `manager/standings.php` | Standings |
 | 8.0 | lk_8002 Public portal | `index.php`, `tournament.php`, `includes/portal.php`, `includes/public_header.php` | Public site (no login) |
 | 8.0 | lk_8003 Team fixtures and results | `manager/fixtures.php`, `includes/portal.php` | Fixtures & Results (manager) |
+| 9.0 | lk_9001 Administrator dashboard | `admin/index.php`, `includes/reports.php`, `assets/js/charts.js` | Dashboard |
+| 9.0 | lk_9002 Generate and print reports | `admin/reports.php`, `admin/report_pdf.php`, `includes/reports.php`, `includes/report_pdf.php` | Reports |
 
 Shared parts: `includes/init.php` (loaded first by every page), `includes/helpers.php`,
 `includes/header.php` and `includes/footer.php` (menu and layout), `assets/css/app.css` and `assets/js/app.js`.
@@ -239,6 +246,33 @@ each time a page opens.
   its group table and its totals. **Standings** and **Knockout Bracket** show the whole category.
 
 To see every part filled in, import `database/demo_dates.sql` (see Module 7.0) and record some results.
+
+## How Module 9.0 works
+
+- **Dashboard** (lk_9001) shows the category chosen in the top bar: approved teams and players, matches
+  played, goals, a bar graph of goals per match day (Chart.js), the items that need attention (pending
+  registrations, postponed matches, played matches without a result, matches without a slot, suspended
+  players), the next three matches and the latest results. The setup progress of each category is below.
+- **Reports** (lk_9002): choose one of seven reports on the left. Its filters appear (category, and for
+  most reports the stage and an "Up to" date); press **Generate** to see it.
+
+  | Report | How often | Filters |
+  |---|---|---|
+  | Match results summary | After each match day | Stage, up to date |
+  | Group standings | After each match day | Up to date (the tables as they stood that day) |
+  | Discipline report | After each match day | Stage, up to date |
+  | Top scorers | On request | Stage, up to date |
+  | Team performance | On request | Stage, up to date |
+  | Registration list | On request | Category only |
+  | Final competition report | End of competition | Category only |
+
+  **Print** opens the browser's print window with the report only (menu and filters are hidden).
+  **Export PDF** downloads a PDF file made by the FPDF library. Both come from the same report data, so they
+  always match the screen. A suspended player whose team is out of the competition is shown as
+  "Ban not served: team is out" and is not counted on the dashboard.
+- The registration list is for the committee only: it shows players' dates of birth but never ID numbers.
+- Chart.js (`assets/vendor/chartjs`) and FPDF (`includes/lib/fpdf`) are stored in the project, so no
+  internet connection is needed.
 
 ## Security notes
 

@@ -6,6 +6,7 @@
  *  [B] Left menu (sidebar)     [E] Phones and small screens
  *  [C] Top bar and content     [F] Module 4.0 to 7.0 screens
  *                             [G] Module 8.0 standings and public portal
+ *                             [H] Module 9.0 dashboard, reports and printing
  * ============================================================================
  */
 
@@ -143,3 +144,32 @@ body.app { background: #fafbfc; font-size: .925rem; }
 .outcome-W { background: #e8f3ec; }
 .outcome-L { background: #fbeaea; }
 @media (max-width: 575.98px) { .event-list { columns: 1; } .scorer-bar-row { grid-template-columns: 1fr 1fr 2rem; } }
+
+/* ---- [H] Module 9.0 dashboard, reports and printing ---- */
+.chart-box { position: relative; width: 100%; }
+.report-picker .list-group-item { border-left: 3px solid transparent; }
+.report-picker .list-group-item.active { background: #dde7e1; color: var(--lk-green-dark); border-color: var(--bs-list-group-border-color); border-left-color: var(--lk-green); font-weight: 600; }
+.report-picker .list-group-item small { display: block; font-weight: 400; color: var(--bs-secondary-color); }
+.summary-tile { border: 1px solid var(--lk-border); border-radius: .5rem; padding: .5rem .75rem; height: 100%; background: #fff; }
+.summary-tile span { display: block; font-size: .78rem; color: var(--bs-secondary-color); }
+.summary-tile strong { font-size: 1.15rem; }
+.report-h { font-size: 1rem; font-weight: 600; margin: 1.25rem 0 .6rem; }
+.report-table { font-size: .875rem; }
+.report-table th { font-weight: 600; white-space: nowrap; }
+.attention-item { display: flex; align-items: center; gap: .6rem; padding: .6rem 0; border-bottom: 1px solid var(--lk-border); }
+.attention-item:last-child { border-bottom: 0; }
+.print-only { display: none; }
+@media print {
+    @page { size: A4; margin: 12mm; }
+    body.app { background: #fff; font-size: 10pt; }
+    .sidebar, .topbar, .page-head, .no-print, .report-picker-col, .report-filters { display: none !important; }
+    .main, .content { margin: 0 !important; padding: 0 !important; }
+    .report-col { width: 100% !important; flex: 0 0 100% !important; max-width: 100% !important; }
+    .print-only { display: block; }
+    .report.card { border: 0; }
+    .report .card-header { background: #fff; padding: 0 0 .5rem; }
+    .report .card-body { padding: .5rem 0 0; }
+    .report-table tr, .summary-tile { break-inside: avoid; }
+    .report-h { break-after: avoid; }
+    .qualify-row td { background: #e8f3ec !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
