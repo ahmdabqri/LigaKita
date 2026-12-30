@@ -131,3 +131,45 @@ fieldset:disabled .reg-logo label { pointer-events: none; opacity: .65; }
     .reg-band .crest-lg { width: 48px; height: 48px; font-size: 1rem; }
     .reg-band-main { align-items: flex-start; gap: .8rem; }
 }
+
+/* ---- Players page ---- */
+.squad-meter { min-width: 13rem; background: rgba(0, 0, 0, .22); border: 1px solid rgba(255, 255, 255, .12); border-radius: 12px; padding: .6rem .8rem; }
+.sm-top { display: flex; align-items: baseline; gap: .4rem; }
+.sm-top b { font-family: var(--cond); font-size: 1.9rem; line-height: 1; }
+.sm-top span { font-size: .75rem; color: #cfe1d6; text-transform: uppercase; letter-spacing: .06em; }
+.sm-bar { position: relative; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .15); margin: .4rem 0 .3rem; }
+.sm-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--gold); }
+.squad-meter.is-ok .sm-bar i { background: #7ee2a8; }
+.sm-bar em { position: absolute; top: -3px; width: 2px; height: 12px; background: #fff; border-radius: 1px; }
+.squad-meter small { font-size: .72rem; color: #cfe1d6; }
+.jersey-input { display: flex; align-items: center; gap: .6rem; }
+.jersey-prev { flex: none; width: 2.6rem; height: 2.6rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px;
+    background: var(--ink); color: var(--gold); font-family: var(--cond); font-weight: 700; font-size: 1.35rem; }
+.reg-photo { width: 8.5rem; }
+.reg-photo .upload-thumb { height: 8.5rem; border-radius: 50%; }
+.squad-table thead th { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--bs-secondary-color); font-weight: 600; background: #f6f8f7; }
+.jersey-no { display: inline-flex; align-items: center; justify-content: center; width: 2.1rem; height: 2.1rem; border-radius: 8px;
+    background: var(--ink); color: #fff; font-family: var(--cond); font-weight: 700; font-size: 1.1rem; }
+.pos-chip { display: inline-block; font-size: .72rem; font-weight: 600; padding: .15rem .55rem; border-radius: 999px; background: #eef1ef; color: #3d4a43; }
+.pos-chip.pos-GK { background: #fff3cd; color: #7a5b00; }
+.pos-chip.pos-DF { background: #e3effa; color: #1e4f7d; }
+.pos-chip.pos-MF { background: #e6f4ea; color: #1d6b3a; }
+.pos-chip.pos-FW { background: #fde8e6; color: #9b2c22; }
+.pos-count { display: flex; gap: .3rem; font-family: var(--bs-body-font-family); text-transform: none; letter-spacing: 0; }
+.submit-checks li { align-items: flex-start; padding: .45rem .6rem; border-radius: 8px; margin-bottom: .3rem; font-size: .9rem; }
+.submit-checks li.is-ok { background: #f0f8f3; }
+.submit-checks li.is-bad { background: #fdf0ef; }
+.submit-checks i { margin-top: .1rem; }
+.rules-note { font-size: .85rem; color: var(--bs-secondary-color); background: #fff; border: 1px dashed var(--lk-border); border-radius: 12px; padding: .8rem 1rem; }
+.rules-note ul { list-style: none; padding: 0; margin-top: .4rem; }
+.rules-note li { display: flex; gap: .5rem; padding: .15rem 0; }
+.rules-note li i { color: var(--lk-green-dark); }
+.jersey-input .form-control { flex: 1; }
+.btn-gold:disabled, .btn-gold.disabled { background: #e9ecef; border-color: #e9ecef; color: #6c757d; opacity: 1; }
+@media (max-width: 575.98px) {
+    .reg-photo { width: 100%; }
+    .reg-photo .upload-thumb { width: 6rem; height: 6rem; }
+    .reg-photo .btn { width: auto !important; }
+    .pos-count { display: none; }
+}
+@media (max-width: 575.98px) { .reg-team > .flex-grow-1 { width: 100%; } }
