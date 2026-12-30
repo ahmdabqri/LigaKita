@@ -15,7 +15,7 @@
  *
  *  Sections in this file (search for the letter, e.g. "[B]"):
  *   [A] Load the matches, numbers and tournaments; choose the featured match
- *   [B] Score ticker
+ *   [B] Latest scores strip, moving (placed under the featured match)
  *   [C] Hero on the pitch: headline, player artwork (assets/img/hero-player.png)
  *   [D] Numbers strip (inside the hero)
  *   [C2] Featured match (scoreboard), revealed on scroll
@@ -83,23 +83,6 @@ $pageTitle = 'Home';
 $pageCss = ['assets/css/home.css'];
 require __DIR__ . '/includes/public_header.php';
 ?>
-<?php if ($results): ?>
-<!-- ===== [B] Score ticker ===== -->
-<div class="ticker" aria-label="Latest scores">
-    <span class="ticker-label">Latest scores</span>
-    <div class="ticker-window">
-        <div class="ticker-track" style="--ticker-time: <?= max(30, count($results) * 6) ?>s">
-            <?php for ($copy = 0; $copy < 2; $copy++): ?>
-                <div class="ticker-set" <?= $copy ? 'aria-hidden="true"' : '' ?>>
-                    <?php foreach ($results as $m): [$h, $a] = final_score($m); ?>
-                        <span class="ticker-item"><span class="ticker-cat"><?= e($m['cat_name']) ?></span><?= e($m['home_name']) ?> <b><?= $h ?>–<?= $a ?></b> <?= e($m['away_name']) ?><?= $m['home_pens'] !== null ? ' <small>(' . $m['home_pens'] . '–' . $m['away_pens'] . ' pens)</small>' : '' ?></span>
-                    <?php endforeach; ?>
-                </div>
-            <?php endfor; ?>
-        </div>
-    </div>
-</div>
-<?php endif; ?>
 
 <!-- ===== [C] Hero: fills the screen; headline and numbers left, player artwork right ===== -->
 <section class="home-pitch" id="hero">
@@ -122,7 +105,7 @@ require __DIR__ . '/includes/public_header.php';
             </div>
             <div class="col-lg-6 d-none d-md-block">
                 <div class="hero-art" aria-hidden="true">
-                    <img src="assets/img/hero-player.png" alt="" width="808" height="830">
+                    <img src="assets/img/hero-player.png" alt="" width="1018" height="1048">
                 </div>
             </div>
         </div>
@@ -162,6 +145,24 @@ require __DIR__ . '/includes/public_header.php';
             <div class="scoreboard sb-empty"><i class="bi bi-calendar2-week d-block fs-2 mb-2"></i>No matches have been scheduled yet.</div>
         <?php endif; ?>
     </div>
+
+    <?php if ($results): ?>
+    <!-- ===== [B] Latest scores strip (under the featured match) ===== -->
+    <div class="ticker ticker-inline" aria-label="Latest scores">
+        <span class="ticker-label">Latest scores</span>
+        <div class="ticker-window">
+            <div class="ticker-track" style="--ticker-time: <?= max(30, count($results) * 6) ?>s">
+                <?php for ($copy = 0; $copy < 2; $copy++): ?>
+                    <div class="ticker-set" <?= $copy ? 'aria-hidden="true"' : '' ?>>
+                        <?php foreach ($results as $m): [$h, $a] = final_score($m); ?>
+                            <span class="ticker-item"><span class="ticker-cat"><?= e($m['cat_name']) ?></span><?= e($m['home_name']) ?> <b><?= $h ?>–<?= $a ?></b> <?= e($m['away_name']) ?><?= $m['home_pens'] !== null ? ' <small>(' . $m['home_pens'] . '–' . $m['away_pens'] . ' pens)</small>' : '' ?></span>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endfor; ?>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
 
     <div class="row g-4">
         <div class="col-lg-8">

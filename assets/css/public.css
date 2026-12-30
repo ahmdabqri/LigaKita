@@ -1,0 +1,58 @@
+/* ============================================================================
+ *  Public pages (Module 8.0: index.php, tournament.php) - navbar and footer
+ *  [A] Sports font   [B] Navbar   [C] Footer   [D] Small screens
+ * ============================================================================ */
+
+/* [A] Sports font (Barlow Condensed, SIL Open Font License, vendored) */
+@font-face { font-family: "Barlow Condensed"; font-weight: 600; font-display: swap; src: url("../vendor/barlow-condensed/barlow-condensed-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; font-display: swap; src: url("../vendor/barlow-condensed/barlow-condensed-latin-700-normal.woff2") format("woff2"); }
+:root { --cond: "Barlow Condensed", "Arial Narrow", sans-serif; --ink: #101614; --ink-2: #1a2320; --gold: #f2c230; }
+
+/* [B] Navbar: dark bar that stays at the top; tournament and category pickers in the middle */
+.public-nav { position: sticky; top: 0; z-index: 1030; background: var(--ink); color: #e8efeb; border-bottom: 3px solid var(--gold); }
+.nav-inner { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; min-height: 64px; }
+.nav-brand { display: flex; align-items: center; gap: .6rem; color: #fff; text-decoration: none; }
+.nav-brand:hover { color: #fff; }
+.nav-badge { width: 38px; height: 38px; border-radius: 10px; background: var(--gold); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; font-size: 1.1rem; transform: rotate(-6deg); }
+.nav-word { font-family: var(--cond); font-weight: 700; font-size: 1.6rem; letter-spacing: .02em; text-transform: uppercase; line-height: 1; }
+.nav-word b { color: var(--gold); font-weight: 700; }
+.nav-menu { flex: 1; align-items: center; gap: .75rem 1.25rem; }
+.nav-home { font-family: var(--cond); font-weight: 600; font-size: 1.1rem; text-transform: uppercase; letter-spacing: .06em; color: #b9c7c0; text-decoration: none; padding: .25rem 0; border-bottom: 2px solid transparent; }
+.nav-home:hover { color: #fff; }
+.nav-home.active { color: #fff; border-bottom-color: var(--gold); }
+.nav-pick { display: flex; align-items: center; gap: .5rem; background: var(--ink-2); border: 1px solid rgba(255, 255, 255, .1); border-radius: 999px; padding: .2rem .35rem .2rem .85rem; }
+.nav-pick:focus-within { border-color: var(--gold); }
+.nav-pick label { font-family: var(--cond); font-weight: 600; font-size: .78rem; text-transform: uppercase; letter-spacing: .1em; color: var(--gold); white-space: nowrap; margin: 0; }
+.public-nav .nav-pick .form-select { background-color: transparent; color: #fff; border: 0; box-shadow: none; padding-top: .3rem; padding-bottom: .3rem; min-width: 190px;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23f2c230' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e"); }
+.public-nav .nav-pick #nav-cat { min-width: 150px; }
+.public-nav .nav-pick .form-select option { color: #212529; background: #fff; }
+.nav-login { margin-left: auto; display: inline-flex; align-items: center; gap: .4rem; color: var(--ink); background: var(--gold); border-radius: 999px; padding: .45rem 1rem; font-weight: 600; font-size: .875rem; text-decoration: none; white-space: nowrap; }
+.nav-login:hover, .nav-login:focus { background: #ffd24a; color: var(--ink); }
+.nav-toggle { margin-left: auto; background: none; border: 1px solid rgba(255, 255, 255, .25); color: #fff; border-radius: 8px; padding: .25rem .6rem; font-size: 1.4rem; line-height: 1; }
+
+/* [C] Footer: dark pitch stripes, brand, tournaments and log-in links; kept at the bottom of short pages */
+body.public { display: flex; flex-direction: column; min-height: 100vh; }
+.footer-gap { flex: 1 0 3rem; }
+.site-footer { color: #b9c7c0; font-size: .9rem; border-top: 3px solid var(--gold);
+    background: repeating-linear-gradient(90deg, #0b3822 0 80px, #0d3f27 80px 160px); }
+.site-footer .footer-main { padding-top: 2.75rem; padding-bottom: 2rem; }
+.site-footer h2 { font-family: var(--cond); font-weight: 700; font-size: 1rem; text-transform: uppercase; letter-spacing: .1em; color: var(--gold); margin-bottom: .9rem; }
+.site-footer .nav-brand { margin-bottom: .9rem; }
+.footer-text { max-width: 26rem; margin: 0; line-height: 1.6; }
+.footer-links { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; }
+.footer-links a { color: #e8efeb; text-decoration: none; }
+.footer-links a:hover { color: var(--gold); }
+.footer-links small { color: #8fa69a; }
+.footer-bottom { border-top: 1px solid rgba(255, 255, 255, .12); padding-top: 1rem; padding-bottom: 1rem; display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; justify-content: space-between; font-size: .8rem; color: #8fa69a; }
+
+/* [D] Small screens: the menu folds under a button */
+@media (max-width: 991.98px) {
+    .nav-inner { padding-top: .6rem; padding-bottom: .6rem; min-height: 0; }
+    .nav-menu { flex-basis: 100%; flex-direction: column; align-items: stretch; padding-bottom: .5rem; }
+    .nav-menu.show { display: flex; }
+    .nav-menu .nav-pick, .nav-menu .nav-home, .nav-menu .nav-login { margin: .3rem 0 0; }
+    .nav-menu .nav-home { align-self: flex-start; }
+    .nav-menu .nav-login { justify-content: center; }
+    .public-nav .nav-pick .form-select { min-width: 0; flex: 1; }
+}

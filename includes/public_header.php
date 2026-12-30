@@ -7,6 +7,8 @@
  *  list and the Category list, and the Committee Login button.
  *  Choosing a tournament fills the Category list with that tournament's
  *  categories only; choosing a category opens its tournament page.
+ *  Styles: assets/css/public.css (dark bar, stays at the top; folds under
+ *  a menu button on small screens).
  *  Set before including: $pageTitle, and optionally $selComp / $selCat
  *  (the tournament and category shown) and $pageCss (extra style sheets).
  * ============================================================================
@@ -33,30 +35,37 @@ $selCat ??= null;
     <link href="<?= url('assets/vendor/bootstrap/css/bootstrap.min.css') ?>" rel="stylesheet">
     <link href="<?= url('assets/vendor/bootstrap-icons/bootstrap-icons.min.css') ?>" rel="stylesheet">
     <link href="<?= url('assets/css/app.css') ?>" rel="stylesheet">
+    <link href="<?= url('assets/css/public.css') ?>" rel="stylesheet">
     <?php foreach ($pageCss ?? [] as $css): ?><link href="<?= url($css) ?>" rel="stylesheet"><?php endforeach; ?>
 </head>
-<body class="app">
-<nav class="bg-white border-bottom public-nav">
-    <div class="container d-flex flex-wrap align-items-center gap-3 py-2">
-        <a class="d-flex align-items-center gap-2 fw-bold text-decoration-none text-body fs-5" href="<?= url('index.php') ?>"><span class="brand-logo"><i class="bi bi-trophy-fill"></i></span>LigaKita</a>
-        <a class="nav-link px-2 <?= $selComp ? '' : 'fw-semibold' ?>" href="<?= url('index.php') ?>">Home</a>
-        <div class="d-flex flex-wrap flex-lg-nowrap align-items-center gap-2">
-            <label class="small text-muted text-nowrap" for="nav-comp">Tournament</label>
-            <select class="form-select form-select-sm w-auto" id="nav-comp">
-                <option value="">Choose a tournament</option>
-                <?php foreach ($navTree as $id => $c): ?>
-                    <option value="<?= $id ?>" <?= $selComp && (int) $selComp['competition_id'] === $id ? 'selected' : '' ?>><?= e($c['name']) ?></option>
-                <?php endforeach; ?>
-            </select>
-            <label class="small text-muted text-nowrap ms-lg-2" for="nav-cat">Category</label>
-            <select class="form-select form-select-sm w-auto" id="nav-cat" style="min-width: 150px">
-                <option value="">Choose category</option>
-                <?php if ($selComp): foreach ($navTree[$selComp['competition_id']]['cats'] as $k): ?>
-                    <option value="<?= $k['id'] ?>" <?= $selCat && (int) $selCat['category_id'] === $k['id'] ? 'selected' : '' ?>><?= e($k['name']) ?></option>
-                <?php endforeach; endif; ?>
-            </select>
+<body class="app public">
+<!-- ===== Navbar: brand, Home, Tournament and Category pickers, Committee Login ===== -->
+<nav class="public-nav">
+    <div class="container nav-inner">
+        <a class="nav-brand" href="<?= url('index.php') ?>"><span class="nav-badge"><i class="bi bi-trophy-fill"></i></span><span class="nav-word">Liga<b>Kita</b></span></a>
+        <button class="nav-toggle d-lg-none" type="button" data-bs-toggle="collapse" data-bs-target="#nav-menu" aria-controls="nav-menu" aria-expanded="false" aria-label="Open menu"><i class="bi bi-list"></i></button>
+        <div class="collapse d-lg-flex nav-menu" id="nav-menu">
+            <a class="nav-home <?= $selComp ? '' : 'active' ?>" href="<?= url('index.php') ?>">Home</a>
+            <div class="nav-pick">
+                <label for="nav-comp">Tournament</label>
+                <select class="form-select form-select-sm" id="nav-comp">
+                    <option value="">Choose a tournament</option>
+                    <?php foreach ($navTree as $id => $c): ?>
+                        <option value="<?= $id ?>" <?= $selComp && (int) $selComp['competition_id'] === $id ? 'selected' : '' ?>><?= e($c['name']) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="nav-pick">
+                <label for="nav-cat">Category</label>
+                <select class="form-select form-select-sm" id="nav-cat">
+                    <option value="">Choose category</option>
+                    <?php if ($selComp): foreach ($navTree[$selComp['competition_id']]['cats'] as $k): ?>
+                        <option value="<?= $k['id'] ?>" <?= $selCat && (int) $selCat['category_id'] === $k['id'] ? 'selected' : '' ?>><?= e($k['name']) ?></option>
+                    <?php endforeach; endif; ?>
+                </select>
+            </div>
+            <a class="nav-login" href="<?= url('login.php') ?>"><i class="bi bi-box-arrow-in-right"></i>Committee Login</a>
         </div>
-        <a class="btn btn-outline-secondary btn-sm ms-auto" href="<?= url('login.php') ?>">Committee Login</a>
     </div>
 </nav>
 <script>

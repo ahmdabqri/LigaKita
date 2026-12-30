@@ -5,12 +5,10 @@
  *  [G] Tournament cards   [H] Small screens and reduced motion
  * ============================================================================ */
 
-/* [A] Sports font (Barlow Condensed, SIL Open Font License, vendored) */
-@font-face { font-family: "Barlow Condensed"; font-weight: 600; font-display: swap; src: url("../vendor/barlow-condensed/barlow-condensed-latin-600-normal.woff2") format("woff2"); }
-@font-face { font-family: "Barlow Condensed"; font-weight: 700; font-display: swap; src: url("../vendor/barlow-condensed/barlow-condensed-latin-700-normal.woff2") format("woff2"); }
-:root { --pitch: #0f4a2e; --pitch-dark: #0b3822; --chalk: rgba(255, 255, 255, .22); --cond: "Barlow Condensed", "Arial Narrow", sans-serif; }
+/* [A] Sports font: loaded by public.css (Barlow Condensed, var(--cond)) */
+:root { --pitch: #0f4a2e; --pitch-dark: #0b3822; --chalk: rgba(255, 255, 255, .22); }
 
-/* [B] Score ticker: one line of the latest scores moving right to left, paused on hover */
+/* [B] Latest scores strip: one line moving right to left, paused on hover */
 .ticker { display: flex; align-items: stretch; background: var(--pitch-dark); color: #e9f2ec; font-size: .875rem; overflow: hidden; }
 .ticker-label { flex: none; background: #f2c230; color: #1b1b1b; font-family: var(--cond); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: .45rem .9rem; }
 .ticker-window { flex: 1; overflow: hidden; display: flex; align-items: center; }
@@ -20,6 +18,9 @@
 .ticker-item { white-space: nowrap; padding: 0 1.75rem; border-right: 1px solid rgba(255, 255, 255, .15); }
 .ticker-item b { font-family: var(--cond); font-size: 1.05rem; color: #fff; padding: 0 .25rem; }
 .ticker-item small { color: #b7cdbf; }
+.ticker-inline { border-radius: 10px; margin: 0 0 2rem; box-shadow: 0 8px 20px rgba(16, 22, 20, .12); }
+.ticker-inline .ticker-label { display: flex; align-items: center; padding: .7rem 1rem; }
+.ticker-inline .ticker-item { padding-top: .7rem; padding-bottom: .7rem; }
 .ticker-cat { font-family: var(--cond); font-weight: 600; color: #f2c230; margin-right: .5rem; letter-spacing: .03em; }
 @keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 
@@ -51,7 +52,7 @@
 
 html { scroll-behavior: smooth; }
 /* Featured match: its own block under the hero, slides up into view on scroll */
-.featured-wrap { position: relative; margin: 2.5rem 0 2rem; scroll-margin-top: 4.5rem; }
+.featured-wrap { position: relative; margin: 2.5rem 0 1.25rem; scroll-margin-top: 8rem; }
 .js-reveal .reveal { opacity: 0; transform: translateY(40px); transition: opacity .7s ease, transform .7s ease; }
 .js-reveal .reveal.is-visible { opacity: 1; transform: none; }
 .scoreboard { background: #101614; border-radius: 14px; box-shadow: 0 18px 40px rgba(0, 0, 0, .35); overflow: hidden; border: 1px solid rgba(255, 255, 255, .08); }
