@@ -9,12 +9,12 @@ INSERT INTO competitions (competition_id, created_by, name, season, organiser, f
 (2, 1, 'Kukup Community League 2026', 2026, 'Kukup Community Committee', 'league', '2026-10-03', '2026-12-19', NULL, 'ongoing'),
 (3, 1, 'Piala Belia Benut 2027', 2027, 'Benut Youth Football Committee', 'group_knockout', '2027-03-06', '2027-03-28', 'Sample competition that is still open for team registration.', 'upcoming');
 
-INSERT INTO categories (category_id, competition_id, name, born_on_or_after, min_squad, max_squad, half_minutes, reg_closes) VALUES
-(1, 1, 'U12', '2014-01-01', 11, 18, 25, '2026-12-05'),
-(2, 1, 'U15', '2011-01-01', 11, 20, 30, '2026-12-05'),
-(3, 1, 'U17', '2009-01-01', 11, 22, 35, '2026-12-05'),
-(4, 2, 'OPEN', '1950-01-01', 11, 25, 40, '2026-09-26'),
-(5, 3, 'U17', '2010-01-01', 11, 22, 35, '2027-02-27');
+INSERT INTO categories (category_id, competition_id, name, born_on_or_after, min_squad, max_squad, half_minutes, reg_closes, max_teams) VALUES
+(1, 1, 'U12', '2014-01-01', 11, 18, 25, '2026-12-05', 16),
+(2, 1, 'U15', '2011-01-01', 11, 20, 30, '2026-12-05', 12),
+(3, 1, 'U17', '2009-01-01', 11, 22, 35, '2026-12-05', 16),
+(4, 2, 'OPEN', '1950-01-01', 11, 25, 40, '2026-09-26', 10),
+(5, 3, 'U17', '2010-01-01', 11, 22, 35, '2027-02-27', 16);
 
 INSERT INTO competition_rules (category_id, pts_win, pts_draw, pts_loss, tiebreak_order, qualify_per_group, best_thirds, ko_draw_rule, yellow_limit, red_ban, clear_yellows, max_per_day) VALUES
 (2, 3, 1, 0, 'GD,GF,H2H,FP', 2, 2, 'et_pens', 2, 1, 0, 1);

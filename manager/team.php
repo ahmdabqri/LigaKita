@@ -33,10 +33,11 @@ if ($team && is_post() && (int) ($_POST['team_id'] ?? 0) !== (int) $team['team_i
 $editable = !$team || team_editable($team);
 
 // Categories still open for registration (reg_closes is today or later), plus the team's own category.
-$s = $pdo->prepare('SELECT k.category_id, k.name, k.reg_closes, k.min_squad, k.max_squad, c.competition_id, c.name AS comp_name, c.start_date, c.end_date
+$s = $pdo->prepare("SELECT k.category_id, k.name, k.reg_closes, k.min_squad, k.max_squad, k.max_teams, c.competition_id, c.name AS comp_name, c.start_date, c.end_date,
+                           (SELECT COUNT(*) FROM teams t WHERE t.category_id = k.category_id AND t.reg_status = 'approved') AS n_approved
                       FROM categories k JOIN competitions c ON c.competition_id = k.competition_id
                      WHERE k.reg_closes >= CURDATE() OR k.category_id = ?
-                  ORDER BY c.start_date, c.name, k.name');
+                  ORDER BY c.start_date, c.name, k.name");
 $s->execute([$team['category_id'] ?? 0]);
 $cats = array_column($s->fetchAll(), null, 'category_id');
 $comps = [];
@@ -76,6 +77,9 @@ if (is_post()) {
 
     if (!$cat || ($cat['reg_closes'] < date('Y-m-d'))) {
         $errors['category_id'] = 'Choose a category that is open for registration.';
+    } elseif ($catId !== (int) ($team['category_id'] ?? 0) && $cat['n_approved'] >= $cat['max_teams']) {
+        // A full category takes no new team (a team already in it may stay and finish its registration).
+        $errors['category_id'] = $cat['name'] . ' is full: ' . $cat['n_approved'] . ' of ' . $cat['max_teams'] . ' teams are already approved.';
     } elseif ($team && $catId !== (int) $team['category_id'] && $team['n_player'] > 0) {
         $errors['category_id'] = 'Remove the players first to move the team to another category.';
     }
@@ -209,7 +213,7 @@ require __DIR__ . '/../includes/header.php';
                         <label class="form-label req" for="category_id">Category</label>
                         <select class="form-select <?= inv($errors, 'category_id') ?>" id="category_id" name="category_id">
                             <?php foreach ($cats as $c): ?>
-                                <option value="<?= $c['category_id'] ?>" data-comp="<?= $c['competition_id'] ?>" <?= $selCat && $selCat['category_id'] == $c['category_id'] ? 'selected' : '' ?>><?= e($c['name']) ?></option>
+                                <option value="<?= $c['category_id'] ?>" data-comp="<?= $c['competition_id'] ?>" <?= $selCat && $selCat['category_id'] == $c['category_id'] ? 'selected' : '' ?>><?= e($c['name']) ?> (<?= $c['n_approved'] >= $c['max_teams'] ? 'full' : ($c['max_teams'] - $c['n_approved']) . ' of ' . $c['max_teams'] . ' places left' ?>)</option>
                             <?php endforeach; ?>
                         </select>
                         <?= err($errors, 'category_id') ?>

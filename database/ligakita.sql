@@ -76,6 +76,7 @@ CREATE TABLE `categories` (
   `max_squad` TINYINT(2) NOT NULL COMMENT 'Maximum number of players per team',
   `half_minutes` TINYINT(2) NOT NULL COMMENT 'Length of each half in minutes',
   `reg_closes` DATE NOT NULL COMMENT 'Last day for team registration',
+  `max_teams` TINYINT(2) NOT NULL DEFAULT 16 COMMENT 'Maximum number of teams that can be approved',
   PRIMARY KEY (`category_id`),
   CONSTRAINT `fk_categories_competition_id` FOREIGN KEY (`competition_id`) REFERENCES `competitions` (`competition_id`) ON DELETE RESTRICT,
   UNIQUE KEY `uq_categories_name` (`competition_id`, `name`)

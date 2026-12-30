@@ -24,7 +24,7 @@ $comp = current_competition($pdo);
  *  [A] Load the category being edited (?edit=ID)
  * ---------------------------------------------------------------------------- */
 $editId = (int) ($_GET['edit'] ?? $_POST['category_id'] ?? 0);
-$form = ['name' => '', 'born_on_or_after' => '', 'min_squad' => '11', 'max_squad' => '20', 'half_minutes' => '30', 'reg_closes' => ''];
+$form = ['name' => '', 'born_on_or_after' => '', 'min_squad' => '11', 'max_squad' => '20', 'half_minutes' => '30', 'reg_closes' => '', 'max_teams' => '16'];
 $errors = [];
 
 if ($comp && $editId) {
@@ -88,6 +88,17 @@ if ($comp && is_post()) {
     if (!in_array($form['half_minutes'], ['20', '25', '30', '35', '40', '45'], true)) {
         $errors['half_minutes'] = 'Choose the match duration.';
     }
+    // Maximum teams: registration is closed to new teams and approval is refused once this many are approved.
+    $maxTeams = filter_var($form['max_teams'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 2, 'max_range' => 64]]);
+    if ($maxTeams === false) {
+        $errors['max_teams'] = 'Enter a number from 2 to 64.';
+    } elseif ($editId) {
+        $stmt = $pdo->prepare("SELECT COUNT(*) FROM teams WHERE category_id = ? AND reg_status = 'approved'");
+        $stmt->execute([$editId]);
+        if (($approved = (int) $stmt->fetchColumn()) > $maxTeams) {
+            $errors['max_teams'] = "$approved teams are already approved, so the maximum cannot be lower than $approved.";
+        }
+    }
     $closes = valid_date($form['reg_closes']);
     if (!$closes) {
         $errors['reg_closes'] = 'Enter the last day of registration.';
@@ -96,14 +107,14 @@ if ($comp && is_post()) {
     }
 
     if (!$errors) {
-        $values = [$form['name'], $form['born_on_or_after'], $min, $max, (int) $form['half_minutes'], $closes];
+        $values = [$form['name'], $form['born_on_or_after'], $min, $max, (int) $form['half_minutes'], $closes, $maxTeams];
         if ($editId) {
-            $pdo->prepare('UPDATE categories SET name = ?, born_on_or_after = ?, min_squad = ?, max_squad = ?, half_minutes = ?, reg_closes = ?
+            $pdo->prepare('UPDATE categories SET name = ?, born_on_or_after = ?, min_squad = ?, max_squad = ?, half_minutes = ?, reg_closes = ?, max_teams = ?
                            WHERE category_id = ? AND competition_id = ?')->execute([...$values, $editId, $comp['competition_id']]);
             flash('success', 'Category ' . $form['name'] . ' updated.');
         } else {
-            $pdo->prepare('INSERT INTO categories (name, born_on_or_after, min_squad, max_squad, half_minutes, reg_closes, competition_id)
-                           VALUES (?, ?, ?, ?, ?, ?, ?)')->execute([...$values, $comp['competition_id']]);
+            $pdo->prepare('INSERT INTO categories (name, born_on_or_after, min_squad, max_squad, half_minutes, reg_closes, max_teams, competition_id)
+                           VALUES (?, ?, ?, ?, ?, ?, ?, ?)')->execute([...$values, $comp['competition_id']]);
             $_SESSION['ctx_cat'] = (int) $pdo->lastInsertId();
             flash('success', 'Category ' . $form['name'] . ' added. Next, set its competition rules.');
         }
@@ -113,9 +124,10 @@ if ($comp && is_post()) {
 
 $cats = [];
 if ($comp) {
-    $stmt = $pdo->prepare('SELECT k.*, (SELECT COUNT(*) FROM teams t WHERE t.category_id = k.category_id) AS n_team,
+    $stmt = $pdo->prepare("SELECT k.*, (SELECT COUNT(*) FROM teams t WHERE t.category_id = k.category_id) AS n_team,
+                                  (SELECT COUNT(*) FROM teams t WHERE t.category_id = k.category_id AND t.reg_status = 'approved') AS n_approved,
                                   (SELECT COUNT(*) FROM competition_rules r WHERE r.category_id = k.category_id) AS has_rules
-                             FROM categories k WHERE k.competition_id = ? ORDER BY k.name');
+                             FROM categories k WHERE k.competition_id = ? ORDER BY k.name");
     $stmt->execute([$comp['competition_id']]);
     $cats = $stmt->fetchAll();
 }
@@ -160,6 +172,12 @@ require __DIR__ . '/../includes/header.php';
                         <?= err($errors, 'max_squad') ?>
                     </div>
                 </div>
+                <div class="mb-3">
+                    <label class="form-label req" for="max_teams">Maximum teams</label>
+                    <input class="form-control <?= inv($errors, 'max_teams') ?>" type="number" min="2" max="64" id="max_teams" name="max_teams" list="max-teams-list" value="<?= e((string) $form['max_teams']) ?>">
+                    <datalist id="max-teams-list"><?php foreach ([8, 12, 16, 24, 32] as $n): ?><option value="<?= $n ?>"><?php endforeach; ?></datalist>
+                    <?= err($errors, 'max_teams') ?: '<div class="form-text">Most teams that can take part, e.g. 8, 12, 16 or 32. Registration closes to new teams when this many are approved.</div>' ?>
+                </div>
                 <div class="row g-3">
                     <div class="col-6">
                         <label class="form-label req" for="half_minutes">Match duration</label>
@@ -189,7 +207,7 @@ require __DIR__ . '/../includes/header.php';
             <div class="card-header">Categories in this competition</div>
             <div class="table-responsive">
                 <table class="table align-middle mb-0">
-                    <thead><tr><th>Category</th><th>Born on/after</th><th>Squad size</th><th>Match length</th><th>Teams</th><th>Rules</th><th class="text-end">Actions</th></tr></thead>
+                    <thead><tr><th>Category</th><th>Born on/after</th><th>Squad size</th><th>Match length</th><th title="Approved teams / maximum teams">Teams</th><th>Rules</th><th class="text-end">Actions</th></tr></thead>
                     <tbody>
                     <?php if (!$cats): ?><tr><td colspan="7" class="text-center text-muted py-4">No categories yet.</td></tr><?php endif; ?>
                     <?php foreach ($cats as $c): ?>
@@ -198,7 +216,8 @@ require __DIR__ . '/../includes/header.php';
                             <td><?= format_date($c['born_on_or_after']) ?></td>
                             <td><?= $c['min_squad'] ?> – <?= $c['max_squad'] ?></td>
                             <td>2 × <?= $c['half_minutes'] ?> min</td>
-                            <td><?= $c['n_team'] ?></td>
+                            <td class="text-nowrap"><?= $c['n_approved'] ?> / <?= $c['max_teams'] ?><?= $c['n_approved'] >= $c['max_teams'] ? ' <span class="badge text-bg-secondary">Full</span>' : '' ?>
+                                <?= $c['n_team'] > $c['n_approved'] ? '<small class="text-muted d-block">+' . ($c['n_team'] - $c['n_approved']) . ' not approved</small>' : '' ?></td>
                             <td><?= $c['has_rules'] ? '<span class="badge text-bg-success">Set</span>' : '<a class="badge text-bg-warning text-decoration-none" href="' . url('admin/rules.php?ctx_cat=' . $c['category_id']) . '">Not set</a>' ?></td>
                             <td class="text-end text-nowrap">
                                 <a class="btn btn-sm btn-outline-secondary" href="?edit=<?= $c['category_id'] ?>">Edit</a>

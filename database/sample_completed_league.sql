@@ -29,7 +29,7 @@ SET FOREIGN_KEY_CHECKS = 0;
 INSERT INTO `competitions` (`competition_id`, `created_by`, `name`, `season`, `organiser`, `format`, `start_date`, `end_date`, `description`, `status`) VALUES (6001,1,'Kukup Community League 2025',2025,'Kukup Community Committee','league','2025-09-06','2025-10-25','Completed sample league: every module filled in, for reference.','completed');
 
 -- categories
-INSERT INTO `categories` (`category_id`, `competition_id`, `name`, `born_on_or_after`, `min_squad`, `max_squad`, `half_minutes`, `reg_closes`) VALUES (6001,6001,'OPEN','1950-01-01',11,25,40,'2025-08-30');
+INSERT INTO `categories` (`category_id`, `competition_id`, `name`, `born_on_or_after`, `min_squad`, `max_squad`, `half_minutes`, `reg_closes`, `max_teams`) VALUES (6001,6001,'OPEN','1950-01-01',11,25,40,'2025-08-30',8);
 
 -- competition_rules
 INSERT INTO `competition_rules` (`rule_id`, `category_id`, `pts_win`, `pts_draw`, `pts_loss`, `tiebreak_order`, `qualify_per_group`, `best_thirds`, `ko_draw_rule`, `yellow_limit`, `red_ban`, `clear_yellows`, `max_per_day`, `min_rest`) VALUES (6001,6001,3,1,0,'GD,GF,H2H,FP',0,0,'et_pens',3,2,0,1,0);

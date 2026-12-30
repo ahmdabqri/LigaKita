@@ -30,7 +30,7 @@ example, `benutfc_mgr` then also has **Benut FC (U15, 2025)** and **Benut FC (OP
 | Module | Page | What you should see |
 |---|---|---|
 | 2.0 | Competitions | Pontian District Youth Cup 2025, group stage + knockout, 08/11/2025 to 13/12/2025, **Completed** |
-| 2.0 | Categories | U15: born on or after 01/01/2010, squad 11 to 20, 2 x 30 minutes |
+| 2.0 | Categories | U15: born on or after 01/01/2010, squad 11 to 20, 2 x 30 minutes, maximum 12 teams (12 / 12, full) |
 | 2.0 | Competition Rules | Win 3 / draw 1 / loss 0; tie-breaks GD, GF, H2H, FP; top 2 of each group + 2 best 3rd places; extra time then penalties; ban after 2 yellows; red card = 1 match |
 | 2.0 | Groups | A: Pontian United, Jeram Batu FC, Sanglang FC, Kukup FC. B: Benut FC, Rimba Terjun FC, Pekan Nanas FC, Penerok FC. C: Air Baloi FC, Serkat United, Rambah Rovers, Ayer Masin FC |
 | 3.0 | Venues & Match Slots | 3 venues; group days 08/11, 15/11, 22/11 (6 slots each), a Wednesday 19/11 slot used for a rescheduled match, QF 29/11, SF 06/12, final 13/12 |
@@ -104,7 +104,7 @@ knockout stage, so Module 7.0 is not used, and the competition is completed when
 | Module | Page | What you should see |
 |---|---|---|
 | 2.0 | Competitions | Kukup Community League 2025, League, 06/09/2025 to 25/10/2025, **Completed** |
-| 2.0 | Categories | OPEN: no age limit (born on or after 01/01/1950), squad 11 to 25, 2 x 40 minutes |
+| 2.0 | Categories | OPEN: no age limit (born on or after 01/01/1950), squad 11 to 25, 2 x 40 minutes, maximum 8 teams (8 / 8, full) |
 | 2.0 | Competition Rules | Win 3 / draw 1 / loss 0; tie-breaks goal difference, goals scored, head-to-head, fair play; ban after **3** yellow cards; red card = **2** matches |
 | 2.0 | Groups (League Teams) | All 8 teams with their draw numbers: 1 Benut FC, 2 Pontian United, 3 Rambah Rovers, 4 Kukup FC, 5 Air Baloi FC, 6 Serkat United, 7 Pekan Nanas FC, 8 Sanglang FC. Locked, so it shows the final league table |
 | 3.0 | Venues & Match Slots | 7 Saturdays from 06/09 to 18/10, Padang Sekolah Kukup and Padang Bandar Pontian, 4:30 pm and 6:00 pm, plus Wednesday 24/09, 6:00 pm |

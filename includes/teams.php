@@ -157,6 +157,19 @@ function team_players(PDO $pdo, int $teamId): array
 }
 
 /**
+ * Places of a category: [approved teams, maximum teams]. $exceptTeam is left out of the count
+ * (the team being checked, so an approved team does not take its own place).
+ */
+function category_places(PDO $pdo, int $categoryId, int $exceptTeam = 0): array
+{
+    $s = $pdo->prepare("SELECT k.max_teams, (SELECT COUNT(*) FROM teams t WHERE t.category_id = k.category_id AND t.reg_status = 'approved' AND t.team_id <> ?)
+                          FROM categories k WHERE k.category_id = ?");
+    $s->execute([$exceptTeam, $categoryId]);
+    [$max, $taken] = $s->fetch(PDO::FETCH_NUM) ?: [0, 0];
+    return [(int) $taken, (int) $max];
+}
+
+/**
  * The automatic checks of lk_4003 (also shown to the manager before submitting).
  * Returns a list of [passed, message].
  */
@@ -173,6 +186,11 @@ function registration_checks(PDO $pdo, array $team): array
     $old = array_filter($players, fn ($p) => $p['date_of_birth'] < $team['born_on_or_after']);
     $checks[] = [!$old, $old ? implode(', ', array_column($old, 'full_name')) . ' ' . (count($old) > 1 ? 'are' : 'is') . ' over the age limit'
         : 'All players born on or after ' . format_date($team['born_on_or_after'])];
+
+    // A place in the category: fewer approved teams than its maximum (this team not counted).
+    [$taken, $maxTeams] = category_places($pdo, (int) $team['category_id'], (int) $team['team_id']);
+    $checks[] = [$taken < $maxTeams, $taken < $maxTeams ? "Place available in the category ($taken of $maxTeams places taken)"
+        : "The category is full: $taken of $maxTeams teams are already approved"];
 
     $jerseys = array_count_values(array_column($players, 'jersey_no'));
     $checks[] = [max($jerseys ?: [0]) <= 1, max($jerseys ?: [0]) <= 1 ? 'No duplicate jersey numbers' : 'Some jersey numbers are used twice'];

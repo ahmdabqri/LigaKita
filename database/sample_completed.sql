@@ -34,7 +34,7 @@ SET FOREIGN_KEY_CHECKS = 0;
 INSERT INTO `competitions` (`competition_id`, `created_by`, `name`, `season`, `organiser`, `format`, `start_date`, `end_date`, `description`, `status`) VALUES (5001,1,'Pontian District Youth Cup 2025',2025,'Pontian District Football Association','group_knockout','2025-11-08','2025-12-13','Completed sample competition: every module filled in, for reference.','completed');
 
 -- categories
-INSERT INTO `categories` (`category_id`, `competition_id`, `name`, `born_on_or_after`, `min_squad`, `max_squad`, `half_minutes`, `reg_closes`) VALUES (5001,5001,'U15','2010-01-01',11,20,30,'2025-11-01');
+INSERT INTO `categories` (`category_id`, `competition_id`, `name`, `born_on_or_after`, `min_squad`, `max_squad`, `half_minutes`, `reg_closes`, `max_teams`) VALUES (5001,5001,'U15','2010-01-01',11,20,30,'2025-11-01',12);
 
 -- competition_rules
 INSERT INTO `competition_rules` (`rule_id`, `category_id`, `pts_win`, `pts_draw`, `pts_loss`, `tiebreak_order`, `qualify_per_group`, `best_thirds`, `ko_draw_rule`, `yellow_limit`, `red_ban`, `clear_yellows`, `max_per_day`, `min_rest`) VALUES (5001,5001,3,1,0,'GD,GF,H2H,FP',2,2,'et_pens',2,1,0,1,0);
