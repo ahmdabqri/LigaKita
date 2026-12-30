@@ -258,7 +258,7 @@ function render_group_tables(array $standings, array $comp, ?array $rules, int $
                                 <?php if (!$compact): ?><td class="text-end"><?= $r['w'] ?></td><td class="text-end"><?= $r['d'] ?></td><td class="text-end"><?= $r['l'] ?></td><td class="text-end"><?= $r['gf'] ?></td><td class="text-end"><?= $r['ga'] ?></td><?php endif; ?>
                                 <td class="text-end"><?= ($r['gd'] > 0 ? '+' : '') . $r['gd'] ?></td>
                                 <td class="text-end fw-semibold"><?= $r['pts'] ?></td>
-                                <td class="pe-3 text-nowrap"><?= form_badges($r['form']) ?></td>
+                                <td class="pe-3 text-nowrap form-cell"><?= form_badges($r['form']) ?></td>
                             </tr>
                         <?php endforeach; ?>
                         </tbody>
