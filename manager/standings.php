@@ -34,10 +34,7 @@ require __DIR__ . '/../includes/header.php';
 <?php if (!$standings): ?>
     <div class="card mb-4"><div class="card-body text-muted"><?= $comp['format'] === 'knockout' ? 'This competition is knockout only. See Knockout Bracket.' : 'The groups have not been drawn yet.' ?></div></div>
 <?php else: ?>
-    <div class="row g-4 mb-4">
-        <?php render_group_tables($standings, $comp, $rules, (int) $team['team_id']); ?>
-        <div class="col-xl-6"><?php render_standings_key($comp, $rules); ?></div>
-    </div>
+    <?php render_standings($standings, $comp, $rules, (int) $team['team_id']); ?>
 <?php endif; ?>
 <div class="card" style="max-width: 640px">
     <div class="card-header">Top 5 scorers</div>

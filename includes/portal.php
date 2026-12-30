@@ -239,7 +239,7 @@ function render_group_tables(array $standings, array $comp, ?array $rules, int $
 {
     $qualifyIds = qualifying_ids($standings, $comp, $rules);
     foreach ($standings as $g): ?>
-        <div class="<?= $compact ? '' : 'col-xl-6' ?>">
+        <div class="<?= $compact ? '' : ($comp['format'] === 'league' ? 'col-12' : 'col-xl-6') ?>">
             <div class="card h-100 standings-card" data-group="<?= e($g['name']) ?>">
                 <div class="card-header d-flex justify-content-between"><?= $comp['format'] === 'league' ? 'League table' : 'Group ' . e($g['name']) ?>
                     <span class="small text-muted fw-normal"><?= $g['total'] ? $g['played'] . ' of ' . $g['total'] . ' matches played' : 'No matches yet' ?></span></div>
@@ -266,6 +266,34 @@ function render_group_tables(array $standings, array $comp, ?array $rules, int $
             </div>
         </div>
     <?php endforeach;
+}
+
+/**
+ * Group tables with their key, in one row. A league has one table, so it takes the full width
+ * and the key is a short note under it; group tables share the row with the key card.
+ */
+function render_standings(array $standings, array $comp, ?array $rules, int $highlight = 0): void
+{ ?>
+    <div class="row g-4 mb-4">
+        <?php render_group_tables($standings, $comp, $rules, $highlight); ?>
+        <?php if ($comp['format'] === 'league'): ?>
+            <div class="col-12 mt-2"><?php render_league_note($rules); ?></div>
+        <?php else: ?>
+            <div class="col-xl-6"><?php render_standings_key($comp, $rules); ?></div>
+        <?php endif; ?>
+    </div>
+<?php }
+
+/** League: points and tie-break order as one small line under the table. */
+function render_league_note(?array $rules): void
+{
+    $order = array_map(fn ($c) => TIEBREAKS[$c] ?? $c, array_filter(explode(',', (string) ($rules['tiebreak_order'] ?? ''))));
+    $steps = array_map(fn ($i, $o) => ($i + 1) . '. ' . $o, array_keys($order), $order);
+    ?>
+    <p class="small text-muted mb-0 league-note" id="standings-key"><i class="bi bi-info-circle me-1"></i>
+        <strong>Points:</strong> win <?= (int) ($rules['pts_win'] ?? 3) ?>, draw <?= (int) ($rules['pts_draw'] ?? 1) ?>, loss <?= (int) ($rules['pts_loss'] ?? 0) ?>.
+        <strong>Teams level on points</strong> are ranked by <?= e(implode(', ', $steps)) ?>; teams still level are listed in alphabetical order.</p>
+    <?php
 }
 
 /** The "Key and tie-break order" card that goes with the group tables. */

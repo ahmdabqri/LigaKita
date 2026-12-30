@@ -227,10 +227,7 @@ require __DIR__ . '/includes/public_header.php';
     <?php if (!$standings): ?>
         <div class="card"><div class="card-body text-muted">The groups have not been drawn yet.</div></div>
     <?php else: ?>
-        <div class="row g-4">
-            <?php render_group_tables($standings, $selComp, $rules); ?>
-            <div class="col-xl-6"><?php render_standings_key($selComp, $rules); ?></div>
-        </div>
+        <?php render_standings($standings, $selComp, $rules); ?>
     <?php endif; ?>
 
 <?php elseif ($tab === 'bracket'):
