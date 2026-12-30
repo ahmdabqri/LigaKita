@@ -22,7 +22,8 @@
  *   [E] Coming up, by day
  *   [F] Latest results, by day
  *   [G] Tournament cards
- *   [H] Page script: hero height, count-up numbers, reveal on scroll, countdown
+ *   [H] Page script: hero height, count-up numbers, reveal on scroll
+ *       (countdown: assets/js/countdown.js; match lines and scoreboard: portal.php [H])
  * ============================================================================
  */
 require __DIR__ . '/includes/init.php';
@@ -42,42 +43,6 @@ $featureDone = $feature && $feature['status'] === 'completed';
 $featureWinner = $featureDone ? match_winner($feature) : null;
 $kicker = !$feature ? '' : (!$featureDone ? 'Next match' : ($feature['stage'] === 'final' ? 'The final' : 'Latest result'));
 
-/** Matches grouped by their day: [Y-m-d => [match, ...]]. */
-function by_day(array $matches): array
-{
-    $days = [];
-    foreach ($matches as $m) {
-        $days[$m['slot_date']][] = $m;
-    }
-    return $days;
-}
-
-/** Final score of a match as [home, away] (after extra time when it was played). */
-function final_score(array $m): array
-{
-    return $m['home_score_et'] !== null ? [$m['home_score_et'], $m['away_score_et']] : [$m['home_score'], $m['away_score']];
-}
-
-/** One match line: crests, names, score (or kick-off time), and the tournament under it. */
-function match_line(array $m): void
-{
-    $done = $m['status'] === 'completed';
-    $win = $done ? match_winner($m) : null;
-    [$h, $a] = $done ? final_score($m) : [null, null];
-    $extra = $done && $m['home_score_et'] !== null ? 'aet' . ($m['home_pens'] !== null ? ', ' . $m['home_pens'] . '–' . $m['away_pens'] . ' pens' : '') : ($done && $m['home_pens'] !== null ? $m['home_pens'] . '–' . $m['away_pens'] . ' pens' : '');
-    $link = url('tournament.php?cat=' . $m['category_id'] . '&tab=fixtures' . ($done ? '&show=results' : ''));
-    ?>
-    <a class="match-line" href="<?= $link ?>">
-        <span class="ml-team ml-home <?= $win && $win === $m['home_name'] ? 'is-winner' : '' ?>"><span class="ml-name"><?= e($m['home_name'] ?? 'To be decided') ?></span><?= team_crest($m['home_name'], $m['home_logo']) ?></span>
-        <span class="ml-mid">
-            <?php if ($done): ?><span class="ml-score"><?= $h ?><i>–</i><?= $a ?></span><?php if ($extra): ?><span class="ml-extra"><?= e($extra) ?></span><?php endif; ?>
-            <?php else: ?><span class="ml-time"><?= e(format_kickoff($m['kickoff'])) ?></span><?php endif; ?>
-        </span>
-        <span class="ml-team ml-away <?= $win && $win === $m['away_name'] ? 'is-winner' : '' ?>"><?= team_crest($m['away_name'], $m['away_logo']) ?><span class="ml-name"><?= e($m['away_name'] ?? 'To be decided') ?></span></span>
-        <span class="ml-meta"><?= e($m['comp_name']) ?> · <?= e($m['cat_name']) ?> · <?= e(stage_text($m)) ?><?= !$done && $m['venue'] ? ' · ' . e($m['venue']) : '' ?></span>
-    </a>
-    <?php
-}
 
 $pageTitle = 'Home';
 $pageCss = ['assets/css/home.css'];
@@ -115,34 +80,7 @@ require __DIR__ . '/includes/public_header.php';
 <div class="container pb-4">
     <!-- ===== [C2] Featured match (scoreboard): slides in when the page is scrolled to it ===== -->
     <div class="featured-wrap reveal" id="featured">
-        <?php if ($feature): [$h, $a] = $featureDone ? final_score($feature) : [null, null]; ?>
-            <div class="scoreboard sb-wide" id="featured-match">
-                <div class="sb-head">
-                    <span class="sb-kicker"><?= e($kicker) ?></span>
-                    <span><?= e($feature['comp_name']) ?> · <?= e($feature['cat_name']) ?> · <?= e(stage_text($feature)) ?></span>
-                </div>
-                <div class="sb-body">
-                    <div class="sb-team <?= $featureWinner === $feature['home_name'] ? 'is-winner' : '' ?>"><?= team_crest($feature['home_name'], $feature['home_logo'], 'crest-lg') ?><span><?= e($feature['home_name'] ?? 'To be decided') ?></span></div>
-                    <div class="sb-centre">
-                        <?php if ($featureDone): ?>
-                            <div class="sb-score"><?= $h ?><i>:</i><?= $a ?></div>
-                            <div class="sb-note"><?= $feature['home_score_et'] !== null ? 'After extra time' : 'Full time' ?><?= $feature['home_pens'] !== null ? ' · ' . $feature['home_pens'] . '–' . $feature['away_pens'] . ' on penalties' : '' ?></div>
-                        <?php else: ?>
-                            <div class="sb-vs">VS</div>
-                            <div class="sb-countdown" id="countdown" data-kickoff="<?= e($feature['slot_date'] . 'T' . $feature['kickoff']) ?>"><?= date('D d M', strtotime($feature['slot_date'])) ?></div>
-                        <?php endif; ?>
-                    </div>
-                    <div class="sb-team <?= $featureWinner === $feature['away_name'] ? 'is-winner' : '' ?>"><?= team_crest($feature['away_name'], $feature['away_logo'], 'crest-lg') ?><span><?= e($feature['away_name'] ?? 'To be decided') ?></span></div>
-                </div>
-                <div class="sb-foot">
-                    <span><i class="bi bi-calendar-event me-1"></i><?= date('l, j F Y', strtotime($feature['slot_date'])) ?>, <?= e(format_kickoff($feature['kickoff'])) ?></span>
-                    <span><i class="bi bi-geo-alt me-1"></i><?= e($feature['venue'] ?? 'Venue to be confirmed') ?></span>
-                    <?php if ($featureDone && $feature['stage'] === 'final' && $featureWinner): ?><span class="sb-champion"><i class="bi bi-trophy-fill me-1"></i>Champion: <?= e($featureWinner) ?></span><?php endif; ?>
-                </div>
-            </div>
-        <?php else: ?>
-            <div class="scoreboard sb-empty"><i class="bi bi-calendar2-week d-block fs-2 mb-2"></i>No matches have been scheduled yet.</div>
-        <?php endif; ?>
+        <?php render_scoreboard($feature, $kicker, $feature ? $feature['comp_name'] . ' · ' . $feature['cat_name'] . ' · ' . stage_text($feature) : ''); ?>
     </div>
 
     <?php if ($results): ?>
@@ -254,19 +192,6 @@ require __DIR__ . '/includes/public_header.php';
         items.forEach(el => io.observe(el));
     }
 })();
-(() => {
-    // [H3] Countdown to the featured match
-    const el = document.getElementById('countdown');
-    if (!el) return;
-    const kick = new Date(el.dataset.kickoff).getTime();
-    const tick = () => {
-        const s = Math.floor((kick - Date.now()) / 1000);
-        if (s <= 0) { el.textContent = 'Kick-off'; return; }
-        const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
-        el.innerHTML = (d ? `<b>${d}</b>d ` : '') + `<b>${String(h).padStart(2, '0')}</b>h <b>${String(m).padStart(2, '0')}</b>m`;
-    };
-    tick();
-    setInterval(tick, 30000);
-})();
 </script>
+<script src="<?= url('assets/js/countdown.js') ?>"></script>
 <?php require __DIR__ . '/includes/public_footer.php'; ?>

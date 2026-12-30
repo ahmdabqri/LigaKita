@@ -428,7 +428,8 @@ function render_scorer_bars(array $scorers): void
 }
 
 /* ----------------------------------------------------------------------------
- *  [H] Home page (lk_8002): team crests, numbers and tournament cards
+ *  [H] Home page and tournament page (lk_8002): team crests, numbers, tournament
+ *      cards, match lines by day and the big scoreboard
  * ---------------------------------------------------------------------------- */
 
 /**
@@ -505,3 +506,83 @@ function home_tournaments(PDO $pdo): array
     return $cards;
 }
 
+/** Matches grouped by their day: [Y-m-d => [match, ...]]. */
+function by_day(array $matches): array
+{
+    $days = [];
+    foreach ($matches as $m) {
+        $days[$m['slot_date']][] = $m;
+    }
+    return $days;
+}
+
+/** Final score of a match as [home, away] (after extra time when it was played). */
+function final_score(array $m): array
+{
+    return $m['home_score_et'] !== null ? [$m['home_score_et'], $m['away_score_et']] : [$m['home_score'], $m['away_score']];
+}
+
+/** One match line: crests, names, score (or kick-off time), and a meta line under it
+ *  (default: tournament · category · stage). Names can be given for knockout places. */
+function match_line(array $m, ?string $meta = null, ?string $homeName = null, ?string $awayName = null): void
+{
+    $done = $m['status'] === 'completed';
+    $win = $done ? match_winner($m) : null;
+    [$h, $a] = $done ? final_score($m) : [null, null];
+    $pens = $done && $m['home_pens'] !== null ? $m[($m['home_pens'] > $m['away_pens'] ? 'home' : 'away') . '_name'] . ' won ' . max($m['home_pens'], $m['away_pens']) . '–' . min($m['home_pens'], $m['away_pens']) . ' on penalties' : '';
+    $extra = $done && $m['home_score_et'] !== null ? 'aet' . ($pens ? ' · ' . $pens : '') : $pens;
+    $link = url('tournament.php?cat=' . $m['category_id'] . '&tab=fixtures' . ($done ? '&show=results' : ''));
+    ?>
+    <a class="match-line" href="<?= $link ?>">
+        <span class="ml-team ml-home <?= $win && $win === $m['home_name'] ? 'is-winner' : '' ?>"><span class="ml-name"><?= e($homeName ?? $m['home_name'] ?? 'To be decided') ?></span><?= team_crest($m['home_name'], $m['home_logo']) ?></span>
+        <span class="ml-mid">
+            <?php if ($done): ?><span class="ml-score"><?= $h ?><i>–</i><?= $a ?></span><?php if ($extra): ?><span class="ml-extra"><?= e($extra) ?></span><?php endif; ?>
+            <?php else: ?><span class="ml-time"><?= e(format_kickoff($m['kickoff'])) ?></span><?php endif; ?>
+        </span>
+        <span class="ml-team ml-away <?= $win && $win === $m['away_name'] ? 'is-winner' : '' ?>"><?= team_crest($m['away_name'], $m['away_logo']) ?><span class="ml-name"><?= e($awayName ?? $m['away_name'] ?? 'To be decided') ?></span></span>
+        <span class="ml-meta"><?= e($meta ?? $m['comp_name'] . ' · ' . $m['cat_name'] . ' · ' . stage_text($m) . (!$done && $m['venue'] ? ' · ' . $m['venue'] : '')) ?></span>
+    </a>
+    <?php
+}
+
+/** Big scoreboard for one match: next match (VS + countdown) or a result (score,
+ *  extra time / penalties, champion after a final). Used on the home page and the
+ *  tournament Overview. $head = text on the right of the kicker. */
+function render_scoreboard(?array $f, string $kicker, string $head, ?string $homeName = null, ?string $awayName = null, string $empty = 'No matches have been scheduled yet.', string $id = 'featured-match'): void
+{
+    if (!$f) {
+        echo '<div class="scoreboard sb-empty" id="' . e($id) . '"><i class="bi bi-calendar2-week d-block fs-2 mb-2"></i>' . e($empty) . '</div>';
+        return;
+    }
+    $done = $f['status'] === 'completed';
+    $win = $done ? match_winner($f) : null;
+    [$h, $a] = $done ? final_score($f) : [null, null];
+    $home = $homeName ?? $f['home_name'] ?? 'To be decided';
+    $away = $awayName ?? $f['away_name'] ?? 'To be decided';
+    ?>
+    <div class="scoreboard sb-wide" id="<?= e($id) ?>">
+        <div class="sb-head">
+            <span class="sb-kicker"><?= e($kicker) ?></span>
+            <span><?= e($head) ?></span>
+        </div>
+        <div class="sb-body">
+            <div class="sb-team <?= $win && $win === $f['home_name'] ? 'is-winner' : '' ?>"><?= team_crest($f['home_name'], $f['home_logo'], 'crest-lg') ?><span><?= e($home) ?></span></div>
+            <div class="sb-centre">
+                <?php if ($done): ?>
+                    <div class="sb-score"><?= $h ?><i>:</i><?= $a ?></div>
+                    <div class="sb-note"><?= $f['home_score_et'] !== null ? 'After extra time' : 'Full time' ?><?= $f['home_pens'] !== null ? ' · ' . $f['home_pens'] . '–' . $f['away_pens'] . ' on penalties' : '' ?></div>
+                <?php else: ?>
+                    <div class="sb-vs">VS</div>
+                    <?php if ($f['slot_date']): ?><div class="sb-countdown" id="countdown" data-kickoff="<?= e($f['slot_date'] . 'T' . $f['kickoff']) ?>"><?= date('D d M', strtotime($f['slot_date'])) ?></div><?php endif; ?>
+                <?php endif; ?>
+            </div>
+            <div class="sb-team <?= $win && $win === $f['away_name'] ? 'is-winner' : '' ?>"><?= team_crest($f['away_name'], $f['away_logo'], 'crest-lg') ?><span><?= e($away) ?></span></div>
+        </div>
+        <div class="sb-foot">
+            <span><i class="bi bi-calendar-event me-1"></i><?= $f['slot_date'] ? date('l, j F Y', strtotime($f['slot_date'])) . ', ' . e(format_kickoff($f['kickoff'])) : 'Date to be decided' ?></span>
+            <span><i class="bi bi-geo-alt me-1"></i><?= e($f['venue'] ?? 'Venue to be confirmed') ?></span>
+            <?php if ($done && $f['stage'] === 'final' && $win): ?><span class="sb-champion"><i class="bi bi-trophy-fill me-1"></i>Champion: <?= e($win) ?></span><?php endif; ?>
+        </div>
+    </div>
+    <?php
+}
