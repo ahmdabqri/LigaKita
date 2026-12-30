@@ -15,6 +15,7 @@
  *  Sections in this file (search for the letter, e.g. "[B]"):
  *   [A] Default rules, the saved rules and the rules the format uses
  *   [B] Validate and save the rules
+ *   [B0] Heading band and category switch
  *   [C] Rules form: tabs Points & tie-breaks / Qualification / Discipline
  *   [D] Page script for the tabs and the tie-break order list
  * ============================================================================
@@ -129,72 +130,104 @@ if ($cat) {
     $nGroups = (int) $s->fetchColumn();
 }
 
+// Categories of the competition with a mark for the ones whose rules are saved (category switch).
+$catList = [];
+if ($comp) {
+    $s = $pdo->prepare('SELECT k.category_id, k.name, EXISTS (SELECT 1 FROM competition_rules r WHERE r.category_id = k.category_id) AS has_rules
+                          FROM categories k WHERE k.competition_id = ? ORDER BY k.name');
+    $s->execute([$comp['competition_id']]);
+    $catList = $s->fetchAll();
+}
+
 $pageTitle = 'Competition Rules';
 $active = 'Competition Rules';
 $crumb = 'Competition Setup / Competition Rules';
+$pageCss = ['assets/css/home.css', 'assets/css/manager.css', 'assets/css/admin.css'];
 require __DIR__ . '/../includes/header.php';
 
-function num(string $name, string $label, array $form, array $errors, int $min, int $max): void
+/** One number rule as a box: label, big number input, optional glyph (yellow or red card, W/D/L badge). */
+function num(string $name, string $label, array $form, array $errors, int $min, int $max, string $glyph = ''): void
 { ?>
-    <label class="form-label req" for="<?= $name ?>"><?= e($label) ?></label>
-    <input class="form-control <?= inv($errors, $name) ?>" type="number" min="<?= $min ?>" max="<?= $max ?>" id="<?= $name ?>" name="<?= $name ?>" value="<?= e((string) $form[$name]) ?>">
-    <?= err($errors, $name) ?>
+    <div class="rule-box <?= isset($errors[$name]) ? 'has-error' : '' ?>">
+        <label class="rule-label" for="<?= $name ?>"><?= $glyph ?><?= e($label) ?></label>
+        <input class="form-control rule-num <?= inv($errors, $name) ?>" type="number" min="<?= $min ?>" max="<?= $max ?>" id="<?= $name ?>" name="<?= $name ?>" value="<?= e((string) $form[$name]) ?>">
+        <?= err($errors, $name) ?>
+    </div>
 <?php }
 ?>
-<div class="page-head">
-    <h1>Competition Rules</h1>
-    <p><?= $cat ? 'Rules for ' . e($comp['name']) . ', category ' . e($cat['name']) . '. Standings, qualifiers and suspensions use these.' : 'Rules for each category.' ?></p>
-</div>
+<!-- ===== [B0] Heading band and category switch ===== -->
+<section class="dash-band reg-band">
+    <div class="reg-band-main">
+        <span class="crest crest-lg crest-new rules-crest" aria-hidden="true"><?= $cat ? e($cat['name']) : '<i class="bi bi-list-check"></i>' ?></span>
+        <div>
+            <p class="dash-kicker">Competition setup · Competition rules</p>
+            <h1 class="dash-title"><?= $comp ? e($comp['name']) : 'Competition Rules' ?></h1>
+            <p class="dash-sub"><?= $cat ? 'Category ' . e($cat['name']) . ' · ' . e(FORMATS[$format]) . ' · Standings, qualifiers and suspensions use these rules.' : 'Rules for each category.' ?></p>
+        </div>
+    </div>
+    <?php if ($cat): ?>
+        <div class="reg-band-side"><span class="reg-status <?= $saved ? 'st-approved' : 'st-pending' ?>"><?= $saved ? 'Rules saved' : 'Not saved yet' ?></span></div>
+    <?php endif; ?>
+</section>
 <?php if (!$comp): need_setup('competition'); elseif (!$cat): need_setup('category'); else: ?>
-<?php if (!$saved): ?><div class="alert alert-warning"><i class="bi bi-exclamation-triangle me-1"></i>No rules saved for <?= e($cat['name']) ?> yet. The default values are shown. Press Save Rules to keep them.</div><?php endif; ?>
+<div class="fx-list-head">
+    <h2 class="block-title">Rules for <?= e($cat['name']) ?></h2>
+    <?php if (count($catList) > 1): ?>
+        <nav class="sq-seg" aria-label="Category">
+            <?php foreach ($catList as $k): ?>
+                <a class="<?= (int) $k['category_id'] === (int) $cat['category_id'] ? 'active' : '' ?>" href="?ctx_cat=<?= $k['category_id'] ?>&tab=<?= e($tab) ?>"
+                   title="<?= $k['has_rules'] ? 'Rules saved' : 'Rules not saved yet' ?>"><?= e($k['name']) ?><span><i class="bi <?= $k['has_rules'] ? 'bi-check-circle-fill rs-set' : 'bi-circle rs-unset' ?>"></i></span></a>
+            <?php endforeach; ?>
+        </nav>
+    <?php endif; ?>
+</div>
+<?php if (!$saved): ?><div class="alert alert-warning reg-note"><i class="bi bi-exclamation-triangle"></i><div>No rules saved for <?= e($cat['name']) ?> yet. The default values are shown. Press Save rules to keep them.</div></div><?php endif; ?>
 <!-- ===== [C] Rules form: tabs Points & tie-breaks / Qualification / Discipline ===== -->
-<form method="post" novalidate>
+<form method="post" novalidate id="rules-form">
     <?= csrf_field() ?>
     <input type="hidden" name="tab" id="tab" value="<?= e($tab) ?>">
-    <div class="card">
-        <div class="card-header py-0">
-            <ul class="nav tour-tabs rules-tabs" role="tablist">
+    <div class="card rules-card">
+        <div class="rules-tabbar">
+            <ul class="nav rules-tabs" role="tablist">
                 <?php foreach ($tabs as $k => [$label, $icon]): ?>
                     <li class="nav-item" role="presentation">
                         <button class="nav-link <?= $tab === $k ? 'active' : '' ?>" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#tab-<?= $k ?>" data-tab="<?= $k ?>" aria-controls="tab-<?= $k ?>" aria-selected="<?= $tab === $k ? 'true' : 'false' ?>">
-                            <i class="bi <?= $icon ?> me-1"></i><?= e($label) ?>
-                            <?php if (in_array($k, $errTabs, true)): ?><i class="bi bi-exclamation-circle-fill text-danger ms-1" title="Check this tab"></i><?php endif; ?>
+                            <i class="bi <?= $icon ?>"></i><?= e($label) ?>
+                            <?php if (in_array($k, $errTabs, true)): ?><i class="bi bi-exclamation-circle-fill tab-err" title="Check this tab"></i><?php endif; ?>
                         </button>
                     </li>
                 <?php endforeach; ?>
             </ul>
         </div>
-        <div class="card-body tab-content p-4">
+        <div class="card-body tab-content">
 
             <!-- [C1] Points & tie-breaks -->
             <div class="tab-pane fade <?= $tab === 'points' ? 'show active' : '' ?>" id="tab-points" role="tabpanel">
                 <?php if (!$usesTable): ?>
-                    <div class="format-info"><i class="bi bi-info-circle"></i>
-                        <div><strong>Not used in a knockout competition.</strong> Teams play single matches and the winner goes through, so there is no table, no points and no tie-break. A drawn match is settled as set in the Qualification tab.</div>
-                    </div>
+                    <p class="rules-info"><i class="bi bi-info-circle"></i><span><strong>Not used in a knockout competition.</strong> Teams play single matches and the winner goes through, so there is no table, no points and no tie-break. A drawn match is settled as set in the Qualification tab.</span></p>
                 <?php else: ?>
                     <div class="row g-4">
                         <div class="col-xl-5">
-                            <h2 class="rules-sub">Points</h2>
-                            <div class="row g-3">
-                                <div class="col-4"><?php num('pts_win', 'For a win', $form, $errors, 0, 9); ?></div>
-                                <div class="col-4"><?php num('pts_draw', 'For a draw', $form, $errors, 0, 9); ?></div>
-                                <div class="col-4"><?php num('pts_loss', 'For a loss', $form, $errors, 0, 9); ?></div>
+                            <h3 class="form-sec"><i class="bi bi-123"></i>Points</h3>
+                            <div class="rule-grid rule-grid-3">
+                                <?php num('pts_win', 'For a win', $form, $errors, 0, 9, '<span class="form-badge bg-success">W</span>'); ?>
+                                <?php num('pts_draw', 'For a draw', $form, $errors, 0, 9, '<span class="form-badge bg-secondary">D</span>'); ?>
+                                <?php num('pts_loss', 'For a loss', $form, $errors, 0, 9, '<span class="form-badge bg-danger">L</span>'); ?>
                             </div>
                         </div>
                         <div class="col-xl-7">
-                            <h2 class="rules-sub">Tie-break order (teams level on points)</h2>
+                            <h3 class="form-sec"><i class="bi bi-sort-down"></i>Tie-break order</h3>
+                            <p class="rules-hint">When teams are level on points, the first criterion is checked first. Use the arrows to change the order.</p>
                             <input type="hidden" name="tiebreak_order" id="tiebreak_order" value="<?= e($form['tiebreak_order']) ?>">
-                            <div id="tiebreak-list" class="d-grid gap-2 mb-3"></div>
-                            <div class="input-group" id="tiebreak-add">
-                                <select class="form-select" id="tiebreak-new"></select>
-                                <button class="btn btn-outline-secondary" type="button" onclick="tbAdd()">+ Add criterion</button>
+                            <ol id="tiebreak-list" class="tb-list"></ol>
+                            <div class="input-group tb-add" id="tiebreak-add">
+                                <select class="form-select" id="tiebreak-new" aria-label="Criterion to add"></select>
+                                <button class="btn btn-outline-secondary" type="button" onclick="tbAdd()"><i class="bi bi-plus-lg"></i> Add criterion</button>
                             </div>
                             <?= err($errors, 'tiebreak_order') ?>
-                            <div class="form-text">Use the arrows to change the order. The first criterion is used first.
-                                <?= $format === 'league'
-                                    ? 'Teams still level after all of them are listed in alphabetical order.'
-                                    : 'Teams still level after all of them are separated by a penalty shoot-out, entered in Knockout Progression.' ?></div>
+                            <p class="rules-hint mt-2 mb-0"><i class="bi bi-info-circle me-1"></i><?= $format === 'league'
+                                ? 'Teams still level after all of them are listed in alphabetical order.'
+                                : 'Teams still level after all of them are separated by a penalty shoot-out, entered in Knockout Progression.' ?></p>
                         </div>
                     </div>
                 <?php endif; ?>
@@ -203,31 +236,37 @@ function num(string $name, string $label, array $form, array $errors, int $min, 
             <!-- [C2] Qualification: what it holds depends on the format -->
             <div class="tab-pane fade <?= $tab === 'qualification' ? 'show active' : '' ?>" id="tab-qualification" role="tabpanel">
                 <?php if ($format === 'league'): ?>
-                    <div class="format-info"><i class="bi bi-info-circle"></i>
-                        <div><strong>This competition is a league.</strong> Every team plays every other team once and the team at the top of the league table is the champion.
-                            There is no knockout stage, so no team qualifies and there is nothing to set here.</div>
-                    </div>
+                    <p class="rules-info"><i class="bi bi-info-circle"></i><span><strong>This competition is a league.</strong> Every team plays every other team once and the team at the top of the league table is the champion.
+                        There is no knockout stage, so no team qualifies and there is nothing to set here.</span></p>
                 <?php else: ?>
-                    <?php if ($usesGroups): ?>
-                        <div class="row g-3 mb-4">
-                            <div class="col-md-6 col-xl-4"><?php num('qualify_per_group', 'Teams qualifying per group', $form, $errors, 1, 4); ?></div>
-                            <div class="col-md-6 col-xl-4"><?php num('best_thirds', 'Best third-placed teams', $form, $errors, 0, 8); ?></div>
-                            <?php if ($nGroups): ?><div class="col-12"><div class="form-text mt-0" id="qual-summary"></div></div><?php endif; ?>
+                    <div class="row g-4">
+                        <div class="col-xl-6">
+                            <?php if ($usesGroups): ?>
+                                <h3 class="form-sec"><i class="bi bi-grid-3x2-gap"></i>From the groups</h3>
+                                <div class="rule-grid">
+                                    <?php num('qualify_per_group', 'Teams qualifying per group', $form, $errors, 1, 4); ?>
+                                    <?php num('best_thirds', 'Best third-placed teams', $form, $errors, 0, 8); ?>
+                                </div>
+                                <?php if ($nGroups): ?><p class="qual-total" id="qual-summary"></p><?php endif; ?>
+                            <?php else: ?>
+                                <h3 class="form-sec"><i class="bi bi-diagram-3"></i>Who plays</h3>
+                                <p class="rules-info"><i class="bi bi-info-circle"></i><span><strong>This competition is a knockout.</strong> Every approved team goes into the draw, so there is no qualification to set. Only the way a drawn match is settled is needed.</span></p>
+                            <?php endif; ?>
                         </div>
-                    <?php else: ?>
-                        <div class="format-info mb-4"><i class="bi bi-info-circle"></i>
-                            <div><strong>This competition is a knockout.</strong> Every approved team goes into the draw, so there is no qualification to set. Only the way a drawn match is settled is needed.</div>
-                        </div>
-                    <?php endif; ?>
-                    <label class="form-label req">Drawn knockout match decided by</label>
-                    <div>
-                        <div class="form-check form-check-inline">
-                            <input class="form-check-input" type="radio" name="ko_draw_rule" id="ko1" value="et_pens" <?= $form['ko_draw_rule'] === 'et_pens' ? 'checked' : '' ?>>
-                            <label class="form-check-label" for="ko1">Extra time, then penalties</label>
-                        </div>
-                        <div class="form-check form-check-inline">
-                            <input class="form-check-input" type="radio" name="ko_draw_rule" id="ko2" value="pens" <?= $form['ko_draw_rule'] === 'pens' ? 'checked' : '' ?>>
-                            <label class="form-check-label" for="ko2">Penalties directly</label>
+                        <div class="col-xl-6">
+                            <h3 class="form-sec"><i class="bi bi-trophy"></i>Drawn knockout match</h3>
+                            <div class="rule-grid" role="radiogroup" aria-label="Drawn knockout match decided by">
+                                <?php foreach (['et_pens' => ['bi-stopwatch', 'Extra time, then penalties', 'Two halves of extra time. Still level: a penalty shoot-out.'],
+                                                'pens' => ['bi-bullseye', 'Penalties directly', 'No extra time. The shoot-out starts after full time.']] as $v => [$icon, $label, $help]): ?>
+                                    <label class="fmt-card">
+                                        <input class="visually-hidden" type="radio" name="ko_draw_rule" value="<?= $v ?>" <?= $form['ko_draw_rule'] === $v ? 'checked' : '' ?>>
+                                        <span class="fmt-icon"><i class="bi <?= $icon ?>"></i></span>
+                                        <strong><?= e($label) ?></strong>
+                                        <small><?= e($help) ?></small>
+                                        <i class="bi bi-check-circle-fill fmt-tick" aria-hidden="true"></i>
+                                    </label>
+                                <?php endforeach; ?>
+                            </div>
                         </div>
                     </div>
                 <?php endif; ?>
@@ -237,38 +276,34 @@ function num(string $name, string $label, array $form, array $errors, int $min, 
             <div class="tab-pane fade <?= $tab === 'discipline' ? 'show active' : '' ?>" id="tab-discipline" role="tabpanel">
                 <div class="row g-4">
                     <div class="col-xl-6">
-                        <h2 class="rules-sub">Discipline</h2>
-                        <div class="row g-3">
-                            <div class="col-6"><?php num('yellow_limit', 'Yellow cards before a ban', $form, $errors, 1, 5); ?></div>
-                            <div class="col-6"><?php num('red_ban', 'Matches banned for a red card', $form, $errors, 1, 5); ?></div>
-                            <?php if ($usesGroups): ?>
-                                <div class="col-12">
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" id="clear_yellows" name="clear_yellows" value="1" <?= $form['clear_yellows'] ? 'checked' : '' ?>>
-                                        <label class="form-check-label" for="clear_yellows">Clear yellow cards after the group stage</label>
-                                    </div>
-                                </div>
-                            <?php endif; ?>
+                        <h3 class="form-sec"><i class="bi bi-shield-exclamation"></i>Discipline</h3>
+                        <div class="rule-grid">
+                            <?php num('yellow_limit', 'Yellow cards before a ban', $form, $errors, 1, 5, '<span class="ref-card is-yellow"></span>'); ?>
+                            <?php num('red_ban', 'Matches banned for a red card', $form, $errors, 1, 5, '<span class="ref-card is-red"></span>'); ?>
                         </div>
+                        <?php if ($usesGroups): ?>
+                            <div class="form-check form-switch rule-switch">
+                                <input class="form-check-input" type="checkbox" role="switch" id="clear_yellows" name="clear_yellows" value="1" <?= $form['clear_yellows'] ? 'checked' : '' ?>>
+                                <label class="form-check-label" for="clear_yellows"><strong>Clear yellow cards after the group stage</strong><small>Players start the knockout stage with no yellow cards.</small></label>
+                            </div>
+                        <?php endif; ?>
                     </div>
                     <div class="col-xl-6">
-                        <h2 class="rules-sub">Scheduling</h2>
-                        <div class="row g-3">
-                            <div class="col-6"><?php num('max_per_day', 'Max matches per team per day', $form, $errors, 1, 3); ?></div>
-                            <div class="col-6"><?php num('min_rest', 'Min rest between matches (minutes)', $form, $errors, 0, 240); ?></div>
-                            <div class="col-12"><div class="form-text mt-0">Rest is the time from the end of a team's match to the kick-off of its next match. 0 means no rest is needed.</div></div>
+                        <h3 class="form-sec"><i class="bi bi-calendar-week"></i>Scheduling</h3>
+                        <div class="rule-grid">
+                            <?php num('max_per_day', 'Max matches per team per day', $form, $errors, 1, 3); ?>
+                            <?php num('min_rest', 'Min rest between matches (minutes)', $form, $errors, 0, 240); ?>
                         </div>
+                        <p class="rules-hint mt-2 mb-0"><i class="bi bi-info-circle me-1"></i>Rest is the time from the end of a team's match to the kick-off of its next match. 0 means no rest is needed.</p>
                     </div>
                 </div>
             </div>
         </div>
-    </div>
-    <div class="d-flex justify-content-between align-items-center mt-4">
-        <span class="text-muted small">Save Rules saves all three tabs. Changing the rules after matches are played recalculates the standings.</span>
-        <span>
+        <div class="card-footer reg-actions rules-foot">
+            <span class="rules-hint me-auto">Save rules saves all three tabs. Changing the rules after matches are played recalculates the standings.</span>
             <a class="btn btn-outline-secondary" href="<?= url('admin/rules.php?tab=' . $tab) ?>">Cancel</a>
-            <button class="btn btn-primary" type="submit">Save Rules</button>
-        </span>
+            <button class="btn btn-gold" type="submit">Save rules <i class="bi bi-arrow-right"></i></button>
+        </div>
     </div>
 </form>
 <!-- ===== [D] Page script for the tabs and the tie-break order list ===== -->
@@ -288,9 +323,9 @@ function num(string $name, string $label, array $form, array $errors, int $min, 
         const list = document.getElementById('tiebreak-list');
         list.innerHTML = '';
         tbOrder.forEach((code, i) => {
-            const row = document.createElement('div');
-            row.className = 'tiebreak-item d-flex align-items-center gap-2';
-            row.innerHTML = `<i class="bi bi-grip-vertical text-muted"></i><span class="flex-grow-1">${i + 1}. ${TB_LABELS[code]}</span>
+            const row = document.createElement('li');
+            row.className = 'tb-row';
+            row.innerHTML = `<span class="tb-rank">${i + 1}</span><span class="tb-name">${TB_LABELS[code]}</span>
                 <button type="button" class="btn btn-sm btn-light" ${i === 0 ? 'disabled' : ''} onclick="tbMove(${i}, -1)" aria-label="Move up"><i class="bi bi-arrow-up"></i></button>
                 <button type="button" class="btn btn-sm btn-light" ${i === tbOrder.length - 1 ? 'disabled' : ''} onclick="tbMove(${i}, 1)" aria-label="Move down"><i class="bi bi-arrow-down"></i></button>
                 <button type="button" class="btn btn-sm btn-light text-danger" onclick="tbRemove(${i})" aria-label="Remove"><i class="bi bi-x-lg"></i></button>`;
@@ -311,7 +346,7 @@ function num(string $name, string $label, array $form, array $errors, int $min, 
         if (!el) return;
         const q = +document.getElementById('qualify_per_group').value || 0;
         const b = +document.getElementById('best_thirds').value || 0;
-        el.textContent = `Knockout stage: ${N_GROUPS} groups × ${q} + ${b} best thirds = ${N_GROUPS * q + b} teams.`;
+        el.innerHTML = `<b>${N_GROUPS * q + b}</b><span>teams in the knockout stage: ${N_GROUPS} groups × ${q}${b ? ' + ' + b + ' best third' + (b === 1 ? '' : 's') : ''}</span>`;
     }
     ['qualify_per_group', 'best_thirds'].forEach(id => document.getElementById(id)?.addEventListener('input', qualSummary));
     qualSummary();

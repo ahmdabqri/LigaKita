@@ -5,6 +5,7 @@
  *  [B] Competitions list: competition cards
  *  [C] Create / edit competition: format cards, setup steps
  *  [D] Categories: category cards
+ *  [E] Competition rules: dark tab bar, rule boxes, tie-break list
  * ============================================================================ */
 
 /* [A] Dashboard (admin/index.php) */
@@ -160,3 +161,54 @@
 .cat-reglink:hover { text-decoration: underline; }
 .cat-reglink i { transition: transform .15s; }
 .cat-reglink:hover i { transform: translateX(3px); }
+
+/* [E] Competition rules (admin/rules.php) */
+.rules-crest { font-family: var(--cond); font-weight: 700; font-size: 1.35rem; letter-spacing: .02em; }
+.sq-seg .rs-set { color: #198754; font-size: .75rem; }
+.sq-seg .rs-unset { font-size: .75rem; }
+.sq-seg a.active .rs-set { color: #7ee2a8; }
+.rules-card { overflow: hidden; border-radius: 14px; }
+.rules-tabbar { background: var(--ink); padding: 0 1.25rem; }
+.rules-tabbar .rules-tabs { gap: 1.5rem; flex-wrap: nowrap; overflow-x: auto; }
+.rules-tabbar .rules-tabs .nav-link { display: flex; align-items: center; gap: .45rem; padding: .95rem 0 .8rem; margin: 0; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none;
+    color: #b9c7c0; font-family: var(--cond); font-weight: 600; font-size: 1.05rem; text-transform: uppercase; letter-spacing: .06em; white-space: nowrap; }
+.rules-tabbar .rules-tabs .nav-link:hover { color: #fff; }
+.rules-tabbar .rules-tabs .nav-link.active { color: #fff; font-weight: 700; border-bottom-color: var(--gold); }
+.rules-tabbar .rules-tabs .nav-link .bi { color: var(--gold); }
+.rules-tabbar .tab-err { color: #ff9b9b !important; }
+.rules-card > .card-body { padding: 1.5rem 1.5rem 1.25rem; }
+.rule-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: .75rem; }
+.rule-grid-3 { grid-template-columns: repeat(3, 1fr); }
+.rule-box { display: flex; flex-direction: column; gap: .45rem; background: #f6f8f7; border: 1px solid #e6ebe8; border-radius: 12px; padding: .8rem .9rem .9rem; }
+.rule-box.has-error { border-color: #f1b0b7; background: #fff8f8; }
+.rule-label { display: flex; align-items: center; gap: .45rem; font-size: .8rem; font-weight: 600; color: #4b5a52; line-height: 1.25; min-height: 2rem; margin: 0; }
+.rule-label .form-badge { flex: none; }
+.rule-num { font-family: var(--cond); font-weight: 700; font-size: 1.6rem; line-height: 1; padding: .35rem .65rem; text-align: center; background: #fff; }
+.ref-card { flex: none; display: inline-block; width: .8rem; height: 1.1rem; border-radius: 2px; box-shadow: 0 1px 2px rgba(0, 0, 0, .25); transform: rotate(8deg); }
+.ref-card.is-yellow { background: #f5c518; }
+.ref-card.is-red { background: #d62f2f; }
+.rules-hint { font-size: .82rem; color: var(--bs-secondary-color); }
+.rules-info { display: flex; gap: .65rem; align-items: flex-start; margin: 0; font-size: .9rem; background: #eef6f1; border: 1px solid #cfe5d8; border-radius: 12px; padding: .9rem 1.1rem; max-width: 820px; }
+.rules-info > i { color: var(--lk-green); font-size: 1.15rem; line-height: 1.3; }
+.tb-list { list-style: none; margin: 0 0 .75rem; padding: 0; display: grid; gap: .5rem; }
+.tb-row { display: flex; align-items: center; gap: .5rem; background: #fff; border: 1px solid var(--lk-border); border-radius: 10px; padding: .45rem .55rem .45rem .5rem; }
+.tb-rank { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 1.9rem; height: 1.9rem; border-radius: 8px; background: var(--ink); color: var(--gold);
+    font-family: var(--cond); font-weight: 700; font-size: 1.05rem; }
+.tb-row:first-child .tb-rank { background: var(--gold); color: var(--ink); }
+.tb-name { flex: 1; font-weight: 600; font-size: .92rem; }
+.tb-add { max-width: 26rem; }
+.qual-total { display: flex; align-items: center; gap: .75rem; margin: .75rem 0 0; background: var(--ink); color: #dfe7e2; border-radius: 12px; padding: .6rem .9rem; font-size: .85rem; }
+.qual-total b { font-family: var(--cond); font-size: 1.8rem; line-height: 1; color: var(--gold); }
+.rule-switch { display: flex; align-items: flex-start; gap: .6rem; margin: .75rem 0 0; padding: .75rem .9rem .75rem 3.2rem; background: #f6f8f7; border: 1px solid #e6ebe8; border-radius: 12px; }
+.rule-switch .form-check-input { margin-top: .2rem; }
+.rule-switch label { display: flex; flex-direction: column; font-size: .88rem; }
+.rule-switch small { color: var(--bs-secondary-color); font-size: .78rem; }
+.rules-foot { align-items: center; }
+.rules-foot .rules-hint { flex-basis: 20rem; flex-grow: 1; }
+@media (max-width: 575.98px) {
+    .rule-grid { grid-template-columns: 1fr 1fr; gap: .5rem; }
+    .rule-grid.rule-grid-3 { grid-template-columns: repeat(3, 1fr); }
+    .rule-box { padding: .65rem .6rem .7rem; }
+    .rules-card > .card-body { padding: 1.1rem; }
+    .rules-tabbar .rules-tabs .nav-link { font-size: .95rem; }
+}
