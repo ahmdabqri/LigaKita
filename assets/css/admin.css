@@ -6,6 +6,7 @@
  *  [C] Create / edit competition: format cards, setup steps
  *  [D] Categories: category cards
  *  [E] Competition rules: dark tab bar, rule boxes, tie-break list
+ *  [F] Groups / league teams: draw bar, group cards, team chips
  * ============================================================================ */
 
 /* [A] Dashboard (admin/index.php) */
@@ -211,4 +212,57 @@
     .rule-box { padding: .65rem .6rem .7rem; }
     .rules-card > .card-body { padding: 1.1rem; }
     .rules-tabbar .rules-tabs .nav-link { font-size: .95rem; }
+}
+
+/* [F] Groups / league teams (admin/groups.php) */
+.btn-ink { background: var(--ink); color: #fff; font-weight: 600; border-radius: 999px; padding: .5rem 1.1rem; border: 0; }
+.btn-ink:hover, .btn-ink:focus { background: #23302a; color: var(--gold); }
+.btn-ink .bi { color: var(--gold); }
+.draw-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1rem 1.25rem; background: #fff; border: 1px solid var(--lk-border); border-radius: 14px; padding: 1rem 1.25rem; }
+.draw-field .form-label { font-size: .78rem; font-weight: 600; color: #4b5a52; margin-bottom: .3rem; }
+.draw-field .form-select { min-width: 6.5rem; }
+.draw-places { display: flex; align-items: center; gap: .55rem; background: #f6f8f7; border-radius: 10px; padding: .4rem .8rem; align-self: stretch; }
+.draw-places b { font-family: var(--cond); font-size: 1.7rem; line-height: 1; color: var(--lk-green-dark); }
+.draw-places span { font-size: .78rem; color: var(--bs-secondary-color); line-height: 1.2; max-width: 8rem; }
+.draw-places.is-short { background: #fdf0f1; }
+.draw-places.is-short b { color: #b02a37; }
+.draw-method { display: inline-flex; gap: .25rem; background: #eef1ef; border-radius: 999px; padding: .2rem; }
+.draw-method label { font-size: .84rem; font-weight: 600; color: #3d4a43; padding: .35rem .85rem; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+.draw-method label .bi { margin-right: .2rem; }
+.draw-method .btn-check:checked + label { background: var(--ink); color: #fff; }
+.draw-method .btn-check:checked + label .bi { color: var(--gold); }
+.draw-method .btn-check:focus-visible + label { outline: 3px solid rgba(242, 194, 48, .6); }
+.group-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
+.grp-card { background: #fff; border: 1px solid var(--lk-border); border-radius: 14px; overflow: hidden; }
+.grp-head { display: flex; align-items: center; gap: .7rem; background: var(--ink); color: #fff; padding: .65rem .9rem; }
+.grp-letter { display: inline-flex; align-items: center; justify-content: center; width: 2.2rem; height: 2.2rem; border-radius: 9px; background: var(--gold); color: var(--ink);
+    font-family: var(--cond); font-weight: 700; font-size: 1.35rem; }
+.grp-head strong { flex: 1; font-family: var(--cond); font-size: 1.15rem; text-transform: uppercase; letter-spacing: .04em; }
+.grp-count { font-size: .76rem; color: #b9c7c0; }
+.grp-slots { list-style: none; margin: 0; padding: .6rem .8rem .8rem; display: grid; gap: .45rem; }
+.grp-slots li { display: flex; align-items: center; gap: .55rem; min-height: 2.4rem; }
+.grp-slots li + li { border-top: 1px dashed #e6ebe8; padding-top: .45rem; }
+.slot-no { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 2rem; height: 1.7rem; padding: 0 .3rem; border-radius: 6px; background: #eef1ef;
+    font-family: var(--cond); font-weight: 700; font-size: .9rem; color: #3d4a43; }
+.grp-slots .form-select, .league-draw .form-select { font-size: .9rem; }
+.grp-slots .form-select.dup, .league-draw .form-select.dup { border-color: #dc3545; background-color: #fff5f5; box-shadow: 0 0 0 2px rgba(220, 53, 69, .2); color: #b02a37; }
+.team-cell { display: inline-flex; align-items: center; gap: .55rem; font-weight: 600; font-size: .92rem; }
+.league-card { border-radius: 14px; overflow: hidden; }
+.league-card thead th { background: var(--ink); color: #b9c7c0; border: 0; font-size: .74rem; text-transform: uppercase; letter-spacing: .05em; font-weight: 600; }
+.draw-foot { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; background: #fff; border: 1px solid var(--lk-border); border-radius: 14px; padding: .75rem 1rem; }
+.draw-foot .btn { font-weight: 600; }
+.team-left { order: 2; font-size: .82rem; font-weight: 600; color: #8a6a00; }
+.team-left.is-done { color: #198754; }
+.team-chips { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .5rem; }
+.team-chips li { display: flex; align-items: center; gap: .55rem; background: #fff; border: 1px solid var(--lk-border); border-radius: 10px; padding: .45rem .6rem; font-size: .86rem; }
+.team-chips li:not(.is-placed) { border-style: dashed; background: #fbfcfb; }
+.team-chips .tc-label { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.team-chips .crest { width: 26px; height: 26px; font-size: .62rem; }
+.team-chips .badge { font-family: var(--cond); font-size: .85rem; font-weight: 700; letter-spacing: .03em; border-radius: 6px; padding: .25rem .45rem; }
+.team-chips .badge.is-none { background: #eef1ef; color: #8a948f; }
+.team-chips .badge.is-placed { background: var(--ink); color: var(--gold); }
+.team-chips .badge.is-dup { background: #dc3545; color: #fff; }
+@media (max-width: 767.98px) {
+    .draw-bar .btn-ink { width: 100%; margin-left: 0 !important; }
+    .draw-method { flex-wrap: wrap; border-radius: 12px; }
 }
