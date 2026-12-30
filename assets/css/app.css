@@ -145,7 +145,7 @@ body.app { background: #fafbfc; font-size: .925rem; }
 .standings-table td:nth-child(2) { white-space: nowrap; }
 .standings-table th, .standings-table td { padding-left: .4rem; padding-right: .4rem; }
 .standings-compact th, .standings-compact td { padding-left: .3rem; padding-right: .3rem; }
-.standings-table .form-head, .standings-table .form-cell { padding-left: 2rem; }
+.standings-table .form-head, .standings-table .form-cell { padding-left: 2rem; width: 1%; }   /* Form only as wide as its badges; spare width goes to the other columns */
 .standings-compact .form-head, .standings-compact .form-cell { padding-left: .9rem; }
 .standings-compact .form-badges { gap: 2px; }
 .standings-compact .form-badge { width: 15px; height: 15px; font-size: .55rem; }
