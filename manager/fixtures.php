@@ -16,7 +16,7 @@
  *   [B0] Heading band: team, group and record
  *   [B] Next match scoreboard and who can play
  *   [C] Match list: results with W / D / L, then upcoming (filter, goals and cards)
- *   [D] Group table, season so far and team scorers
+ *   [D] Under the matches: group table, season so far and team scorers
  *  Styles: assets/css/console.css, home.css (scoreboard, crests), manager.css
  * ============================================================================
  */
@@ -95,8 +95,6 @@ require __DIR__ . '/../includes/header.php';
 <?php if (!$approved): ?>
     <div class="alert alert-info reg-note"><i class="bi bi-info-circle"></i><div>Fixtures and results are shown once the committee approves the team. Current status: <?= status_badge($team['reg_status']) ?></div></div>
 <?php else: ?>
-<div class="row g-4">
-    <div class="col-xl-8">
         <!-- ===== [B] Next match scoreboard and who can play ===== -->
         <section class="mb-4" id="next-match">
             <?php if ($next): ?>
@@ -206,14 +204,14 @@ require __DIR__ . '/../includes/header.php';
             </div>
             <p class="small text-muted mt-2 mb-0">W = win, D = draw, L = loss for your team. Scores include extra time; a knockout draw is settled by the penalty shoot-out shown under the score. Open a played match (<i class="bi bi-chevron-down"></i>) to see its goals and cards.</p>
         </section>
-    </div>
 
-    <!-- ===== [D] Group table, season so far and team scorers ===== -->
-    <div class="col-xl-4">
+    <!-- ===== [D] Under the matches: group table, season so far and team scorers ===== -->
+    <?php $col = $myGroup ? 'col-lg-6 col-xl-4' : 'col-lg-6'; ?>
+    <div class="row g-4 mt-1 fx-info">
         <?php if ($myGroup): ?>
-            <div class="mb-4"><?php render_group_tables($myGroup, $comp, $rules, $teamId, true); ?></div>
+            <div class="<?= $col ?>"><?php render_group_tables($myGroup, $comp, $rules, $teamId, true); ?></div>
         <?php endif; ?>
-        <div class="card mb-4" id="team-record">
+        <div class="<?= $col ?>"><div class="card h-100" id="team-record">
             <div class="card-header">Season so far</div>
             <div class="card-body">
                 <?php if (!$r['p']): ?>
@@ -231,8 +229,8 @@ require __DIR__ . '/../includes/header.php';
                     </div>
                 <?php endif; ?>
             </div>
-        </div>
-        <div class="card" id="team-scorers">
+        </div></div>
+        <div class="<?= $col ?>"><div class="card h-100" id="team-scorers">
             <div class="card-header d-flex align-items-center"><span class="me-auto">Team scorers</span><a class="small" href="<?= url('manager/squad.php') ?>">Squad status</a></div>
             <?php if (!$scorers): ?>
                 <div class="card-body text-muted">No goals scored yet.</div>
@@ -249,9 +247,8 @@ require __DIR__ . '/../includes/header.php';
                 </ul>
                 <?php if (count($scorers) > 5): ?><div class="card-footer bg-white small text-muted">and <?= count($scorers) - 5 ?> more. Own goals are not counted.</div><?php endif; ?>
             <?php endif; ?>
-        </div>
+        </div></div>
     </div>
-</div>
 <script src="<?= url('assets/js/countdown.js') ?>"></script>
 <?php endif; ?>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

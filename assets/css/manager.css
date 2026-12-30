@@ -400,7 +400,7 @@ fieldset:disabled .reg-logo label { pointer-events: none; opacity: .65; }
 .st-key .league-note { background: #fff; border: 1px dashed var(--lk-border); border-radius: 12px; padding: .8rem 1rem; }
 .st-rank { width: 1.4rem; text-align: center; font-family: var(--cond); font-weight: 700; color: var(--bs-secondary-color); }
 .fx-scorers li.is-ours .fx-scorer-name { color: #7a5b00; }
-.fx-scorers li:not(.is-ours) .fx-scorer-bar i { background: #b9c7c0; }
+#top-scorers .fx-scorers li:not(.is-ours) .fx-scorer-bar i { background: #b9c7c0; }
 #top-scorers .fx-scorer-name { gap: .1rem; }
 #top-scorers .fx-scorer-bar { margin-top: .25rem; }
 @media (max-width: 767.98px) {
@@ -489,3 +489,5 @@ fieldset:disabled .reg-logo label { pointer-events: none; opacity: .65; }
 .mgr-bracket .bracket-team.is-maybe { background: #fffbea; box-shadow: inset 0 0 0 2px var(--gold); border-radius: 6px; color: var(--ink) !important; font-weight: 600; }
 .mgr-bracket .bracket-team.is-maybe .crest-tbd { background: var(--gold); color: var(--ink); opacity: 1; }
 .st-sw-maybe { background: #fffbea; box-shadow: inset 0 0 0 2px var(--gold); }
+.fx-info .card { display: flex; flex-direction: column; } .fx-info .card-footer { margin-top: auto; }
+.fx-info > [class*="col-"] > div { height: 100%; }
