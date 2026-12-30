@@ -173,3 +173,50 @@ fieldset:disabled .reg-logo label { pointer-events: none; opacity: .65; }
     .pos-count { display: none; }
 }
 @media (max-width: 575.98px) { .reg-team > .flex-grow-1 { width: 100%; } }
+
+/* ---- Squad Status page ---- */
+.next-mini { position: relative; z-index: 1; min-width: 15rem; background: rgba(0, 0, 0, .22); border: 1px solid rgba(255, 255, 255, .12); border-radius: 12px; padding: .7rem .9rem; }
+.nm-kicker { display: block; font-family: var(--cond); font-weight: 600; text-transform: uppercase; letter-spacing: .1em; font-size: .75rem; color: var(--gold); }
+.nm-vs { display: flex; align-items: center; gap: .5rem; margin: .35rem 0 .3rem; }
+.nm-vs > span { font-family: var(--cond); color: #cfe1d6; text-transform: uppercase; }
+.nm-vs strong { font-family: var(--cond); font-size: 1.2rem; text-transform: uppercase; letter-spacing: .02em; }
+.nm-meta { font-size: .8rem; color: #cfe1d6; display: flex; gap: .4rem; align-items: center; }
+.sq-tile { display: flex; align-items: center; gap: .9rem; height: 100%; padding: 1rem 1.1rem; background: #fff; border: 1px solid var(--lk-border); border-radius: 12px;
+    text-decoration: none; color: inherit; border-left: 4px solid var(--c); transition: box-shadow .15s, transform .15s; }
+.sq-tile:hover { box-shadow: 0 6px 18px rgba(16, 22, 20, .08); transform: translateY(-1px); color: inherit; }
+.sq-tile.active { box-shadow: 0 0 0 2px var(--c); }
+.sq-tile.st-eligible { --c: var(--lk-green); --bg: #e6f4ea; }
+.sq-tile.st-suspended { --c: #c0392b; --bg: #fde8e6; }
+.sq-tile.st-at-risk { --c: #e0a800; --bg: #fff3cd; }
+.sq-icon { flex: none; width: 3rem; height: 3rem; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; background: var(--bg); color: var(--c); font-size: 1.35rem; }
+.sq-text { display: flex; flex-direction: column; min-width: 0; }
+.sq-label { font-family: var(--cond); font-weight: 600; text-transform: uppercase; letter-spacing: .08em; font-size: .8rem; color: var(--bs-secondary-color); }
+.sq-text b { font-family: var(--cond); font-size: 2.2rem; line-height: 1; color: var(--ink); }
+.sq-text small { font-size: .78rem; color: var(--bs-secondary-color); }
+.sq-seg { display: inline-flex; flex-wrap: wrap; gap: .25rem; background: #eef1ef; border-radius: 999px; padding: .2rem; font-family: var(--bs-body-font-family); text-transform: none; letter-spacing: 0; }
+.sq-seg a { font-size: .8rem; font-weight: 600; padding: .25rem .75rem; border-radius: 999px; text-decoration: none; color: #3d4a43; }
+.sq-seg a span { font-weight: 400; color: var(--bs-secondary-color); margin-left: .15rem; }
+.sq-seg a.active { background: var(--ink); color: #fff; }
+.sq-seg a.active span { color: var(--gold); }
+.squad-table tr.is-banned td { background: #fdf6f5; }
+.squad-table tr.is-banned td:first-child { box-shadow: inset 4px 0 0 #c0392b; }
+.sq-goals { display: inline-flex; align-items: center; gap: .3rem; font-weight: 700; }
+.sq-cards { display: inline-flex; align-items: center; line-height: 1; gap: .2rem; }
+.sq-cards small { line-height: 1; margin-left: .3rem; color: var(--bs-secondary-color); font-size: .78rem; }
+.yc, .rc { display: inline-block; width: .6rem; height: .85rem; border-radius: 2px; transform: rotate(8deg); }
+.yc { border: 1.5px solid #e0b100; background: transparent; }
+.yc.on { background: #f5c518; border-color: #f5c518; }
+.rc { background: #dc3545; }
+.sq-state { display: inline-flex; align-items: center; gap: .35rem; font-size: .78rem; font-weight: 700; padding: .2rem .6rem; border-radius: 999px; }
+.sq-state.st-eligible { background: #e6f4ea; color: #1d6b3a; }
+.sq-state.st-suspended { background: #c0392b; color: #fff; }
+.sq-state.st-at-risk { background: #fff3cd; color: #7a5b00; }
+.sq-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem 1.5rem; }
+.sq-foot .yc { vertical-align: -.1em; margin-right: .25rem; }
+@media (max-width: 767.98px) {
+    .sq-tile { flex-direction: column; align-items: flex-start; gap: .4rem; padding: .7rem; }
+    .sq-icon { width: 2rem; height: 2rem; font-size: 1rem; border-radius: 8px; }
+    .sq-text small { display: none; }
+    .sq-label { font-size: .7rem; }
+    .next-mini { min-width: 0; width: 100%; }
+}

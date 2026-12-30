@@ -239,7 +239,7 @@ function squad_status(PDO $pdo, array $team): array
     $d = discipline($pdo, (int) $team['category_id']);
     $limit = $d['limit'];
 
-    $s = $pdo->prepare("SELECT tp.team_player_id, tp.jersey_no, tp.position, p.full_name,
+    $s = $pdo->prepare("SELECT tp.team_player_id, tp.jersey_no, tp.position, p.full_name, p.photo_path,
             SUM(e.event_type = 'goal') AS goals,
             SUM(e.event_type = 'yellow') AS yellows,
             SUM(e.event_type = 'red') AS reds,

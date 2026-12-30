@@ -89,8 +89,6 @@
 .status-chip.st-ft, .status-chip.st-aet, .status-chip.st-pens { background: #dde7e1; color: var(--lk-green-dark); }
 .match-day .event-list { margin: 0; }
 /* Goal = small football (own goal in red); cards stay as coloured squares */
-.ev-ball { display: inline-block; width: 1em; height: 1em; vertical-align: -.15em; background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10.5' fill='white' stroke='%23101614' stroke-width='1.6'/%3E%3Cpath d='M12 7.2l4.1 3-1.6 4.8H9.5L7.9 10.2z' fill='%23101614'/%3E%3Cpath d='M12 7.2V2.6M16.1 10.2l4.3-1.5M14.5 15l2.7 3.9M9.5 15l-2.7 3.9M7.9 10.2L3.6 8.7' stroke='%23101614' stroke-width='1.4' fill='none'/%3E%3C/svg%3E"); }
-.ev-ball.ev-og { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10.5' fill='white' stroke='%23dc3545' stroke-width='1.6'/%3E%3Cpath d='M12 7.2l4.1 3-1.6 4.8H9.5L7.9 10.2z' fill='%23dc3545'/%3E%3Cpath d='M12 7.2V2.6M16.1 10.2l4.3-1.5M14.5 15l2.7 3.9M9.5 15l-2.7 3.9M7.9 10.2L3.6 8.7' stroke='%23dc3545' stroke-width='1.4' fill='none'/%3E%3C/svg%3E"); }
 .tour-note { margin-top: .5rem; }
 
 /* [D] Standings and bracket on the public page: condensed headings, dark heads */
