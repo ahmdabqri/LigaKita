@@ -66,6 +66,48 @@ function col(string $label, string $align = 'L', float $width = 20): array
  *  [B] Data shared by the reports (matches, goals and cards up to a date)
  * ---------------------------------------------------------------------------- */
 
+/**
+ * Match days of the category (dates with a match), first day first: [Y-m-d => day number].
+ * The "Up to match day" filter lists them, so a report is taken at a day of the tournament.
+ */
+function report_match_days(PDO $pdo, int $categoryId): array
+{
+    $s = $pdo->prepare('SELECT DISTINCT s.slot_date FROM matches m JOIN match_slots s ON s.slot_id = m.slot_id
+                         WHERE m.category_id = ? ORDER BY s.slot_date');
+    $s->execute([$categoryId]);
+    $days = [];
+    foreach ($s->fetchAll(PDO::FETCH_COLUMN) as $i => $d) {
+        $days[$d] = $i + 1;
+    }
+    return $days;
+}
+
+/** Knockout stage played on each match day, for the filter labels: [Y-m-d => 'Quarter-final', ...] (group days left out). */
+function report_day_stages(PDO $pdo, int $categoryId): array
+{
+    $s = $pdo->prepare("SELECT s.slot_date, MIN(m.stage) FROM matches m JOIN match_slots s ON s.slot_id = m.slot_id
+                         WHERE m.category_id = ? AND m.stage <> 'group' GROUP BY s.slot_date");
+    $s->execute([$categoryId]);
+    return array_map(fn ($st) => STAGE_NAMES[$st] ?? $st, $s->fetchAll(PDO::FETCH_KEY_PAIR));
+}
+
+/** The match day a report is taken at by default: the last day with a result, else the last day reached, else day 1. */
+function default_match_day(PDO $pdo, int $categoryId, array $days): ?string
+{
+    if (!$days) {
+        return null;
+    }
+    $s = $pdo->prepare("SELECT MAX(s.slot_date) FROM matches m JOIN match_slots s ON s.slot_id = m.slot_id
+                         WHERE m.category_id = ? AND m.status = 'completed'");
+    $s->execute([$categoryId]);
+    $last = $s->fetchColumn();
+    if ($last && isset($days[$last])) {
+        return $last;
+    }
+    $reached = array_filter(array_keys($days), fn ($d) => $d <= date('Y-m-d'));
+    return $reached ? max($reached) : array_key_first($days);
+}
+
 /** Completed matches of the category played up to $upTo, of one stage or all ('all'), in date order. */
 function report_matches(PDO $pdo, int $categoryId, string $stage, string $upTo): array
 {
@@ -98,7 +140,7 @@ function final_goals(array $m): array
  * Goals scored on each match day, for the bar graph: [label => goals]. A group stage day is
  * "Day 1 (07/11)"; a knockout day is named after its round, e.g. "Quarter-final (28/11)".
  */
-function goals_per_day(array $matches): array
+function goals_per_day(array $matches, array $dayNo = []): array
 {
     $out = [];
     $groupDay = 0;
@@ -107,7 +149,9 @@ function goals_per_day(array $matches): array
         if ($m['stage'] === 'group') {
             $label = $out ? array_key_last($out) : '';
             if (!str_ends_with($label, "($date)")) {
-                $label = 'Day ' . (++$groupDay) . " ($date)";
+                // Same day numbers as the "Up to match day" filter (report_match_days).
+                $n = $dayNo[$m['slot_date']] ?? ++$groupDay;
+                $label = 'Day ' . $n . " ($date)";
             }
         } else {
             $label = STAGE_NAMES[$m['stage']] . " ($date)";
@@ -233,7 +277,8 @@ function build_report(PDO $pdo, array $comp, array $cat, string $type, string $s
         $filterText[] = $stages[$stage] ?? 'All stages';
     }
     if (in_array('upto', $filters, true)) {
-        $filterText[] = 'up to ' . format_date($upTo);
+        $days = report_match_days($pdo, $catId);
+        $filterText[] = isset($days[$upTo]) ? 'up to match day ' . $days[$upTo] . ' (' . format_date($upTo) . ')' : 'up to ' . format_date($upTo);
     }
     $rep = ['type' => $type, 'title' => $name, 'filters' => implode(' · ', $filterText), 'landscape' => false,
             'summary' => [], 'notice' => null, 'chart' => null, 'sections' => []];
@@ -267,7 +312,7 @@ function report_results(PDO $pdo, array $rep, int $catId, string $stage, string 
     $rep['landscape'] = true;
     $rep['summary'] = [['Matches played', count($matches)], ['Goals scored', $goals],
                        ['Goals per match', $matches ? number_format($goals / count($matches), 1) : '0'], ['Matches not played', count($open)]];
-    $perDay = goals_per_day($matches);
+    $perDay = goals_per_day($matches, report_match_days($pdo, $catId));
     $rep['chart'] = $perDay ? ['title' => 'Goals per match day', 'labels' => array_keys($perDay), 'values' => array_values($perDay), 'horizontal' => false] : null;
     $rep['sections'][] = ['heading' => 'Results', 'rows' => $rows, 'empty' => 'No match has a result yet.',
         'cols' => [col('Date', 'L', 22), col('No.', 'R', 10), col('Stage', 'L', 28), col('Home', 'L', 38), col('Score', 'C', 34), col('Away', 'L', 38), col('Goal scorers', 'L', 97)],
@@ -580,7 +625,7 @@ function dashboard_data(PDO $pdo, array $comp, array $cat): array
         'goals'   => array_sum(array_map(fn ($m) => array_sum(final_goals($m)), $played)),
         'stage'   => category_stage($comp, $all),
         // Step 2: goals per match day for the bar graph.
-        'per_day' => goals_per_day($played),
+        'per_day' => goals_per_day($played, report_match_days($pdo, $catId)),
     ];
     $next = array_values(array_filter($all, fn ($m) => $m['status'] === 'scheduled'));
     $out['next_stage'] = $next ? stage_text($next[0]) : '';
