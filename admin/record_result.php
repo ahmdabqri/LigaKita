@@ -19,7 +19,8 @@
  *   [A] Load the match, the two squads and the suspended players
  *   [B] Read the form (or the saved result when the page is opened)
  *   [C] Buttons: [C1] delete result, [C2] SAVE RESULT with checks 1 to 5
- *   [D] Score card (score from the goals, extra time, penalties)
+ *   [B0] Heading band (match, date, venue, saved or not)
+ *   [D] Score board (score from the goals, extra time, penalties)
  *   [E] Goals card
  *   [F] Cards card with the suspension preview
  *   [G] Page script: add / remove rows, player lists, winner and ban preview
@@ -207,6 +208,7 @@ if (is_post()) {
 $pageTitle = 'Record Match Result';
 $active = 'Match Results';
 $crumb = 'Match Results / Record Result';
+$pageCss = ['assets/css/home.css', 'assets/css/manager.css', 'assets/css/admin.css'];
 require __DIR__ . '/../includes/header.php';
 
 /** One goal or card row. $kind is goals or cards; $i is the row number (or __i__ in the template). */
@@ -238,119 +240,127 @@ function event_row(string $kind, string $i, array $r, array $squads, array $name
                 <?php endforeach; ?>
             </select>
         </td>
-        <td style="width: 90px"><input name="<?= $kind ?>[<?= $i ?>][minute]" class="form-control form-control-sm minute" type="number" min="1" max="130" placeholder="Min" value="<?= e($r['minute']) ?>" aria-label="Minute"></td>
-        <td class="text-end" style="width: 44px"><button type="button" class="btn btn-sm btn-outline-secondary remove-row" aria-label="Remove row"><i class="bi bi-x-lg"></i></button></td>
+        <td style="width: 100px"><input name="<?= $kind ?>[<?= $i ?>][minute]" class="form-control form-control-sm minute" type="number" min="1" max="130" placeholder="Min" value="<?= e($r['minute']) ?>" aria-label="Minute"></td>
+        <td class="text-end" style="width: 44px"><button type="button" class="btn btn-sm btn-link text-danger remove-row" aria-label="Remove row"><i class="bi bi-x-lg"></i></button></td>
     </tr>
     <?php if ($error): ?><tr class="row-error"><td colspan="5" class="pt-0 border-0"><div class="small text-danger"><?= e($error) ?></div></td></tr><?php endif;
 }
 $stageText = stage_text($m);   // result_match() gives comp_format
 $blank = ['team' => '', 'player' => '', 'type' => '', 'minute' => ''];
+$saved = $m['status'] === 'completed';
 ?>
-<div class="page-head">
-    <h1>Record Match Result</h1>
-    <p><?= e($m['cat_name'] . ' · ' . $stageText . ' · Match ' . $m['match_no'] . ' · ' . format_day($m['slot_date']) . ', ' . format_kickoff($m['kickoff']) . ' · ' . $m['venue']) ?></p>
-</div>
-<?php if (!empty($alert)): ?><div class="alert alert-danger"><?= e($alert) ?></div>
-<?php elseif ($m['status'] === 'completed' && ($lock = ko_change_problem($pdo, $m, null, true))): ?>
-    <div class="alert alert-warning small"><i class="bi bi-lock me-1"></i><?= e($lock) ?></div>
-<?php endif; ?>
-<?php if ($suspended): ?>
-    <div class="alert alert-warning small">
-        <i class="bi bi-person-x me-1"></i><strong>Not allowed to play (suspended):</strong>
-        <?= e(implode(', ', array_map(fn ($tp) => 'No. ' . $squads[$sideOf[$tp]][$tp]['jersey_no'] . ' ' . $squads[$sideOf[$tp]][$tp]['full_name'] . ' (' . $names[$sideOf[$tp]] . ', ' . strtolower($suspended[$tp]) . ')', array_keys(array_intersect_key($suspended, $sideOf))))) ?>
+<!-- ===== [B0] Heading band: the match ===== -->
+<section class="dash-band reg-band">
+    <div class="reg-band-main">
+        <span class="crest crest-lg crest-new rules-crest" aria-hidden="true"><?= e($m['cat_name']) ?></span>
+        <div>
+            <p class="dash-kicker">Match results · Match <?= $m['match_no'] ?> · <?= e($stageText) ?></p>
+            <h1 class="dash-title"><?= $saved ? 'Edit result' : 'Record result' ?></h1>
+            <p class="dash-sub"><i class="bi bi-calendar3 me-1"></i><?= e(format_day($m['slot_date']) . ', ' . format_kickoff($m['kickoff'])) ?>
+                <span class="mx-1">·</span><i class="bi bi-geo-alt me-1"></i><?= e($m['venue']) ?></p>
+        </div>
     </div>
+    <div class="reg-band-side">
+        <span class="reg-status <?= $saved ? 'st-approved' : 'st-pending' ?>"><?= $saved ? 'Result saved' : 'No result yet' ?></span>
+        <a class="btn btn-sm btn-outline-light" href="<?= url('admin/results.php') ?>"><i class="bi bi-arrow-left"></i> All results</a>
+    </div>
+</section>
+<?php if (!empty($alert)): ?><div class="alert alert-danger"><i class="bi bi-exclamation-triangle me-1"></i><?= e($alert) ?></div>
+<?php elseif ($saved && ($lock = ko_change_problem($pdo, $m, null, true))): ?>
+    <p class="rules-info res-lock mb-3"><i class="bi bi-lock"></i><span><?= e($lock) ?></span></p>
 <?php endif; ?>
 
 <form method="post" novalidate id="result-form">
     <?= csrf_field() ?>
     <input type="hidden" name="match" value="<?= $id ?>">
 
-    <!-- ===== [D] Score card: the score is worked out from the goals (page script [G]) ===== -->
-    <div class="card mb-4">
-        <div class="card-header">Score</div>
-        <div class="card-body">
-            <div class="d-flex flex-wrap align-items-center justify-content-center gap-3 mb-2">
-                <div class="fs-5 fw-bold text-end score-team"><?= e($m['home_name']) ?></div>
-                <output class="score-box score-display" id="home-score" aria-label="Home score">0</output>
-                <span class="fs-4">–</span>
-                <output class="score-box score-display" id="away-score" aria-label="Away score">0</output>
-                <div class="fs-5 fw-bold score-team"><?= e($m['away_name']) ?></div>
-            </div>
-            <div class="form-text text-center mb-0">The score is worked out from the goals below. An own goal counts for the other team.</div>
-            <?php if ($knockout): ?>
-                <div class="d-flex flex-wrap align-items-center gap-4 border-top pt-3 mt-3">
+    <!-- ===== [D] Score board: the score is worked out from the goals (page script [G]) ===== -->
+    <section class="scoreboard res-board mb-4">
+        <div class="sb-head">
+            <span class="sb-kicker">Score</span>
+            <span>Worked out from the goals below. An own goal counts for the other team.</span>
+        </div>
+        <div class="sb-body">
+            <div class="sb-team"><?= team_crest($m['home_name'], $m['home_logo'], 'crest-lg') ?><span><?= e($m['home_name']) ?></span><small>Home</small></div>
+            <div class="sb-centre">
+                <div class="sb-score"><output id="home-score" aria-label="Home score">0</output><i>–</i><output id="away-score" aria-label="Away score">0</output></div>
+                <?php if ($knockout): ?>
                     <?php if ($rules['ko_draw_rule'] === 'et_pens'): ?>
-                        <div id="et-line" class="d-none">Score after extra time: <strong id="et-score"></strong></div>
+                        <div id="et-line" class="sb-note d-none">After extra time <b id="et-score"></b></div>
                     <?php endif; ?>
-                    <div id="pen-line" class="d-flex align-items-center gap-2 d-none">
-                        <span class="fw-semibold">Penalty shoot-out</span>
-                        <input name="home_pens" class="form-control form-control-sm score-box-sm <?= inv($errors, 'home_pens') ?>" type="number" min="0" max="99" value="<?= e($f['home_pens']) ?>" aria-label="Home penalties">
-                        <span>–</span>
-                        <input name="away_pens" class="form-control form-control-sm score-box-sm <?= inv($errors, 'away_pens') ?>" type="number" min="0" max="99" value="<?= e($f['away_pens']) ?>" aria-label="Away penalties">
+                    <div id="pen-line" class="res-pens d-none">
+                        <span>Penalties</span>
+                        <input name="home_pens" class="form-control <?= inv($errors, 'home_pens') ?>" type="number" min="0" max="99" value="<?= e($f['home_pens']) ?>" aria-label="Home penalties">
+                        <i>–</i>
+                        <input name="away_pens" class="form-control <?= inv($errors, 'away_pens') ?>" type="number" min="0" max="99" value="<?= e($f['away_pens']) ?>" aria-label="Away penalties">
                     </div>
-                    <div class="fw-semibold ms-auto" id="winner"></div>
-                </div>
-                <?php foreach (['home_pens', 'away_pens'] as $k): ?><?= err($errors, $k) ? '<div class="text-danger small mt-2">' . e($errors[$k]) . '</div>' : '' ?><?php endforeach; ?>
-                <div class="form-text"><?= $rules['ko_draw_rule'] === 'et_pens'
-                    ? 'Knockout rule: a match level at full time goes to extra time, then penalties. Goals after minute ' . $fullTime . ' count as extra time.'
-                    : 'Knockout rule: a match level at full time goes straight to penalties.' ?>
-                    Enter a stoppage-time goal of the second half as minute <?= $fullTime ?>.</div>
-            <?php else: ?>
-                <div class="form-text text-center">Group match: extra time and penalties are not used. A draw is allowed.</div>
+                    <div class="res-winner" id="winner"></div>
+                <?php else: ?>
+                    <div class="sb-note"><?= e($stageText) ?> · a draw is allowed</div>
+                <?php endif; ?>
+            </div>
+            <div class="sb-team"><?= team_crest($m['away_name'], $m['away_logo'], 'crest-lg') ?><span><?= e($m['away_name']) ?></span><small>Away</small></div>
+        </div>
+        <?php foreach (['home_pens', 'away_pens'] as $k): ?><?= err($errors, $k) ? '<div class="res-pen-err">' . e($errors[$k]) . '</div>' : '' ?><?php endforeach; ?>
+        <div class="sb-foot">
+            <span><i class="bi bi-stopwatch me-1"></i><?= (int) $m['half_minutes'] ?> + <?= (int) $m['half_minutes'] ?> minutes</span>
+            <?php if ($knockout): ?>
+                <span><?= $rules['ko_draw_rule'] === 'et_pens' ? 'Level at full time: extra time, then penalties. Goals after minute ' . $fullTime . ' are extra time.' : 'Level at full time: straight to penalties.' ?></span>
             <?php endif; ?>
+            <span>Stoppage-time goal of the 2nd half: enter minute <?= $fullTime ?>.</span>
+        </div>
+    </section>
+
+    <?php if ($suspended): ?>
+        <div class="susp-note mb-4">
+            <span class="susp-title"><i class="bi bi-person-x"></i>Not allowed to play (suspended)</span>
+            <?php foreach (array_keys(array_intersect_key($suspended, $sideOf)) as $tp): $p = $squads[$sideOf[$tp]][$tp]; ?>
+                <span class="susp-chip"><span class="jersey-no"><?= (int) $p['jersey_no'] ?></span><?= e($p['full_name']) ?><small><?= e($names[$sideOf[$tp]]) ?> · <?= e(strtolower($suspended[$tp])) ?></small></span>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
+
+    <!-- ===== [E] Goals card ===== -->
+    <div class="card reg-form ev-card mb-4">
+        <div class="card-header ev-head">
+            <span class="form-sec mb-0"><i class="bi bi-dribbble"></i>Goals</span>
+            <button type="button" class="btn btn-sm btn-ink add-row ms-auto" data-kind="goals"><i class="bi bi-plus-lg"></i> Add goal</button>
+        </div>
+        <table class="table ev-table align-middle mb-0" id="goals-table">
+            <thead><tr><th>Team</th><th>Player</th><th>Type</th><th>Minute</th><th></th></tr></thead>
+            <tbody>
+            <?php foreach ($goals as $i => $r) { event_row('goals', (string) $i, $r, $squads, $names, $suspended, $errors["goals_$i"] ?? null); } ?>
+            </tbody>
+        </table>
+        <p class="ev-empty">No goals: the score is 0 – 0. Press Add goal for each goal on the score sheet.</p>
+        <div class="card-footer ev-foot" id="goal-count">No goals added: the score is 0 – 0.</div>
+    </div>
+
+    <!-- ===== [F] Cards card with the suspension preview ===== -->
+    <div class="card reg-form ev-card mb-4">
+        <div class="card-header ev-head">
+            <span class="form-sec mb-0"><i class="bi bi-file-fill text-warning"></i>Cards</span>
+            <button type="button" class="btn btn-sm btn-ink add-row ms-auto" data-kind="cards"><i class="bi bi-plus-lg"></i> Add card</button>
+        </div>
+        <table class="table ev-table align-middle mb-0" id="cards-table">
+            <thead><tr><th>Team</th><th>Player</th><th>Card</th><th>Minute</th><th></th></tr></thead>
+            <tbody>
+            <?php foreach ($cards as $i => $r) { event_row('cards', (string) $i, $r, $squads, $names, $suspended, $errors["cards_$i"] ?? null); } ?>
+            </tbody>
+        </table>
+        <p class="ev-empty">No cards. Press Add card for each yellow or red card.</p>
+        <div class="card-footer ev-foot">
+            <div id="ban-preview" class="text-muted">Rules: a ban after <?= (int) $rules['yellow_limit'] ?> yellow card<?= $rules['yellow_limit'] > 1 ? 's' : '' ?>; a red card bans for <?= (int) $rules['red_ban'] ?> match<?= $rules['red_ban'] > 1 ? 'es' : '' ?>.</div>
         </div>
     </div>
 
-    <div class="row g-4">
-        <!-- ===== [E] Goals card ===== -->
-        <div class="col-12">
-            <div class="card h-100">
-                <div class="card-header d-flex align-items-center justify-content-between">Goals
-                    <button type="button" class="btn btn-sm btn-outline-secondary add-row" data-kind="goals"><i class="bi bi-plus-lg me-1"></i>Add goal</button>
-                </div>
-                <div class="table-responsive">
-                    <table class="table table-sm align-middle mb-0" id="goals-table">
-                        <thead><tr><th>Team</th><th>Player</th><th>Type</th><th>Minute</th><th></th></tr></thead>
-                        <tbody>
-                        <?php foreach ($goals as $i => $r) { event_row('goals', (string) $i, $r, $squads, $names, $suspended, $errors["goals_$i"] ?? null); } ?>
-                        </tbody>
-                    </table>
-                </div>
-                <div class="card-footer bg-white small text-muted" id="goal-count">No goals added: the score is 0 – 0.</div>
-            </div>
-        </div>
-
-        <!-- ===== [F] Cards card with the suspension preview ===== -->
-        <div class="col-12">
-            <div class="card h-100">
-                <div class="card-header d-flex align-items-center justify-content-between">Cards
-                    <button type="button" class="btn btn-sm btn-outline-secondary add-row" data-kind="cards"><i class="bi bi-plus-lg me-1"></i>Add card</button>
-                </div>
-                <div class="table-responsive">
-                    <table class="table table-sm align-middle mb-0" id="cards-table">
-                        <thead><tr><th>Team</th><th>Player</th><th>Card</th><th>Minute</th><th></th></tr></thead>
-                        <tbody>
-                        <?php foreach ($cards as $i => $r) { event_row('cards', (string) $i, $r, $squads, $names, $suspended, $errors["cards_$i"] ?? null); } ?>
-                        </tbody>
-                    </table>
-                </div>
-                <div class="card-footer bg-white small">
-                    <div id="ban-preview" class="text-muted">Rules: a ban after <?= (int) $rules['yellow_limit'] ?> yellow card<?= $rules['yellow_limit'] > 1 ? 's' : '' ?>; a red card bans for <?= (int) $rules['red_ban'] ?> match<?= $rules['red_ban'] > 1 ? 'es' : '' ?>.</div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4">
-        <span>
-            <?php if ($m['status'] === 'completed'): ?>
-                <button class="btn btn-outline-danger" name="action" value="delete" formnovalidate onclick="return confirm('Delete this result? The match will be scheduled again and the suspensions recalculated.')">Delete result</button>
-            <?php endif; ?>
-        </span>
-        <span>
-            <a class="btn btn-outline-secondary" href="<?= url('admin/results.php') ?>">Cancel</a>
-            <button class="btn btn-primary" name="action" value="save">Save Result</button>
-        </span>
+    <div class="res-actions">
+        <?php if ($saved): ?>
+            <button class="btn btn-outline-danger" name="action" value="delete" formnovalidate onclick="return confirm('Delete this result? The match will be scheduled again and the suspensions recalculated.')"><i class="bi bi-trash"></i> Delete result</button>
+        <?php endif; ?>
+        <span class="rules-hint me-auto">Saving sets the match to played and updates the suspensions.</span>
+        <a class="btn btn-outline-secondary" href="<?= url('admin/results.php') ?>">Cancel</a>
+        <button class="btn btn-gold" name="action" value="save"><i class="bi bi-check-lg"></i> <?= $saved ? 'Save changes' : 'Save result' ?></button>
     </div>
 </form>
 
