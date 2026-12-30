@@ -63,7 +63,8 @@ $menu = $isAdmin ? [
  * ---------------------------------------------------------------------------- */
 if (!$isAdmin) {
     $myTeams = my_teams($pdo, (int) $user['user_id']);
-    $ctxTeamId = $_SESSION['ctx_team'] ?? 0;
+    // Same team on every page: a choice in the list (?ctx_team=) is kept in the session.
+    $ctxTeamId = (int) (current_team($pdo, $user)['team_id'] ?? 0);
 }
 if ($isAdmin) {
     $ctxComp = current_competition($pdo);

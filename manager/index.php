@@ -21,9 +21,9 @@ require __DIR__ . '/../includes/init.php';
 $user = require_login('team_manager');
 
 /* ----------------------------------------------------------------------------
- *  [A] Load the manager's club, teams and open competitions; pick the team in
- *      the spotlight (the one chosen in the top bar, else the first approved
- *      team with a match coming, else the first approved team)
+ *  [A] Load the manager's club, teams and open competitions; the team in the
+ *      spotlight is the one chosen in the top bar list (first visit: the first
+ *      approved team with a match coming, else the first approved team)
  * ---------------------------------------------------------------------------- */
 $s = $pdo->prepare('SELECT club_name FROM users WHERE user_id = ?');
 $s->execute([$user['user_id']]);
@@ -35,20 +35,19 @@ $open = $pdo->query("SELECT c.name AS comp, k.name AS cat, k.reg_closes, k.max_t
                       WHERE k.reg_closes >= CURDATE() ORDER BY k.reg_closes, c.name, k.name")->fetchAll();
 
 $approved = array_values(array_filter($teams, fn ($t) => $t['reg_status'] === 'approved'));
-$records = [];
-foreach ($approved as $t) {
-    $records[$t['team_id']] = team_record($pdo, (int) $t['team_id']);
+if (isset($_GET['ctx_team']) || !empty($_SESSION['ctx_team'])) {
+    // The team chosen in the top bar list (kept in the session for every page).
+    $spot = current_team($pdo, $user);
+} else {
+    // First visit: the first approved team with a match coming, else the first approved team.
+    $spot = null;
+    foreach ($approved as $t) {
+        if (team_record($pdo, (int) $t['team_id'])['next']) { $spot = $t; break; }
+    }
+    $spot ??= $approved[0] ?? $teams[0] ?? null;
+    $_SESSION['ctx_team'] = $spot['team_id'] ?? 0;
 }
-$ctx = (int) ($_SESSION['ctx_team'] ?? 0);
-$spot = null;
-foreach ($approved as $t) {
-    if ((int) $t['team_id'] === $ctx) { $spot = $t; }
-}
-foreach ($spot ? [] : $approved as $t) {
-    if ($records[$t['team_id']]['next']) { $spot = $t; break; }
-}
-$spot ??= $approved[0] ?? null;
-$rec = $spot ? $records[$spot['team_id']] : null;
+$rec = $spot ? team_record($pdo, (int) $spot['team_id']) : null;
 $players = array_sum(array_column($teams, 'n_player'));
 
 /** Registration steps of a team: [label, state] with state done / now / todo / fail. */
@@ -92,13 +91,17 @@ require __DIR__ . '/../includes/header.php';
                 <div class="spot-head">
                     <?= team_crest($spot['team_name'], $spot['logo_path'], 'crest-lg') ?>
                     <div class="spot-name"><strong><?= e($spot['team_name']) ?></strong><span><?= e($spot['comp_name']) ?> · <?= e($spot['cat_name']) ?></span></div>
-                    <div class="spot-record" aria-label="Record">
+                    <?php if ($spot['reg_status'] === 'approved'): ?><div class="spot-record" aria-label="Record">
                         <?php foreach (['p' => 'P', 'w' => 'W', 'd' => 'D', 'l' => 'L', 'gf' => 'GF', 'ga' => 'GA'] as $k => $lab): ?>
                             <span class="sr-<?= $k ?>"><b><?= $r[$k] ?></b><?= $lab ?></span>
                         <?php endforeach; ?>
-                    </div>
+                    </div><?php endif; ?>
                 </div>
-                <?php if ($rec['next']):
+                <?php if ($spot['reg_status'] !== 'approved'): ?>
+                    <div class="block-empty spot-pending"><?= status_badge($spot['reg_status']) ?>
+                        <?= ['draft' => 'This team has not been submitted yet. Add the players and submit it for approval.', 'pending' => 'Waiting for the committee to approve this team. Fixtures appear here once it is approved and the fixtures are published.', 'rejected' => 'The committee sent this registration back. Fix it and submit again.'][$spot['reg_status']] ?? '' ?>
+                        <a href="<?= url('manager/players.php?ctx_team=' . $spot['team_id']) ?>">Open registration <i class="bi bi-arrow-right"></i></a></div>
+                <?php elseif ($rec['next']):
                     render_scoreboard($rec['next'], 'Next match', stage_text($rec['next']) . ' · Match ' . $rec['next']['match_no'], null, null, '', 'spot-match');
                 elseif ($last):
                     render_scoreboard($last, $last['stage'] === 'final' ? 'The final' : 'Latest result', stage_text($last) . ' · Match ' . $last['match_no'], null, null, '', 'spot-match');
