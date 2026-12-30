@@ -7,7 +7,7 @@
  * ============================================================================
  *  Also used to edit an existing competition (?id=ID).
  *  The season list starts at the current year (a new competition is not held
- *  in the past). The status is not chosen here: a new competition is
+ *  in the past). The status is not shown or chosen here: a new competition is
  *  Upcoming, and the system changes it to Ongoing on the start date and to
  *  Completed after the last final (refresh_competition_status() in
  *  includes/helpers.php, section [H]).
@@ -30,7 +30,6 @@ handle_context_switch($pdo);
 $id = (int) ($_GET['id'] ?? $_POST['id'] ?? 0);
 $form = ['name' => '', 'season' => date('Y'), 'start_date' => '', 'end_date' => '', 'organiser' => '', 'format' => 'group_knockout',
     'description' => ''];
-$status = 'upcoming';
 $errors = [];
 
 if ($id) {
@@ -41,7 +40,6 @@ if ($id) {
         flash('danger', 'Competition not found.');
         redirect('admin/competitions.php');
     }
-    $status = $row['status'];
     $form = array_merge($form, array_intersect_key($row, $form));
 }
 // Seasons to choose from: this year and the next three (plus the saved season of an older competition).
@@ -147,14 +145,9 @@ $formatHelp = ['league' => 'Round robin, all teams play each other', 'knockout' 
                     </div>
                 </div>
                 <div class="row g-3 mb-3">
-                    <div class="col-md-8">
+                    <div class="col-12">
                         <label class="form-label" for="organiser">Organiser</label>
                         <input class="form-control" id="organiser" name="organiser" value="<?= e($form['organiser']) ?>" placeholder="e.g. Pontian District Football Association">
-                    </div>
-                    <div class="col-md-4">
-                        <span class="form-label d-block">Status</span>
-                        <div id="status-text" class="pt-1"><span class="badge rounded-pill <?= ['upcoming' => 'text-bg-info', 'ongoing' => 'text-bg-success', 'completed' => 'text-bg-secondary'][$status] ?>"><?= ucfirst($status) ?></span>
-                            <div class="form-text mt-1">Set by the system: Upcoming when created, Ongoing from the start date, Completed after the last final.</div></div>
                     </div>
                 </div>
                 <label class="form-label req">Competition format</label>
