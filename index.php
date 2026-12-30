@@ -18,11 +18,11 @@
  *   [B] Score ticker
  *   [C] Hero on the pitch: headline, player artwork (assets/img/hero-player.png)
  *   [D] Numbers strip (inside the hero)
- *   [C2] Featured match (scoreboard), overlapping the bottom of the pitch
+ *   [C2] Featured match (scoreboard), revealed on scroll
  *   [E] Coming up, by day
  *   [F] Latest results, by day
  *   [G] Tournament cards
- *   [H] Page script: countdown to the featured match
+ *   [H] Page script: hero height, reveal on scroll, countdown
  * ============================================================================
  */
 require __DIR__ . '/includes/init.php';
@@ -101,8 +101,8 @@ require __DIR__ . '/includes/public_header.php';
 </div>
 <?php endif; ?>
 
-<!-- ===== [C] Hero: the player artwork on the pitch, with the headline numbers ===== -->
-<section class="home-pitch">
+<!-- ===== [C] Hero: fills the screen; headline and numbers left, player artwork right ===== -->
+<section class="home-pitch" id="hero">
     <div class="container">
         <div class="row g-4 align-items-center">
             <div class="col-lg-6 hero-copy">
@@ -127,11 +127,12 @@ require __DIR__ . '/includes/public_header.php';
             </div>
         </div>
     </div>
+    <a class="scroll-cue" href="#featured" aria-label="Scroll down to the featured match"><span>Scroll</span><i class="bi bi-chevron-down"></i></a>
 </section>
 
 <div class="container pb-4">
-    <!-- ===== [C2] Featured match (scoreboard), overlapping the bottom of the pitch ===== -->
-    <div class="featured-wrap">
+    <!-- ===== [C2] Featured match (scoreboard): slides in when the page is scrolled to it ===== -->
+    <div class="featured-wrap reveal" id="featured">
         <?php if ($feature): [$h, $a] = $featureDone ? final_score($feature) : [null, null]; ?>
             <div class="scoreboard sb-wide" id="featured-match">
                 <div class="sb-head">
@@ -220,9 +221,27 @@ require __DIR__ . '/includes/public_header.php';
         </div>
     </div>
 </div>
-<!-- ===== [H] Page script: countdown to the featured match ===== -->
+<!-- ===== [H] Page script: hero height, reveal on scroll, countdown ===== -->
 <script>
 (() => {
+    // [H1] The hero fills the screen below the menu and ticker
+    const hero = document.getElementById('hero');
+    const fit = () => document.documentElement.style.setProperty('--hero-top', hero.getBoundingClientRect().top + window.scrollY + 'px');
+    fit();
+    window.addEventListener('resize', fit);
+
+    // [H2] Blocks marked .reveal slide in the first time they come into view
+    const items = document.querySelectorAll('.reveal');
+    if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.documentElement.classList.add('js-reveal');
+        const io = new IntersectionObserver(entries => entries.forEach(en => {
+            if (en.isIntersecting) { en.target.classList.add('is-visible'); io.unobserve(en.target); }
+        }), { threshold: 0.25 });
+        items.forEach(el => io.observe(el));
+    }
+})();
+(() => {
+    // [H3] Countdown to the featured match
     const el = document.getElementById('countdown');
     if (!el) return;
     const kick = new Date(el.dataset.kickoff).getTime();
