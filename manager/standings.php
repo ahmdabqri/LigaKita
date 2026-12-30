@@ -17,7 +17,8 @@
  *   [B0] Heading band: team, group and place
  *   [B] Table of the team's group (or the league table), full columns
  *   [C] Other groups, short columns
- *   [D] Where the team stands, best third places, key, top scorers
+ *   [D] Under the tables: where the team stands, best third places, key,
+ *       top scorers (two cards per row)
  *  Styles: assets/css/console.css, home.css (crests), manager.css
  * ============================================================================
  */
@@ -155,9 +156,7 @@ $table = function (array $g, bool $full) use ($league, $qualifyIds, $teamId, $q,
 <?php elseif (!$standings): ?>
     <div class="block-empty"><i class="bi bi-table me-2"></i><?= $league ? 'The league order has not been drawn yet.' : 'The groups have not been drawn yet.' ?> The tables appear here once the committee draws them.</div>
 <?php else: ?>
-<div class="row g-4">
-    <div class="col-xl-8">
-        <!-- ===== [B] Table of the team's group (or the league table) ===== -->
+<!-- ===== [B] Table of the team's group (or the league table) ===== -->
         <section class="mb-4" id="my-group">
             <h2 class="block-title"><?= $myGroup ? ($league ? 'League table' : 'Your group') : 'Tables' ?></h2>
             <?php if ($myGroup): ?>
@@ -165,26 +164,27 @@ $table = function (array $g, bool $full) use ($league, $qualifyIds, $teamId, $q,
             <?php else: ?>
                 <div class="block-empty mb-3">Your team is not in <?= $league ? 'the league table' : 'a group' ?> yet<?= $team['reg_status'] !== 'approved' ? ' (registration ' . e($team['reg_status']) . ')' : '' ?>.</div>
             <?php endif; ?>
-            <?php if ($q && $myGroup): ?>
+            <?php if ($league): ?>
+                <div class="mt-3 st-key"><?php render_league_note($rules); ?></div>
+            <?php elseif ($q && $myGroup): ?>
                 <p class="st-legend"><span><i class="st-sw st-sw-q"></i>Qualifying place<?= $b ? ' (incl. best ' . ordinal($q + 1) . ' places now)' : '' ?></span><span><i class="st-sw st-sw-line"></i>Qualifying line</span><span><i class="st-sw st-sw-me"></i>Your team</span></p>
             <?php endif; ?>
         </section>
 
         <!-- ===== [C] Other groups ===== -->
         <?php if ($others): ?>
-            <section id="other-groups">
+            <section class="mb-4" id="other-groups">
                 <h2 class="block-title"><?= $myGroup ? 'Other groups' : 'Groups' ?></h2>
                 <div class="row g-3">
-                    <?php foreach ($others as $g): ?><div class="col-lg-6"><?php $table($g, false); ?></div><?php endforeach; ?>
+                    <?php foreach ($others as $g): ?><div class="<?= count($others) > 2 ? 'col-lg-6 col-xxl-4' : 'col-lg-6' ?>"><?php $table($g, false); ?></div><?php endforeach; ?>
                 </div>
             </section>
         <?php endif; ?>
-    </div>
 
-    <!-- ===== [D] Where the team stands, best third places, key, top scorers ===== -->
-    <div class="col-xl-4">
+<!-- ===== [D] Under the tables: where the team stands, best third places, key, top scorers ===== -->
+<div class="row g-4 st-info">
         <?php if ($me): ?>
-            <div class="card mb-4" id="where-you-stand">
+            <div class="col-lg-6"><div class="card h-100" id="where-you-stand">
                 <div class="card-header"><?= $groupDone ? 'Final standing' : 'Where you stand' ?></div>
                 <ul class="st-gaps">
                     <li><span>Matches left<?= $league ? '' : ' in the group' ?></span><b><?= $left ?></b></li>
@@ -195,12 +195,12 @@ $table = function (array $g, bool $full) use ($league, $qualifyIds, $teamId, $q,
                     <?php if ($lineGap): ?><li class="st-gap-line <?= $me['pos'] > $q ? 'is-behind' : '' ?>"><span>Points <?= e($lineGap[0]) ?></span><b><?= $lineGap[1] ?> pts</b></li><?php endif; ?>
                     <?php if ($left): ?><li><span>Most points still possible</span><b><?= $me['pts'] + $left * (int) ($rules['pts_win'] ?? 3) ?> pts</b></li><?php endif; ?>
                 </ul>
-                <div class="card-footer bg-white small text-muted">Gaps are in points only. Teams level on points are split by the tie-break order below.</div>
-            </div>
+                <div class="card-footer bg-white small text-muted">Gaps are in points only. Teams level on points are split by the tie-break order.</div>
+            </div></div>
         <?php endif; ?>
 
         <?php if ($bestRace): ?>
-            <div class="card mb-4" id="best-thirds">
+            <div class="col-lg-6"><div class="card h-100" id="best-thirds">
                 <div class="card-header">Best <?= ordinal($q + 1) ?>-placed teams</div>
                 <ol class="st-race">
                     <?php foreach ($bestRace as $i => $r): ?>
@@ -215,12 +215,12 @@ $table = function (array $g, bool $full) use ($league, $qualifyIds, $teamId, $q,
                     <?php endforeach; ?>
                 </ol>
                 <div class="card-footer bg-white small text-muted">The best <?= $b ?> go through. Ranked by points (right), goal difference, then goals scored.</div>
-            </div>
+            </div></div>
         <?php endif; ?>
 
-        <div class="mb-4 st-key"><?php $league ? render_league_note($rules) : render_standings_key($comp, $rules); ?></div>
+        <?php if (!$league): ?><div class="col-lg-6 st-key"><?php render_standings_key($comp, $rules); ?></div><?php endif; ?>
 
-        <div class="card" id="top-scorers">
+        <div class="col-lg-6"><div class="card h-100" id="top-scorers">
             <div class="card-header">Top scorers</div>
             <?php if (!$scorers): ?>
                 <div class="card-body text-muted">No goals scored yet.</div>
@@ -238,8 +238,7 @@ $table = function (array $g, bool $full) use ($league, $qualifyIds, $teamId, $q,
                 </ul>
                 <div class="card-footer bg-white small text-muted">Own goals are not counted. Your players are marked in gold.</div>
             <?php endif; ?>
-        </div>
-    </div>
+        </div></div>
 </div>
 <?php endif; ?>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

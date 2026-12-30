@@ -411,3 +411,5 @@ fieldset:disabled .reg-logo label { pointer-events: none; opacity: .65; }
 .fx-scorers .crest { width: 26px; height: 26px; font-size: .55rem; }
 #top-scorers .fx-scorers li { padding: .4rem 0; }
 .st-gaps .st-gap-line.is-behind b { color: #b02a37; }
+.st-info .card-footer { margin-top: auto; }
+.st-info .card { display: flex; flex-direction: column; }
