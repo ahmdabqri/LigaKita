@@ -244,10 +244,10 @@ function render_group_tables(array $standings, array $comp, ?array $rules, int $
                 <div class="card-header d-flex justify-content-between"><?= $comp['format'] === 'league' ? 'League table' : 'Group ' . e($g['name']) ?>
                     <span class="small text-muted fw-normal"><?= $g['total'] ? $g['played'] . ' of ' . $g['total'] . ' matches played' : 'No matches yet' ?></span></div>
                 <div class="table-responsive">
-                    <table class="table table-sm align-middle mb-0 standings-table">
+                    <table class="table table-sm align-middle mb-0 standings-table <?= $compact ? 'standings-compact' : '' ?>">
                         <thead><tr><th class="ps-3">Pos</th><th>Team</th><th class="text-end">P</th>
                             <?php if (!$compact): ?><th class="text-end">W</th><th class="text-end">D</th><th class="text-end">L</th><th class="text-end">GF</th><th class="text-end">GA</th><?php endif; ?>
-                            <th class="text-end">GD</th><th class="text-end pe-3">Pts</th></tr></thead>
+                            <th class="text-end">GD</th><th class="text-end">Pts</th><th class="pe-3 form-head" title="Last <?= FORM_MATCHES ?> matches, latest on the right">Form</th></tr></thead>
                         <tbody>
                         <?php foreach ($g['rows'] as $r):
                             $qualifies = in_array($r['team_id'], $qualifyIds, true); ?>
@@ -257,7 +257,8 @@ function render_group_tables(array $standings, array $comp, ?array $rules, int $
                                 <td class="text-end"><?= $r['p'] ?></td>
                                 <?php if (!$compact): ?><td class="text-end"><?= $r['w'] ?></td><td class="text-end"><?= $r['d'] ?></td><td class="text-end"><?= $r['l'] ?></td><td class="text-end"><?= $r['gf'] ?></td><td class="text-end"><?= $r['ga'] ?></td><?php endif; ?>
                                 <td class="text-end"><?= ($r['gd'] > 0 ? '+' : '') . $r['gd'] ?></td>
-                                <td class="text-end pe-3 fw-semibold"><?= $r['pts'] ?></td>
+                                <td class="text-end fw-semibold"><?= $r['pts'] ?></td>
+                                <td class="pe-3 text-nowrap"><?= form_badges($r['form']) ?></td>
                             </tr>
                         <?php endforeach; ?>
                         </tbody>
@@ -266,6 +267,21 @@ function render_group_tables(array $standings, array $comp, ?array $rules, int $
             </div>
         </div>
     <?php endforeach;
+}
+
+/** Form column: one small W / D / L badge per recent match (latest on the right), empty dots for matches not played. */
+function form_badges(array $form): string
+{
+    $html = '<span class="form-badges">';
+    for ($i = count($form); $i < FORM_MATCHES; $i++) {
+        $html .= '<span class="form-badge form-none" title="Not played yet"></span>';
+    }
+    foreach ($form as $f) {
+        $word = ['W' => 'Won', 'D' => 'Drew', 'L' => 'Lost'][$f['r']];
+        $title = $word . ' ' . $f['score'] . ' v ' . $f['opp'] . ($f['date'] ? ', ' . date('d/m/Y', strtotime($f['date'])) : '');
+        $html .= '<span class="form-badge form-' . strtolower($f['r']) . '" title="' . e($title) . '">' . $f['r'] . '</span>';
+    }
+    return $html . '</span>';
 }
 
 /**
@@ -292,7 +308,8 @@ function render_league_note(?array $rules): void
     ?>
     <p class="small text-muted mb-0 league-note" id="standings-key"><i class="bi bi-info-circle me-1"></i>
         <strong>Points:</strong> win <?= (int) ($rules['pts_win'] ?? 3) ?>, draw <?= (int) ($rules['pts_draw'] ?? 1) ?>, loss <?= (int) ($rules['pts_loss'] ?? 0) ?>.
-        <strong>Teams level on points</strong> are ranked by <?= e(implode(', ', $steps)) ?>; teams still level are listed in alphabetical order.</p>
+        <strong>Teams level on points</strong> are ranked by <?= e(implode(', ', $steps)) ?>; teams still level are listed in alphabetical order.
+        <strong>Form:</strong> last <?= FORM_MATCHES ?> matches, latest on the right (W win, D draw, L loss).</p>
     <?php
 }
 
@@ -312,6 +329,8 @@ function render_standings_key(array $comp, ?array $rules): void
             <?php endif; ?>
             <p class="mb-1 fw-semibold">Points: win <?= (int) ($rules['pts_win'] ?? 3) ?>, draw <?= (int) ($rules['pts_draw'] ?? 1) ?>, loss <?= (int) ($rules['pts_loss'] ?? 0) ?>. Teams level on points are ranked by:</p>
             <ol class="mb-2"><?php foreach ($order as $o): ?><li><?= e($o) ?></li><?php endforeach; ?><li>Penalty shoot-out, if still level</li></ol>
+            <p class="mb-2 d-flex align-items-center gap-2"><?= form_badges([['r' => 'W', 'score' => '', 'opp' => '', 'date' => ''], ['r' => 'D', 'score' => '', 'opp' => '', 'date' => ''], ['r' => 'L', 'score' => '', 'opp' => '', 'date' => '']]) ?>
+                Form: last <?= FORM_MATCHES ?> matches, latest on the right (W win, D draw, L loss).</p>
             <?php if ($b): ?><p class="mb-0 text-muted">Best <?= e($q === 1 ? 'runners-up' : ordinal($q + 1) . '-placed teams') ?> are ranked by points, goal difference, then goals scored.</p><?php endif; ?>
         </div>
     </div>

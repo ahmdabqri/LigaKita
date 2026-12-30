@@ -194,15 +194,16 @@ function scorer_text(array $events): string
 function standings_section(array $g, array $comp, array $qualifyIds, bool $compact = false): array
 {
     $cols = $compact
-        ? [col('Pos', 'L', 12), col('Team', 'L', 70), col('P', 'R', 12), col('W', 'R', 12), col('D', 'R', 12), col('L', 'R', 12), col('GD', 'R', 15), col('Pts', 'R', 15)]
-        : [col('Pos', 'L', 12), col('Team', 'L', 60), col('P', 'R', 12), col('W', 'R', 12), col('D', 'R', 12), col('L', 'R', 12), col('GF', 'R', 14), col('GA', 'R', 14), col('GD', 'R', 15), col('Pts', 'R', 17)];
+        ? [col('Pos', 'L', 12), col('Team', 'L', 54), col('P', 'R', 12), col('W', 'R', 12), col('D', 'R', 12), col('L', 'R', 12), col('GD', 'R', 15), col('Pts', 'R', 15), col('Form', 'C', 16)]
+        : [col('Pos', 'L', 12), col('Team', 'L', 44), col('P', 'R', 12), col('W', 'R', 12), col('D', 'R', 12), col('L', 'R', 12), col('GF', 'R', 14), col('GA', 'R', 14), col('GD', 'R', 15), col('Pts', 'R', 17), col('Form', 'C', 16)];
     $rows = [];
     $shade = [];
     foreach ($g['rows'] as $i => $r) {
         $gd = ($r['gd'] > 0 ? '+' : '') . $r['gd'];
         $name = $r['team_name'] . ($r['so'] !== null ? ' (shoot-out ' . $r['so'] . ')' : '');
-        $rows[] = $compact ? [$r['pos'], $name, $r['p'], $r['w'], $r['d'], $r['l'], $gd, $r['pts']]
-                           : [$r['pos'], $name, $r['p'], $r['w'], $r['d'], $r['l'], $r['gf'], $r['ga'], $gd, $r['pts']];
+        $form = implode(' ', array_column($r['form'] ?? [], 'r')) ?: '-';   // last matches, latest on the right
+        $rows[] = $compact ? [$r['pos'], $name, $r['p'], $r['w'], $r['d'], $r['l'], $gd, $r['pts'], $form]
+                           : [$r['pos'], $name, $r['p'], $r['w'], $r['d'], $r['l'], $r['gf'], $r['ga'], $gd, $r['pts'], $form];
         if (in_array($r['team_id'], $qualifyIds, true)) {
             $shade[] = $i;
         }
@@ -299,7 +300,9 @@ function report_standings(PDO $pdo, array $rep, array $comp, int $catId, ?array 
     }
     $order = array_map(fn ($c) => TIEBREAKS[$c] ?? $c, array_filter(explode(',', (string) ($rules['tiebreak_order'] ?? ''))));
     $note = 'Points: win ' . ($rules['pts_win'] ?? 3) . ', draw ' . ($rules['pts_draw'] ?? 1) . ', loss ' . ($rules['pts_loss'] ?? 0)
-          . '. Teams level on points are ranked by: ' . implode(', ', $order) . ', then a penalty shoot-out.';
+          . '. Teams level on points are ranked by: ' . implode(', ', $order)
+          . ($comp['format'] === 'league' ? ', then alphabetical order.' : ', then a penalty shoot-out.')
+          . ' Form: last ' . FORM_MATCHES . ' matches, latest on the right (W win, D draw, L loss).';
     if ($qualifyIds) {
         $note .= ' Shaded rows are in a qualifying place.';
     }
@@ -544,7 +547,8 @@ function report_final(PDO $pdo, array $rep, array $comp, int $catId, ?array $rul
     if ($standings) {
         $order = array_map(fn ($c) => TIEBREAKS[$c] ?? $c, array_filter(explode(',', (string) ($rules['tiebreak_order'] ?? ''))));
         $rep['sections'][count($rep['sections']) - 1]['note'] = 'Teams level on points are ranked by: ' . implode(', ', $order)
-            . ($comp['format'] === 'league' ? '.' : ', then a penalty shoot-out.');
+            . ($comp['format'] === 'league' ? ', then alphabetical order.' : ', then a penalty shoot-out.')
+            . ' Form: last ' . FORM_MATCHES . ' matches, latest on the right.';
     }
     return $rep;
 }

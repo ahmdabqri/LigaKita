@@ -136,6 +136,17 @@ body.app { background: #fafbfc; font-size: .925rem; }
 .goal-bar-track .scorer-bar { border-radius: 6px; }
 .goal-bar-value { min-width: 1.5rem; text-align: right; font-weight: 700; }
 .scorer-leader td { background: #f7fbf8; }
+.form-badges { display: inline-flex; gap: 3px; vertical-align: middle; }
+.form-badge { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; font-size: .65rem; font-weight: 700; color: #fff; cursor: default; }
+.form-w { background: #198754; }
+.form-d { background: #8a939b; }
+.form-l { background: #dc3545; }
+.form-none { background: transparent; border: 1.5px dashed #c5ccd2; }
+.standings-table td:nth-child(2) { white-space: nowrap; }
+.standings-table th, .standings-table td { padding-left: .4rem; padding-right: .4rem; }
+.standings-compact th, .standings-compact td { padding-left: .3rem; padding-right: .3rem; }
+.standings-compact .form-badges { gap: 2px; }
+.standings-compact .form-badge { width: 15px; height: 15px; font-size: .55rem; }
 .league-note { line-height: 1.6; }
 .scorer-bar-value { font-weight: 600; text-align: right; }
 .public-nav .form-select { min-width: 200px; }

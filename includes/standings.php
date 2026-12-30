@@ -27,11 +27,14 @@
  *  [A] Group tables
  * ---------------------------------------------------------------------------- */
 
+const FORM_MATCHES = 3;   // recent matches shown in the Form column of every table
+
 /**
  * Tables of every group of a category, best team first:
  * [group_id => ['name' => 'A', 'rows' => [row, ...], 'played' => 5, 'total' => 6, 'level' => [[team, team], ...]]]
  * A row: team_id, team_name, group, p, w, d, l, gf, ga, gd, pts, fp (fair play points: yellow 1, red 3),
- * so (goals in a tie-break penalty shoot-out, or null), pos.
+ * so (goals in a tie-break penalty shoot-out, or null), pos,
+ * form (the team's last FORM_MATCHES results, oldest first: [['r' => 'W', 'score' => '2-1', 'opp' => name, 'date' => Y-m-d], ...]).
  * 'level' lists the sets of teams that are still level after every tie-break and have no
  * shoot-out result yet: [[row, row], ...], shown in name order until the shoot-out is entered.
  * $upTo (Y-m-d) leaves out the matches played after that day: the table as it stood on that day
@@ -49,14 +52,15 @@ function group_standings(PDO $pdo, int $categoryId, ?array $rules = null, ?strin
         $out[$r['group_id']] ??= ['name' => $r['group_name'], 'rows' => [], 'played' => 0, 'total' => 0, 'level' => []];
         $out[$r['group_id']]['rows'][$r['team_id']] = ['team_id' => (int) $r['team_id'], 'team_name' => $r['team_name'], 'group' => $r['group_name'],
             'p' => 0, 'w' => 0, 'd' => 0, 'l' => 0, 'gf' => 0, 'ga' => 0, 'gd' => 0, 'pts' => 0, 'fp' => 0,
-            'so' => $r['shootout_goals'] === null ? null : (int) $r['shootout_goals'], 'pos' => 0];
+            'so' => $r['shootout_goals'] === null ? null : (int) $r['shootout_goals'], 'pos' => 0, 'form' => []];
     }
 
     // Results of the group matches (a group match has no extra time).
     $s = $pdo->prepare("SELECT m.match_id, m.group_id, m.home_team_id, m.away_team_id, m.status, r.home_score, r.away_score, sl.slot_date
                           FROM matches m LEFT JOIN match_results r ON r.match_id = m.match_id
                           LEFT JOIN match_slots sl ON sl.slot_id = m.slot_id
-                         WHERE m.category_id = ? AND m.stage = 'group'");
+                         WHERE m.category_id = ? AND m.stage = 'group'
+                      ORDER BY sl.slot_date, sl.kickoff, m.match_no");   // in playing order, for the form
     $s->execute([$categoryId]);
     $late = fn ($date) => $upTo !== null && ($date === null || $date > $upTo);   // played after the report date
     $results = [];   // group_id => [[home, away, home goals, away goals], ...] for head-to-head
@@ -70,11 +74,16 @@ function group_standings(PDO $pdo, int $categoryId, ?array $rules = null, ?strin
         }
         $out[$m['group_id']]['played']++;
         $results[$m['group_id']][] = [(int) $m['home_team_id'], (int) $m['away_team_id'], (int) $m['home_score'], (int) $m['away_score']];
-        foreach ([[(int) $m['home_team_id'], (int) $m['home_score'], (int) $m['away_score']], [(int) $m['away_team_id'], (int) $m['away_score'], (int) $m['home_score']]] as [$team, $for, $against]) {
+        foreach ([[(int) $m['home_team_id'], (int) $m['home_score'], (int) $m['away_score'], (int) $m['away_team_id']],
+                  [(int) $m['away_team_id'], (int) $m['away_score'], (int) $m['home_score'], (int) $m['home_team_id']]] as [$team, $for, $against, $opp]) {
             if (!isset($out[$m['group_id']]['rows'][$team])) {
                 continue;
             }
             $row = &$out[$m['group_id']]['rows'][$team];
+            // Form: keep the last FORM_MATCHES results, oldest first.
+            $row['form'][] = ['r' => $for > $against ? 'W' : ($for === $against ? 'D' : 'L'), 'score' => $for . '-' . $against,
+                              'opp' => $out[$m['group_id']]['rows'][$opp]['team_name'] ?? '', 'date' => (string) $m['slot_date']];
+            $row['form'] = array_slice($row['form'], -FORM_MATCHES);
             $row['p']++;
             $row['gf'] += $for;
             $row['ga'] += $against;
