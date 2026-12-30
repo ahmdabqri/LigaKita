@@ -450,3 +450,73 @@ a.nav-link .tab-count { text-decoration: none; }
     .acc-actions { justify-content: flex-start; padding-top: .45rem; border-top: 1px solid #eef1ef; }
     .acc-login code { white-space: nowrap; }
 }
+
+/* [J] Fixtures and brackets (admin/fixtures.php) */
+.stage-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: 1rem; }
+.stage-card { display: flex; gap: .9rem; align-items: flex-start; background: #fff; border: 1px solid var(--lk-border); border-radius: 14px; padding: 1rem 1.1rem; }
+.stage-card .fmt-icon { flex: none; margin: 0; }
+.stage-body { flex: 1; min-width: 0; }
+.stage-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem .75rem; }
+.stage-top strong { font-family: var(--cond); font-size: 1.15rem; text-transform: uppercase; letter-spacing: .02em; }
+.stage-body p { margin: .25rem 0 0; font-size: .85rem; color: var(--bs-secondary-color); }
+.stage-body .sm-bar { position: relative; height: 5px; border-radius: 3px; background: #edf0ee; margin-top: .55rem; }
+.stage-body .sm-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--lk-green); }
+.stage-card .reg-status, .draft-card .review-head .reg-status { font-size: .72rem; padding: .2rem .6rem; }
+.stage-card .reg-status.st-approved { color: #198754; background: #e6f4ea; }
+.stage-card .reg-status.st-pending { color: #8a6a00; background: #fff3cd; }
+.stage-card .reg-status.st-draft { color: #5c6670; background: #eef0f2; }
+.draft-card .review-head .reg-status::before { display: none; }
+.fmt-row { flex-direction: row; align-items: center; gap: .8rem; padding-right: 2.4rem; }
+.fmt-row .fmt-icon { flex: none; margin: 0; }
+.fmt-row > span:not(.fmt-icon) { display: flex; flex-direction: column; gap: .15rem; }
+.fmt-row .fmt-tick { top: 50%; transform: translateY(-50%); }
+.venue-picks { display: flex; flex-wrap: wrap; gap: .5rem; }
+.venue-picks label { display: inline-flex; align-items: center; gap: .4rem; padding: .5rem .85rem; border: 1px solid var(--lk-border); border-radius: 999px; cursor: pointer; font-size: .88rem; font-weight: 600; color: #3d4a43; background: #fff; }
+.venue-picks label small { font-weight: 500; color: var(--bs-secondary-color); }
+.venue-picks label .bi { display: none; }
+.venue-picks .btn-check:checked + label { background: var(--ink); border-color: var(--ink); color: #fff; }
+.venue-picks .btn-check:checked + label .bi { display: inline; color: var(--gold); }
+.venue-picks .btn-check:checked + label small { color: #b9c7c0; }
+.venue-picks .btn-check:focus-visible + label { outline: 3px solid rgba(242, 194, 48, .6); }
+.draft-card .review-head .nm-kicker { color: var(--gold); }
+.draft-card .review-head small { color: #b9c7c0; font-size: .82rem; }
+.draft-title { font-family: var(--cond); font-size: 1.45rem; text-transform: uppercase; letter-spacing: .02em; margin: .1rem 0; }
+.draft-warn { display: flex; gap: .5rem; margin: 0; padding: .75rem 1.25rem; background: #fff3cd; color: #6b5200; font-size: .88rem; }
+.draft-body { padding: 1rem 1.25rem .25rem; background: #f6f8f7; }
+.draft-foot { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .85rem 1.25rem; border-top: 1px solid var(--lk-border); }
+.day-chip.day-all { justify-content: center; }
+.day-chip.day-all b { font-size: 1.35rem; }
+.move-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; align-items: end; gap: 1rem; padding: 1rem 1.25rem; background: #fffbea; border-bottom: 1px solid #f1e2a6; scroll-margin-top: 80px; }
+.move-what { display: flex; align-items: center; gap: .6rem; align-self: center; }
+.move-btns { display: flex; flex-wrap: wrap; gap: .5rem; }
+.fx-row { display: grid; grid-template-columns: 2.2rem 9.5rem minmax(0, 1fr) 6rem 6.5rem; align-items: center; gap: .75rem; padding: .6rem 1rem; border-bottom: 1px solid #eef1ef; }
+.fx-row:last-child { border-bottom: 0; }
+.fx-row .slot-time small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fx-row .slot-match { grid-template-columns: 6.6rem minmax(0, 1fr) 3.6rem minmax(0, 1fr); }
+.fx-row .slot-match .adm-cat.fx-stage { min-width: 0; width: auto; padding: 0 .5rem; font-size: .72rem; white-space: nowrap; justify-self: start; }
+.fx-row .slot-match .sm-v { text-align: center; }
+.adm-score { display: flex; flex-direction: column; align-items: center; line-height: 1.05; }
+.adm-score b { font-family: var(--cond); font-size: 1.15rem; background: var(--ink); color: #fff; border-radius: 6px; padding: .05rem .45rem; }
+.adm-score small { font-size: .64rem; color: var(--bs-secondary-color); margin-top: .1rem; white-space: nowrap; }
+.fx-act { text-align: right; }
+.fx-row.is-booked { --c: var(--lk-green); }
+.fx-row.is-booked .slot-state { color: #198754; background: #e6f4ea; }
+.fx-row.is-played { --c: #6c757d; }
+.fx-row.is-played .slot-state { color: #5c6670; background: #eef0f2; }
+.fx-row.is-postponed { --c: #dc3545; background: #fff8f8; }
+.fx-row.is-postponed .slot-state { color: #b02a37; background: #fdf0f1; }
+.fx-row.is-none { --c: #e0a800; background: #fffbea; }
+.fx-row.is-editing { box-shadow: inset 4px 0 0 var(--gold); background: #fffbea; }
+.draft-card .fx-row { grid-template-columns: 2.2rem 9.5rem minmax(0, 1fr) 3rem; }
+.fx-foot { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .25rem; }
+.fx-foot .rules-hint { flex: 1 1 20rem; }
+@media (max-width: 991.98px) {
+    .move-panel { grid-template-columns: 1fr; }
+    .fx-row, .draft-card .fx-row { grid-template-columns: 2rem 1fr auto; grid-template-areas: "no time state" "match match match" "act act act"; row-gap: .45rem; }
+    .draft-card .fx-row { grid-template-areas: "no time act" "match match match"; }
+    .fx-row .slot-no { grid-area: no; } .fx-row .slot-time { grid-area: time; } .fx-row .slot-match { grid-area: match; } .fx-row .slot-state { grid-area: state; justify-self: end; } .fx-row .fx-act { grid-area: act; }
+    .fx-row .fx-act:empty { display: none; }
+    .fx-row .slot-match { grid-template-columns: minmax(0, 1fr) 3rem minmax(0, 1fr); row-gap: .3rem; }
+    .fx-row .slot-match .fx-stage { grid-column: 1 / -1; }
+    .fx-row .slot-match .sm-name { white-space: normal; }
+}

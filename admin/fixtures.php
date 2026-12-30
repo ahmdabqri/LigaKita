@@ -20,10 +20,12 @@
  *   [A] Load rules, groups, venues and published matches
  *   [B] Buttons: [B1] generate, [B2] edit a draft match, [B3] publish,
  *                [B4] discard, [B5] delete published fixtures of a stage
- *   [C] Prepare the draft preview
- *   [D] Generation settings (top card)
- *   [E] Result message and draft preview
- *   [F] Published fixtures with Postpone / Reschedule links
+ *   [C] Prepare the draft preview, [C2] numbers for the band and stage cards
+ *   [B0] Heading band (matches played) and category switch
+ *   [S] One card per stage (published / draft / ready / waiting)
+ *   [D] Generation settings in three parts (stage, start, venues)
+ *   [E] Draft preview: summary, move panel, match days, publish buttons
+ *   [F] Published fixtures by match day with Postpone / Reschedule links
  * ============================================================================
  */
 require __DIR__ . '/../includes/init.php';
@@ -268,87 +270,200 @@ function draft_side(array $draft, int $k, string $side, array $names): string
     return $m[$side . '_label'] ?? 'To be decided';
 }
 
+/* ----------------------------------------------------------------------------
+ *  [C2] Numbers for the heading band, stage cards and the published list
+ * ---------------------------------------------------------------------------- */
+$scores = $logos = [];   // match_id => result row; team name => logo
+if ($cat) {
+    $s = $pdo->prepare('SELECT r.* FROM match_results r JOIN matches m ON m.match_id = r.match_id WHERE m.category_id = ?');
+    $s->execute([$cat['category_id']]);
+    foreach ($s->fetchAll() as $r) {
+        $scores[(int) $r['match_id']] = $r;
+    }
+    $s = $pdo->prepare('SELECT team_name, logo_path FROM teams WHERE category_id = ?');
+    $s->execute([$cat['category_id']]);
+    $logos = array_column($s->fetchAll(), 'logo_path', 'team_name');
+}
+$nPlayed = count(array_filter($published, fn ($m) => $m['status'] === 'completed'));
+$nPub = count($published);
+$nextMatch = null;
+foreach ($published as $m) {
+    if ($m['status'] === 'scheduled' && $m['slot_date'] && (!$nextMatch || $m['slot_date'] . $m['kickoff'] < $nextMatch['slot_date'] . $nextMatch['kickoff'])) {
+        $nextMatch = $m;
+    }
+}
+// Category switch: a tick when the category has published fixtures
+$catList = [];
+if ($comp) {
+    $s = $pdo->prepare('SELECT k.category_id, k.name, EXISTS (SELECT 1 FROM matches m WHERE m.category_id = k.category_id) AS has_fx
+                          FROM categories k WHERE k.competition_id = ? ORDER BY k.name');
+    $s->execute([$comp['competition_id']]);
+    $catList = $s->fetchAll();
+}
+// One card per stage: published / draft / ready / waiting
+$stageInfo = [];
+foreach ($stages as $code => $label) {
+    $rows = array_filter($published, fn ($m) => ($m['stage'] === 'group') === ($code === 'group'));
+    $done = count(array_filter($rows, fn ($m) => $m['status'] === 'completed'));
+    if ($rows) {
+        $st = ['Published', 'st-approved', count($rows) . ' matches · ' . $done . ' played'];
+    } elseif ($draft && $draft['stage'] === $code) {
+        $st = ['Draft ready', 'st-pending', 'Check the draft below, then publish it.'];
+    } elseif (!isset($blocked[$code])) {
+        $st = ['Ready to generate', 'st-pending', 'Choose the first date and venues below.'];
+    } else {
+        $st = ['Waiting', 'st-draft', $blocked[$code]];
+    }
+    $stageInfo[$code] = ['label' => $label, 'icon' => $code === 'knockout' ? 'bi-diagram-3' : ($comp['format'] === 'league' ? 'bi-list-ol' : 'bi-grid-3x2-gap'),
+                         'state' => $st[0], 'cls' => $st[1], 'note' => $st[2], 'rows' => $rows, 'done' => $done];
+}
+$canGenerate = count($blocked) < count($stages);
+// Published list filter: all, group stage or knockout
+$show = in_array($_GET['show'] ?? '', ['group', 'knockout'], true) ? $_GET['show'] : 'all';
+$listed = array_filter($published, fn ($m) => $show === 'all' || ($m['stage'] === 'group') === ($show === 'group'));
+$dayNo = array_flip(array_values(array_unique(array_filter(array_map(fn ($m) => (string) $m['slot_date'], $published)))));
+usort($listed, fn ($a, $b) => [$a['slot_date'] === null, $a['slot_date'], $a['kickoff'], $a['match_no']] <=> [$b['slot_date'] === null, $b['slot_date'], $b['kickoff'], $b['match_no']]);
+$listedDays = [];
+foreach ($listed as $m) {
+    $listedDays[(string) $m['slot_date']][] = $m;
+}
+$stateText = ['scheduled' => 'Scheduled', 'postponed' => 'Postponed', 'completed' => 'Played'];
+
 $pageTitle = 'Fixtures and Brackets';
 $active = 'Fixtures & Brackets';
 $crumb = 'Matches / Fixtures & Brackets';
+$pageCss = ['assets/css/home.css', 'assets/css/manager.css', 'assets/css/admin.css'];
 require __DIR__ . '/../includes/header.php';
-$statusBadge = ['scheduled' => 'text-bg-light border', 'postponed' => 'text-bg-dark', 'completed' => 'text-bg-success'];
 ?>
-<div class="page-head">
-    <h1>Generate Fixtures</h1>
-    <p>The system places every match into a free slot so that no team plays twice at the same time<?= $rules ? ' or more than ' . $rules['max_per_day'] . ' match' . ($rules['max_per_day'] > 1 ? 'es' : '') . ' a day' : '' ?>.</p>
-</div>
+<!-- ===== [B0] Heading band and category switch ===== -->
+<section class="dash-band reg-band">
+    <div class="reg-band-main">
+        <span class="crest crest-lg crest-new rules-crest" aria-hidden="true"><?= $cat ? e($cat['name']) : '<i class="bi bi-calendar3"></i>' ?></span>
+        <div>
+            <p class="dash-kicker">Matches · Fixtures and brackets</p>
+            <h1 class="dash-title"><?= $comp ? e($comp['name']) : 'Fixtures and Brackets' ?></h1>
+            <p class="dash-sub"><?= $cat ? 'Category ' . e($cat['name']) . ' · ' . e(FORMATS[$comp['format']])
+                . ($rules ? ' · max ' . $rules['max_per_day'] . ' match' . ($rules['max_per_day'] > 1 ? 'es' : '') . ' per team a day' . ($rules['min_rest'] ? ', ' . $rules['min_rest'] . ' min rest' : '') : '')
+                : 'The system places every match into a free slot so that no team plays twice at the same time.' ?></p>
+        </div>
+    </div>
+    <?php if ($cat): ?>
+        <div class="adm-progress">
+            <span class="nm-kicker">Matches played</span>
+            <div class="adm-progress-num"><b><?= $nPlayed ?></b><span>of <?= $nPub ?> published</span></div>
+            <div class="sm-bar"><i style="width: <?= $nPub ? round($nPlayed / $nPub * 100) : 0 ?>%"></i></div>
+            <small><?= $nextMatch ? 'Next: ' . date('D j M', strtotime($nextMatch['slot_date'])) . ', ' . format_kickoff($nextMatch['kickoff']) . ' · ' . e(stage_text($nextMatch, $comp['format']))
+                : ($nPub ? ($nPlayed === $nPub ? 'Every published match is played' : 'No scheduled match with a date') : 'Nothing published yet') ?></small>
+        </div>
+    <?php endif; ?>
+</section>
 <?php if (!$comp): need_setup('competition'); elseif (!$cat): need_setup('category'); else: ?>
+<div class="fx-list-head">
+    <h2 class="block-title">Stages of <?= e($cat['name']) ?></h2>
+    <?php if (count($catList) > 1): ?>
+        <nav class="sq-seg" aria-label="Category">
+            <?php foreach ($catList as $k): ?>
+                <a class="<?= (int) $k['category_id'] === (int) $cat['category_id'] ? 'active' : '' ?>" href="?ctx_cat=<?= $k['category_id'] ?>"
+                   title="<?= $k['has_fx'] ? 'Fixtures published' : 'No fixtures yet' ?>"><?= e($k['name']) ?><span><i class="bi <?= $k['has_fx'] ? 'bi-check-circle-fill rs-set' : 'bi-circle rs-unset' ?>"></i></span></a>
+            <?php endforeach; ?>
+        </nav>
+    <?php endif; ?>
+</div>
 
-<!-- [D] Generation settings (Figure 4.11, top card) -->
-<form method="post" class="card mb-4" novalidate id="generate-form">
-    <div class="card-header">Generation settings · <?= e($cat['name']) ?></div>
+<!-- ===== [S] One card per stage the format uses ===== -->
+<div class="stage-grid mb-4">
+    <?php foreach ($stageInfo as $code => $si): ?>
+        <div class="stage-card">
+            <span class="fmt-icon"><i class="bi <?= $si['icon'] ?>"></i></span>
+            <div class="stage-body">
+                <div class="stage-top"><strong><?= e($si['label']) ?></strong><span class="reg-status <?= $si['cls'] ?>"><?= $si['state'] ?></span></div>
+                <p><?= e($si['note']) ?></p>
+                <?php if ($si['rows']): ?>
+                    <div class="sm-bar"><i style="width: <?= round($si['done'] / count($si['rows']) * 100) ?>%"></i></div>
+                <?php endif; ?>
+            </div>
+        </div>
+    <?php endforeach; ?>
+</div>
+
+<?php if (!$venues): ?>
+    <p class="rules-info mb-4"><i class="bi bi-info-circle"></i><span>This competition has no match slots yet. Create them in <a href="<?= url('admin/venues.php?tab=slots') ?>">Venues &amp; Match Slots</a> first.</span></p>
+<?php elseif ($canGenerate || $draft): ?>
+<!-- ===== [D] Generation settings (Figure 4.11, top card) ===== -->
+<form method="post" class="card reg-form mb-4" novalidate id="generate-form">
+    <div class="card-header"><?= $draft ? 'Regenerate fixtures' : 'Generate fixtures' ?></div>
     <div class="card-body">
         <?= csrf_field() ?>
         <input type="hidden" name="action" value="generate">
-        <?php foreach ($blocked as $st => $why): ?>
-            <div class="small text-muted mb-2"><i class="bi bi-info-circle me-1"></i><strong><?= e($stages[$st]) ?>:</strong> <?= e($why) ?></div>
-        <?php endforeach; ?>
-        <?php if (!$venues): ?>
-            <div class="alert alert-warning mb-0">This competition has no match slots yet. Create them in <a href="<?= url('admin/venues.php') ?>">Venues &amp; Match Slots</a> first.</div>
-        <?php else: ?>
-        <div class="row g-3 align-items-start">
-            <div class="col-md-4 col-xl-3">
-                <label class="form-label req" for="stage">Stage</label>
-                <select class="form-select <?= inv($errors, 'stage') ?>" id="stage" name="stage">
-                    <?php foreach ($stages as $code => $label): ?>
-                        <option value="<?= $code ?>" <?= $form['stage'] === $code ? 'selected' : '' ?> <?= isset($blocked[$code]) ? 'disabled' : '' ?>><?= e($label) ?></option>
+        <div class="row g-4">
+            <div class="col-xl-4">
+                <h3 class="form-sec"><i class="bi bi-diagram-2"></i>Stage</h3>
+                <div class="d-grid gap-2">
+                    <?php foreach ($stages as $code => $label): if (isset($blocked[$code]) && !($draft && $draft['stage'] === $code)) continue; ?>
+                        <label class="fmt-card fmt-row">
+                            <input class="visually-hidden" type="radio" name="stage" value="<?= $code ?>" <?= $form['stage'] === $code ? 'checked' : '' ?>>
+                            <span class="fmt-icon"><i class="bi <?= $stageInfo[$code]['icon'] ?>"></i></span>
+                            <span><strong><?= e($label) ?></strong>
+                                <small><?= $code === 'knockout' ? 'Bracket of the ' . ($qualifiers ?? 0) . ' qualifiers. Teams are filled in later.' : count($groups) . ' group' . (count($groups) === 1 ? '' : 's') . ', every team plays the others once.' ?></small></span>
+                            <i class="bi bi-check-circle-fill fmt-tick"></i>
+                        </label>
                     <?php endforeach; ?>
-                </select>
-                <?= err($errors, 'stage') ?>
+                </div>
+                <?= err($errors, 'stage') ? '<div class="text-danger small mt-1">' . e($errors['stage']) . '</div>' : '' ?>
             </div>
-            <div class="col-md-3 col-xl-2">
+            <div class="col-xl-3">
+                <h3 class="form-sec"><i class="bi bi-calendar-event"></i>Start</h3>
                 <label class="form-label req" for="first_date">First match date</label>
                 <input class="form-control <?= inv($errors, 'first_date') ?>" type="date" id="first_date" name="first_date"
                        min="<?= e($comp['start_date']) ?>" max="<?= e($comp['end_date']) ?>" value="<?= e($form['first_date']) ?>">
-                <?= err($errors, 'first_date') ?>
+                <?= err($errors, 'first_date') ?: '<div class="form-text">Competition runs ' . format_date($comp['start_date']) . ' to ' . format_date($comp['end_date']) . '.</div>' ?>
             </div>
-            <div class="col-md-5 col-xl-5">
-                <span class="form-label d-block req">Venues to use</span>
-                <div class="d-flex flex-wrap gap-3">
+            <div class="col-xl-5">
+                <h3 class="form-sec"><i class="bi bi-geo-alt"></i>Venues to use</h3>
+                <div class="venue-picks">
                     <?php foreach ($venues as $v): ?>
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" name="venues[]" value="<?= $v['venue_id'] ?>" id="v<?= $v['venue_id'] ?>" <?= in_array((int) $v['venue_id'], array_map('intval', $form['venues']), true) ? 'checked' : '' ?>>
-                            <label class="form-check-label" for="v<?= $v['venue_id'] ?>"><?= e($v['name']) ?> <small class="text-muted">(<?= $v['n_slot'] ?> slots)</small></label>
-                        </div>
+                        <input class="btn-check" type="checkbox" name="venues[]" value="<?= $v['venue_id'] ?>" id="v<?= $v['venue_id'] ?>" <?= in_array((int) $v['venue_id'], array_map('intval', $form['venues']), true) ? 'checked' : '' ?>>
+                        <label for="v<?= $v['venue_id'] ?>"><i class="bi bi-check-lg"></i><?= e($v['name']) ?><small><?= $v['n_slot'] ?> slots</small></label>
                     <?php endforeach; ?>
                 </div>
-                <?= err($errors, 'venues') ?>
-                <?php if ($rules): ?><div class="form-text">Max <?= $rules['max_per_day'] ?> match<?= $rules['max_per_day'] > 1 ? 'es' : '' ?> per team per day<?= $rules['min_rest'] ? ' · at least ' . $rules['min_rest'] . ' min rest between matches' : '' ?></div><?php endif; ?>
-            </div>
-            <div class="col-xl-2 d-grid align-self-end">
-                <button class="btn btn-primary" type="submit" <?= count($blocked) === count($stages) ? 'disabled' : '' ?>><?= $draft ? 'Regenerate' : 'Generate Fixtures' ?></button>
+                <?= err($errors, 'venues') ? '<div class="text-danger small mt-1">' . e($errors['venues']) . '</div>' : '' ?>
+                <p class="rules-hint mt-2 mb-0">Matches only go into free slots from the first date on. No team plays twice at the same time.</p>
             </div>
         </div>
-        <?php endif; ?>
+    </div>
+    <div class="card-footer reg-actions">
+        <button class="btn btn-gold" type="submit"><i class="bi bi-shuffle"></i> <?= $draft ? 'Regenerate' : 'Generate fixtures' ?></button>
     </div>
 </form>
+<?php endif; ?>
 
-<?php if ($draft): $shown = array_filter($draft['matches'], fn ($m) => $day === '' || ($m['slot']['slot_date'] ?? '') === $day); ?>
-<!-- [E] Result message and draft preview (Figure 4.11, bottom card) -->
-<div class="alert <?= $draft['unplaced'] ? 'alert-warning' : 'alert-success' ?>">
-    <i class="bi <?= $draft['unplaced'] ? 'bi-exclamation-triangle' : 'bi-check-lg' ?> me-1"></i>
-    Generated <?= count($draft['matches']) ?> <?= $draft['stage'] === 'group' ? 'group' : 'knockout' ?> matches
-    over <?= count($draft['dates']) ?> match day<?= count($draft['dates']) === 1 ? '' : 's' ?>
-    (<?= e(implode(', ', array_map(fn ($d) => date('d/m', strtotime($d)), $draft['dates']))) ?>).
-    <?php if ($draft['stage'] === 'knockout'): ?>
-        <?= $draft['qualifiers'] ?> qualifiers in a bracket of <?= $draft['size'] ?><?= $draft['size'] > $draft['qualifiers'] ? ', so the top ' . ($draft['size'] - $draft['qualifiers']) . ' seed(s) get a bye' : '' ?>.
-        The teams are filled in after the group stage (Knockout Progression).
+<?php if ($draft): $shown = array_filter($draft['matches'], fn ($m) => $day === '' || ($m['slot']['slot_date'] ?? '') === $day);
+    $draftDays = [];
+    foreach ($shown as $k => $m) {
+        $draftDays[$m['slot']['slot_date'] ?? ''][$k] = $m;
+    }
+    ksort($draftDays);
+    if (isset($draftDays[''])) { $none = $draftDays['']; unset($draftDays['']); $draftDays[''] = $none; } ?>
+<!-- ===== [E] Draft preview (Figure 4.11, bottom card) ===== -->
+<section class="review-card draft-card mb-4" id="draft-preview">
+    <div class="review-head">
+        <span class="crest crest-lg crest-new" aria-hidden="true"><i class="bi bi-pencil-square"></i></span>
+        <div class="me-auto">
+            <span class="nm-kicker">Draft · not published yet</span>
+            <h2 class="draft-title"><?= count($draft['matches']) ?> <?= $draft['stage'] === 'group' ? ($comp['format'] === 'league' ? 'league' : 'group') : 'knockout' ?> matches over <?= count($draft['dates']) ?> match day<?= count($draft['dates']) === 1 ? '' : 's' ?></h2>
+            <small><?php if ($draft['stage'] === 'knockout'): ?><?= $draft['qualifiers'] ?> qualifiers in a bracket of <?= $draft['size'] ?><?= $draft['size'] > $draft['qualifiers'] ? ', top ' . ($draft['size'] - $draft['qualifiers']) . ' seed(s) get a bye' : '' ?>. Teams are filled in on Knockout Progression.<?php else: ?>Kept until you publish or discard it.<?php endif; ?></small>
+        </div>
+        <span class="reg-status <?= $draft['unplaced'] ? 'st-rejected' : 'st-approved' ?>"><i class="bi <?= $draft['unplaced'] ? 'bi-exclamation-triangle' : 'bi-check-lg' ?>"></i> <?= $draft['unplaced'] ? $draft['unplaced'] . ' without a slot' : 'No clashes' ?></span>
+    </div>
+    <?php if ($draft['unplaced']): ?>
+        <p class="draft-warn"><i class="bi bi-exclamation-triangle"></i><?= $draft['unplaced'] ?> match(es) could not be placed because there are not enough free slots. Add slots in <a href="<?= url('admin/venues.php?tab=slots') ?>">Venues &amp; Match Slots</a>, then press Regenerate.</p>
     <?php endif; ?>
-    <?= $draft['unplaced'] ? '<strong>' . $draft['unplaced'] . ' match(es) could not be placed</strong>: there are not enough free slots. Add slots in <a href="' . url('admin/venues.php') . '">Venues &amp; Match Slots</a>, then press Regenerate.' : 'No clashes found.' ?>
-</div>
 
-<?php if ($editK !== null): $m = $draft['matches'][$editK]; ?>
-<form method="post" class="card mb-4 border-primary" id="move-form">
-    <div class="card-header">Edit match <?= $editK + 1 ?>: <?= e(draft_side($draft, $editK, 'home', $names)) ?> v <?= e(draft_side($draft, $editK, 'away', $names)) ?></div>
-    <div class="card-body row g-3 align-items-end">
+    <?php if ($editK !== null): $m = $draft['matches'][$editK]; ?>
+    <form method="post" class="move-panel" id="move-form">
         <?= csrf_field() ?><input type="hidden" name="k" value="<?= $editK ?>">
-        <div class="col-md-8">
+        <div class="move-what"><span class="slot-no"><?= $editK + 1 ?></span><strong><?= e(draft_side($draft, $editK, 'home', $names)) ?> v <?= e(draft_side($draft, $editK, 'away', $names)) ?></strong></div>
+        <div class="move-pick">
             <label class="form-label" for="slot_id">Move to another free slot</label>
             <select class="form-select" id="slot_id" name="slot_id">
                 <?php foreach ($moveOptions as $id => $o): ?>
@@ -358,95 +473,123 @@ $statusBadge = ['scheduled' => 'text-bg-light border', 'postponed' => 'text-bg-d
                 <?php endforeach; ?>
             </select>
         </div>
-        <div class="col-md-4 d-flex gap-2 justify-content-end">
+        <div class="move-btns">
             <a class="btn btn-outline-secondary" href="<?= url('admin/fixtures.php') ?>">Cancel</a>
-            <?php if ($m['stage'] === 'group'): ?><button class="btn btn-outline-secondary" name="action" value="swap">Swap Home/Away</button><?php endif; ?>
-            <button class="btn btn-primary" name="action" value="move" <?= array_filter($moveOptions, fn ($o) => !$o['problem']) ? '' : 'disabled' ?>>Move Match</button>
+            <?php if ($m['stage'] === 'group'): ?><button class="btn btn-outline-secondary" name="action" value="swap"><i class="bi bi-arrow-left-right"></i> Swap home/away</button><?php endif; ?>
+            <button class="btn btn-ink" name="action" value="move" <?= array_filter($moveOptions, fn ($o) => !$o['problem']) ? '' : 'disabled' ?>>Move match</button>
         </div>
-    </div>
-</form>
-<?php endif; ?>
+    </form>
+    <?php endif; ?>
 
-<div class="card mb-4" id="draft-preview">
-    <div class="card-header d-flex flex-wrap align-items-center gap-2">
-        <span class="me-auto">Preview (draft, not yet published)</span>
-        <form method="get">
-            <select name="day" class="form-select form-select-sm" onchange="this.form.submit()" aria-label="Match day">
-                <option value="">All match days</option>
-                <?php foreach ($draft['dates'] as $i => $d): ?>
-                    <option value="<?= $d ?>" <?= $day === $d ? 'selected' : '' ?>>Match day <?= $i + 1 ?> · <?= format_day($d) ?></option>
-                <?php endforeach; ?>
-            </select>
-        </form>
-    </div>
-    <div class="table-responsive">
-        <table class="table align-middle mb-0">
-            <thead><tr><th>No.</th><th>Date</th><th>Kick-off</th><th>Venue</th><th><?= $draft['stage'] === 'group' ? 'Group' : 'Round' ?></th><th>Home</th><th>Away</th><th></th></tr></thead>
-            <tbody>
-            <?php foreach ($shown as $k => $m): ?>
-                <tr class="<?= $m['slot'] ? '' : 'table-warning' ?> <?= $k === $editK ? 'table-active' : '' ?>">
-                    <td><?= $k + 1 ?></td>
-                    <td class="text-nowrap"><?= $m['slot'] ? format_day($m['slot']['slot_date']) : '<strong>No free slot</strong>' ?></td>
-                    <td><?= format_kickoff($m['slot']['kickoff'] ?? null) ?></td>
-                    <td><?= e($m['slot']['venue'] ?? '–') ?></td>
-                    <td><?= e($m['stage'] === 'group' ? $m['group_name'] : STAGE_NAMES[$m['stage']]) ?></td>
-                    <td><?= e(draft_side($draft, $k, 'home', $names)) ?></td>
-                    <td><?= e(draft_side($draft, $k, 'away', $names)) ?></td>
-                    <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="?edit=<?= $k ?>#move-form">Edit</a></td>
-                </tr>
+    <div class="draft-body">
+        <nav class="day-strip" aria-label="Match day">
+            <a class="day-chip day-all <?= $day === '' ? 'active' : '' ?>" href="?#draft-preview"><b>All</b><small><?= count($draft['matches']) ?> matches</small></a>
+            <?php foreach ($draft['dates'] as $i => $d): $t = strtotime($d); $n = count(array_filter($draft['matches'], fn ($m) => ($m['slot']['slot_date'] ?? '') === $d)); ?>
+                <a class="day-chip <?= $day === $d ? 'active' : '' ?>" href="?day=<?= e($d) ?>#draft-preview">
+                    <span class="dc-dow"><?= date('D', $t) ?></span><b><?= date('j', $t) ?></b><span class="dc-mon"><?= date('M', $t) ?></span>
+                    <small><?= $n ?> match<?= $n === 1 ? '' : 'es' ?></small>
+                </a>
             <?php endforeach; ?>
-            </tbody>
-        </table>
+        </nav>
+        <?php foreach ($draftDays as $d => $rows): ?>
+            <div class="slot-day mb-3">
+                <div class="slot-day-head">
+                    <strong><?= $d ? 'Match day ' . (array_search($d, $draft['dates'], true) + 1) . ' · ' . date('l, j F Y', strtotime($d)) : 'No free slot' ?></strong>
+                    <span><?= count($rows) ?> match<?= count($rows) === 1 ? '' : 'es' ?></span>
+                </div>
+                <ul class="slot-list">
+                    <?php foreach ($rows as $k => $m): $h = draft_side($draft, $k, 'home', $names); $a = draft_side($draft, $k, 'away', $names); ?>
+                        <li class="fx-row <?= $m['slot'] ? 'is-booked' : 'is-none' ?> <?= $k === $editK ? 'is-editing' : '' ?>">
+                            <span class="slot-no"><?= $k + 1 ?></span>
+                            <span class="slot-time"><b><?= format_kickoff($m['slot']['kickoff'] ?? null) ?></b><small><?= e($m['slot']['venue'] ?? 'No slot yet') ?></small></span>
+                            <span class="slot-match">
+                                <span class="adm-cat fx-stage"><?= e($m['stage'] === 'group' ? ($comp['format'] === 'league' ? 'League' : 'Group ' . $m['group_name']) : STAGE_NAMES[$m['stage']]) ?></span>
+                                <span class="sm-team sm-home"><?= team_crest($m['home'] ? $h : null, $logos[$h] ?? null) ?><span class="sm-name"><?= e($h) ?></span></span>
+                                <span class="sm-v">v</span>
+                                <span class="sm-team"><?= team_crest($m['away'] ? $a : null, $logos[$a] ?? null) ?><span class="sm-name"><?= e($a) ?></span></span>
+                            </span>
+                            <span class="fx-act"><a class="btn btn-sm btn-outline-secondary" href="?edit=<?= $k ?>#move-form" title="Move this match" aria-label="Move match <?= $k + 1 ?>"><i class="bi bi-arrows-move"></i></a></span>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            </div>
+        <?php endforeach; ?>
     </div>
-    <div class="card-footer bg-white d-flex flex-wrap align-items-center gap-2">
-        <span class="small text-muted me-auto">Showing <?= count($shown) ?> of <?= count($draft['matches']) ?> matches</span>
-        <form method="post" class="d-inline"><?= csrf_field() ?><button class="btn btn-outline-secondary" name="action" value="discard">Discard Draft</button></form>
-        <button class="btn btn-outline-secondary" type="submit" form="generate-form">Regenerate</button>
+    <div class="reg-actions draft-foot">
+        <span class="rules-hint me-auto">Showing <?= count($shown) ?> of <?= count($draft['matches']) ?> matches. Nothing is saved until you publish.</span>
+        <form method="post" class="d-inline"><?= csrf_field() ?><button class="btn btn-outline-secondary" name="action" value="discard"><i class="bi bi-x-lg"></i> Discard draft</button></form>
+        <button class="btn btn-outline-secondary" type="submit" form="generate-form"><i class="bi bi-shuffle"></i> Regenerate</button>
         <form method="post" class="d-inline" onsubmit="return confirm('Publish these fixtures? They will be shown to the teams and the public.')">
-            <?= csrf_field() ?><button class="btn btn-primary" name="action" value="publish" <?= $draft['unplaced'] ? 'disabled' : '' ?>><i class="bi bi-megaphone me-1"></i>Publish Fixtures</button>
+            <?= csrf_field() ?><button class="btn btn-gold" name="action" value="publish" <?= $draft['unplaced'] ? 'disabled' : '' ?>><i class="bi bi-megaphone"></i> Publish fixtures</button>
         </form>
     </div>
-</div>
+</section>
 <?php endif; ?>
 
-<!-- [F] Published fixtures, with links to lk_5002 Reschedule -->
-<div class="card">
-    <div class="card-header">Published fixtures · <?= e($cat['name']) ?> (<?= count($published) ?>)</div>
-    <div class="table-responsive">
-        <table class="table align-middle mb-0">
-            <thead><tr><th>No.</th><th>Date</th><th>Kick-off</th><th>Venue</th><th>Stage</th><th>Home</th><th>Away</th><th>Status</th><th></th></tr></thead>
-            <tbody>
-            <?php if (!$published): ?><tr><td colspan="9" class="text-center text-muted py-4">No fixtures have been published for <?= e($cat['name']) ?> yet.</td></tr><?php endif; ?>
-            <?php foreach ($published as $m): ?>
-                <tr>
-                    <td><?= $m['match_no'] ?></td>
-                    <td class="text-nowrap"><?= format_day($m['slot_date']) ?></td>
-                    <td><?= format_kickoff($m['kickoff']) ?></td>
-                    <td><?= e($m['venue'] ?? '–') ?></td>
-                    <td><?= e(stage_text($m, $comp['format'])) ?></td>
-                    <td><?= e(side_name($m, 'home', $published, $koLabels)) ?></td>
-                    <td><?= e(side_name($m, 'away', $published, $koLabels)) ?></td>
-                    <td><span class="badge <?= $statusBadge[$m['status']] ?>"><?= ucfirst($m['status']) ?></span></td>
-                    <td class="text-end text-nowrap">
-                        <?php if ($m['status'] !== 'completed'): ?>
-                            <a class="btn btn-sm btn-outline-secondary" href="<?= url('admin/reschedule.php?match=' . $m['match_id']) ?>"><?= $m['status'] === 'postponed' ? 'Reschedule' : 'Postpone' ?></a>
-                        <?php endif; ?>
-                    </td>
-                </tr>
+<!-- ===== [F] Published fixtures, by match day, with links to lk_5002 Reschedule ===== -->
+<h2 class="block-title" id="published">Published fixtures</h2>
+<?php if (!$published): ?>
+    <p class="block-empty">No fixtures have been published for <?= e($cat['name']) ?> yet.</p>
+<?php else: ?>
+    <?php if (count($stageInfo) > 1): ?>
+    <div class="rules-tabbar page-bar mb-3">
+        <ul class="nav rules-tabs page-tabs">
+            <li class="nav-item"><a class="nav-link <?= $show === 'all' ? 'active' : '' ?>" href="?show=all#published"><i class="bi bi-list-ul"></i>All <span class="tab-count"><?= $nPub ?></span></a></li>
+            <?php foreach ($stageInfo as $code => $si): ?>
+                <li class="nav-item"><a class="nav-link <?= $show === $code ? 'active' : '' ?>" href="?show=<?= $code ?>#published"><i class="bi <?= $si['icon'] ?>"></i><?= $code === 'group' ? 'Group stage' : 'Knockout' ?> <span class="tab-count"><?= count($si['rows']) ?></span></a></li>
             <?php endforeach; ?>
-            </tbody>
-        </table>
+        </ul>
     </div>
-    <?php if ($published): ?>
-    <div class="card-footer bg-white text-end">
-        <?php foreach (['knockout' => $hasKoMatches, 'group' => $hasGroupMatches] as $st => $has): if (!$has) continue; ?>
-            <form method="post" class="d-inline" onsubmit="return confirm('Delete all <?= $st ?> matches of <?= e($cat['name']) ?>? This can only be done before any of them is played.')">
+    <?php endif; ?>
+    <?php if (!$listed): ?>
+        <p class="block-empty">No <?= $show === 'group' ? 'group stage' : 'knockout' ?> fixtures published yet.</p>
+    <?php endif; ?>
+    <?php foreach ($listedDays as $d => $rows): $nDone = count(array_filter($rows, fn ($m) => $m['status'] === 'completed')); ?>
+        <div class="slot-day mb-3">
+            <div class="slot-day-head">
+                <strong><?= $d !== '' ? 'Match day ' . ($dayNo[$d] + 1) . ' · ' . date('l, j F Y', strtotime($d)) : 'Waiting for a new date' ?></strong>
+                <span><?= count($rows) ?> match<?= count($rows) === 1 ? '' : 'es' ?><?= $d !== '' ? ' · ' . ($nDone === count($rows) ? 'all played' : $nDone . ' played') : '' ?></span>
+            </div>
+            <ul class="slot-list">
+                <?php foreach ($rows as $m):
+                    $h = side_name($m, 'home', $published, $koLabels); $a = side_name($m, 'away', $published, $koLabels);
+                    $r = $scores[(int) $m['match_id']] ?? null;
+                    $state = ['scheduled' => 'booked', 'postponed' => 'postponed', 'completed' => 'played'][$m['status']]; ?>
+                    <li class="fx-row is-<?= $state ?>">
+                        <span class="slot-no"><?= $m['match_no'] ?></span>
+                        <span class="slot-time"><b><?= format_kickoff($m['kickoff']) ?></b><small><?= e($m['venue'] ?? 'Slot freed') ?></small></span>
+                        <span class="slot-match">
+                            <span class="adm-cat fx-stage"><?= e(stage_text($m, $comp['format'])) ?></span>
+                            <span class="sm-team sm-home"><?= team_crest($m['home_name'], $logos[$m['home_name']] ?? null) ?><span class="sm-name"><?= e($h) ?></span></span>
+                            <?php if ($r): [$hs, $as] = $r['home_score_et'] !== null ? [$r['home_score_et'], $r['away_score_et']] : [$r['home_score'], $r['away_score']]; ?>
+                                <span class="adm-score"><b><?= $hs ?>–<?= $as ?></b><?= $r['home_pens'] !== null ? '<small>' . $r['home_pens'] . '–' . $r['away_pens'] . ' pens</small>' : ($r['home_score_et'] !== null ? '<small>aet</small>' : '') ?></span>
+                            <?php else: ?>
+                                <span class="sm-v">v</span>
+                            <?php endif; ?>
+                            <span class="sm-team"><?= team_crest($m['away_name'], $logos[$m['away_name']] ?? null) ?><span class="sm-name"><?= e($a) ?></span></span>
+                        </span>
+                        <span class="slot-state"><?= $stateText[$m['status']] ?></span>
+                        <span class="fx-act">
+                            <?php if ($m['status'] !== 'completed'): ?>
+                                <a class="btn btn-sm <?= $m['status'] === 'postponed' ? 'btn-ink' : 'btn-outline-secondary' ?>" href="<?= url('admin/reschedule.php?match=' . $m['match_id']) ?>"><?= $m['status'] === 'postponed' ? 'Reschedule' : 'Postpone' ?></a>
+                            <?php endif; ?>
+                        </span>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        </div>
+    <?php endforeach; ?>
+
+    <div class="fx-foot">
+        <p class="rules-hint mb-0"><i class="bi bi-info-circle me-1"></i>Fixtures of a stage can be deleted only before any of its matches is played<?= $hasKoMatches && $hasGroupMatches ? ', and the knockout bracket goes first' : '' ?>.</p>
+        <?php foreach (['knockout' => $hasKoMatches, 'group' => $hasGroupMatches] as $st => $has):
+            if (!$has || ($stageInfo[$st]['done'] ?? 0) > 0 || ($st === 'group' && $hasKoMatches)) continue; ?>
+            <form method="post" class="d-inline" onsubmit="return confirm('Delete all <?= $st ?> matches of <?= e($cat['name']) ?>? Their slots become free again.')">
                 <?= csrf_field() ?><input type="hidden" name="action" value="delete_stage"><input type="hidden" name="stage" value="<?= $st ?>">
-                <button class="btn btn-sm btn-outline-danger">Delete <?= $st === 'group' ? 'group stage' : 'knockout' ?> fixtures</button>
+                <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Delete <?= $st === 'group' ? ($comp['format'] === 'league' ? 'league' : 'group stage') : 'knockout' ?> fixtures</button>
             </form>
         <?php endforeach; ?>
     </div>
-    <?php endif; ?>
-</div>
+<?php endif; ?>
 <?php endif; ?>
 <?php require __DIR__ . '/../includes/footer.php'; ?>
