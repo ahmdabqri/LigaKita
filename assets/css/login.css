@@ -1,0 +1,56 @@
+/* ============================================================================
+ *  Login page (lk_1001, login.php) - same look as the home page
+ *  [A] Split layout   [B] Pitch panel   [C] Form   [D] Small screens
+ *  Fonts and colours (--cond, --ink, --gold) come from public.css.
+ * ============================================================================ */
+
+/* [A] Split layout: pitch on the left, form on the right, full screen */
+body.login-page { background: #fafbfc; min-height: 100vh; }
+.login-split { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); min-height: 100vh; }
+
+/* [B] Pitch panel: mown stripes, chalk boundary, gold underline under the panel */
+.login-pitch { position: relative; overflow: hidden; color: #fff; padding: 2.25rem 3rem; display: flex; flex-direction: column;
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 800' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='white' stroke-opacity='.16' stroke-width='3' vector-effect='non-scaling-stroke'%3E%3Crect x='18' y='18' width='564' height='764' vector-effect='non-scaling-stroke'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat,
+        repeating-linear-gradient(90deg, #0f4a2e 0 80px, #11522f 80px 160px); }
+.login-pitch .nav-brand { position: relative; z-index: 2; align-self: flex-start; margin: .5rem 0 0 .5rem; }
+.login-pitch-copy { position: relative; z-index: 2; margin-top: auto; max-width: 30rem; padding: 0 .5rem; }
+.login-kicker { font-family: var(--cond); font-weight: 600; text-transform: uppercase; letter-spacing: .12em; color: var(--gold); margin-bottom: .5rem; font-size: .95rem; }
+.login-title { font-family: var(--cond); font-weight: 700; text-transform: uppercase; font-size: clamp(2.8rem, 6vw, 5.2rem); line-height: .92; margin-bottom: 1rem; }
+.login-title span { color: var(--gold); }
+.login-text { color: #cfe1d6; margin: 0 0 1rem; max-width: 26rem; }
+.login-art { position: absolute; z-index: 1; right: 5%; top: 9%; width: min(56%, 440px); height: auto; filter: drop-shadow(0 18px 22px rgba(0, 0, 0, .35)); pointer-events: none; }
+
+/* [C] Form */
+.login-panel { display: flex; align-items: center; justify-content: center; padding: 2.5rem 1.5rem; }
+.login-box { width: 100%; max-width: 400px; }
+.login-panel .login-kicker { color: #0f4a2e; }
+.login-heading { font-family: var(--cond); font-weight: 700; text-transform: uppercase; font-size: 2.4rem; line-height: 1; color: var(--ink); margin-bottom: .5rem; }
+.login-sub { color: #6c757d; margin-bottom: 1.75rem; }
+.login-box .form-label { font-weight: 600; font-size: .85rem; color: #343a40; }
+.login-field { position: relative; }
+.login-field > i { position: absolute; left: .95rem; top: 50%; transform: translateY(-50%); color: #8a9097; pointer-events: none; }
+.login-field .form-control { padding: .7rem 2.75rem .7rem 2.6rem; border-radius: 10px; border-color: #d6dbe0; background: #fff; }
+.login-field .form-control:focus { border-color: var(--gold); box-shadow: 0 0 0 .2rem rgba(242, 194, 48, .25); }
+.login-eye { position: absolute; right: .4rem; top: 50%; transform: translateY(-50%); border: 0; background: none; color: #6c757d; padding: .35rem .55rem; border-radius: 8px; }
+.login-eye:hover, .login-eye:focus-visible { color: var(--ink); background: #eef1f3; }
+.login-options { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem 1rem; margin-bottom: 1.5rem; font-size: .875rem; }
+.login-box .form-check-input:checked { background-color: #0f4a2e; border-color: #0f4a2e; }
+.login-btn { background: var(--gold); color: var(--ink); font-weight: 700; padding: .75rem 1rem; border-radius: 10px; border: 0; letter-spacing: .02em; }
+.login-btn:hover, .login-btn:focus { background: #ffd24a; color: var(--ink); }
+.login-btn i { transition: transform .2s; }
+.login-btn:hover i { transform: translateX(4px); }
+.login-back { display: inline-block; margin-top: 1.75rem; color: #0f4a2e; font-weight: 600; text-decoration: none; font-size: .9rem; }
+.login-back:hover { color: var(--ink); text-decoration: underline; }
+
+/* [D] Small screens: the pitch becomes a short band on top, without the artwork */
+@media (max-width: 991.98px) {
+    .login-split { grid-template-columns: 1fr; min-height: 0; }
+    .login-pitch { padding: 1.5rem 1.25rem 1.75rem; background: repeating-linear-gradient(90deg, #0f4a2e 0 80px, #11522f 80px 160px); border-bottom: 3px solid var(--gold); }
+    .login-pitch .nav-brand { margin: 0; }
+    .login-pitch-copy { margin-top: 1.5rem; padding: 0; }
+    .login-title { font-size: 2.6rem; }
+    .login-text { display: none; }
+    .login-art { display: none; }
+    .login-panel { padding: 2rem 1.25rem 3rem; }
+}

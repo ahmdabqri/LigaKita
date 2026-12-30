@@ -11,7 +11,7 @@
  *  Sections in this file (search for the letter, e.g. "[B]"):
  *   [A] Already logged in: go straight to the dashboard
  *   [B] Check the username and password (Login button)
- *   [C] Login screen (HTML)
+ *   [C] Login screen (HTML): [C1] pitch panel, [C2] form. Styles: assets/css/login.css
  * ============================================================================
  */
 require __DIR__ . '/includes/init.php';
@@ -66,7 +66,7 @@ if (is_post()) {
     }
 }
 ?>
-<!-- ===== [C] Login screen (HTML) ===== -->
+<!-- ===== [C] Login screen (HTML): pitch panel on the left, form on the right ===== -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -76,41 +76,79 @@ if (is_post()) {
     <link href="<?= url('assets/vendor/bootstrap/css/bootstrap.min.css') ?>" rel="stylesheet">
     <link href="<?= url('assets/vendor/bootstrap-icons/bootstrap-icons.min.css') ?>" rel="stylesheet">
     <link href="<?= url('assets/css/app.css') ?>" rel="stylesheet">
+    <link href="<?= url('assets/css/public.css') ?>" rel="stylesheet">
+    <link href="<?= url('assets/css/login.css') ?>" rel="stylesheet">
 </head>
-<body class="login-page d-flex align-items-center justify-content-center p-3">
-<div class="card shadow-sm" style="width: 100%; max-width: 400px;">
-    <div class="card-body p-4">
-        <div class="text-center mb-4">
-            <span class="brand-logo mb-2" style="width:56px;height:56px;font-size:1.6rem"><i class="bi bi-trophy-fill"></i></span>
-            <h1 class="h4 fw-bold mb-0">LigaKita</h1>
-            <div class="text-muted small">Football Tournament Management System</div>
+<body class="login-page">
+<main class="login-split">
+    <!-- [C1] Pitch panel: brand, headline and the player artwork (same look as the home page) -->
+    <section class="login-pitch">
+        <a class="nav-brand" href="<?= url('index.php') ?>"><span class="nav-badge"><i class="bi bi-trophy-fill"></i></span><span class="nav-word">Liga<b>Kita</b></span></a>
+        <div class="login-pitch-copy">
+            <p class="login-kicker">Committee &amp; team managers</p>
+            <h1 class="login-title">Matchday<br>starts <span>here.</span></h1>
+            <p class="login-text">Set up tournaments, register your squad, record results and follow every table as it changes.</p>
         </div>
-        <?php foreach (take_flashes() as $f): ?>
-            <div class="alert alert-<?= e($f['type']) ?> py-2"><?= $f['message'] ?></div>
-        <?php endforeach; ?>
-        <?php if ($error): ?>
-            <div class="alert alert-danger py-2"><i class="bi bi-exclamation-circle me-1"></i><?= e($error) ?></div>
-        <?php endif; ?>
-        <form method="post" novalidate>
-            <?= csrf_field() ?>
-            <div class="mb-3">
-                <label class="form-label req" for="username">Username</label>
-                <input class="form-control" id="username" name="username" value="<?= e($username) ?>" placeholder="Enter your username" autofocus required>
-            </div>
-            <div class="mb-3">
-                <label class="form-label req" for="password">Password</label>
-                <input class="form-control" id="password" name="password" type="password" required>
-            </div>
-            <div class="form-check mb-3">
-                <input class="form-check-input" type="checkbox" id="remember" name="remember" value="1">
-                <label class="form-check-label" for="remember">Remember me</label>
-            </div>
-            <button class="btn btn-primary w-100" type="submit">Log In</button>
-        </form>
-        <hr>
-        <div class="text-center small"><a href="<?= url('index.php') ?>" class="text-decoration-none">View fixtures and standings without logging in <i class="bi bi-arrow-right"></i></a></div>
-        <div class="text-center small text-muted mt-2">Forgot your password? Ask the committee to reset it.</div>
-    </div>
-</div>
+        <img class="login-art" src="<?= url('assets/img/hero-player.png') ?>" alt="" width="1018" height="1048" aria-hidden="true">
+    </section>
+
+    <!-- [C2] Login form -->
+    <section class="login-panel">
+        <div class="login-box">
+            <p class="login-kicker">Welcome back</p>
+            <h2 class="login-heading">Log in to LigaKita</h2>
+            <p class="login-sub">Use the username and password given by the tournament committee.</p>
+
+            <?php foreach (take_flashes() as $f): ?>
+                <div class="alert alert-<?= e($f['type']) ?> py-2"><?= $f['message'] ?></div>
+            <?php endforeach; ?>
+            <?php if ($error): ?>
+                <div class="alert alert-danger py-2"><i class="bi bi-exclamation-circle me-1"></i><?= e($error) ?></div>
+            <?php endif; ?>
+
+            <form method="post" novalidate>
+                <?= csrf_field() ?>
+                <div class="mb-3">
+                    <label class="form-label req" for="username">Username</label>
+                    <div class="login-field">
+                        <i class="bi bi-person"></i>
+                        <input class="form-control" id="username" name="username" value="<?= e($username) ?>" placeholder="Enter your username" autocomplete="username" autofocus required>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label req" for="password">Password</label>
+                    <div class="login-field">
+                        <i class="bi bi-lock"></i>
+                        <input class="form-control" id="password" name="password" type="password" placeholder="Enter your password" autocomplete="current-password" required>
+                        <button class="login-eye" type="button" id="toggle-pw" aria-label="Show password" aria-pressed="false"><i class="bi bi-eye"></i></button>
+                    </div>
+                </div>
+                <div class="login-options">
+                    <div class="form-check m-0">
+                        <input class="form-check-input" type="checkbox" id="remember" name="remember" value="1">
+                        <label class="form-check-label" for="remember">Remember me</label>
+                    </div>
+                    <span class="text-muted" title="Ask the committee to reset it">Forgot password? Ask the committee.</span>
+                </div>
+                <button class="btn login-btn w-100" type="submit">Log In <i class="bi bi-arrow-right ms-1"></i></button>
+            </form>
+
+            <a class="login-back" href="<?= url('index.php') ?>"><i class="bi bi-arrow-left me-1"></i>Back to fixtures and standings</a>
+        </div>
+    </section>
+</main>
+<script>
+// Show / hide the password
+(() => {
+    const btn = document.getElementById('toggle-pw'), pw = document.getElementById('password');
+    btn.addEventListener('click', () => {
+        const show = pw.type === 'password';
+        pw.type = show ? 'text' : 'password';
+        btn.setAttribute('aria-pressed', show);
+        btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        btn.firstElementChild.className = show ? 'bi bi-eye-slash' : 'bi bi-eye';
+    });
+})();
+</script>
 </body>
 </html>
