@@ -136,7 +136,7 @@ $stmt->execute($params);
 $total = (int) $stmt->fetchColumn();
 $pages = max(1, (int) ceil($total / $perPage));
 $page = min($page, $pages);
-$stmt = $pdo->prepare("SELECT u.*, (SELECT COUNT(*) FROM teams t WHERE t.manager_id = u.user_id) AS n_team FROM users u
+$stmt = $pdo->prepare("SELECT u.* FROM users u
                         WHERE $where ORDER BY full_name LIMIT $perPage OFFSET " . (($page - 1) * $perPage));
 $stmt->execute($params);
 $accounts = $stmt->fetchAll();
@@ -202,7 +202,6 @@ function field(string $name, string $label, array $form, array $errors, bool $re
                 <div class="acc-name"><strong><?= e($a['full_name']) ?></strong><span><?= e($a['club_name'] ?: '–') ?></span></div>
                 <div class="acc-login"><code><?= e($a['username']) ?></code><?php if ($a['must_change_pw']): ?><small><i class="bi bi-key"></i> Temporary password</small><?php endif; ?></div>
                 <div class="acc-contact"><span><i class="bi bi-telephone"></i><?= e($a['phone']) ?></span><?php if ($a['email']): ?><span><i class="bi bi-envelope"></i><?= e($a['email']) ?></span><?php endif; ?></div>
-                <div class="acc-teams"><b><?= (int) $a['n_team'] ?></b><span>team<?= $a['n_team'] == 1 ? '' : 's' ?></span></div>
                 <span class="acc-state <?= $on ? 'is-on' : 'is-off' ?>"><?= $on ? 'Active' : 'Inactive' ?></span>
                 <div class="acc-actions">
                     <a class="btn btn-sm btn-outline-secondary" href="?edit=<?= $a['user_id'] ?>#acc-form" title="Edit" aria-label="Edit <?= e($a['full_name']) ?>"><i class="bi bi-pencil"></i></a>

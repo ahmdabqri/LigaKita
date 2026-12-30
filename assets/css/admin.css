@@ -409,7 +409,7 @@ a.nav-link .tab-count { text-decoration: none; }
 .acc-clear { position: absolute; right: .75rem; color: var(--bs-secondary-color); font-size: .8rem; }
 .acc-new { order: 3; }
 .acc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
-.acc-row { display: grid; grid-template-columns: auto minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.2fr) 4rem 5.5rem 11rem; align-items: center; gap: 1rem;
+.acc-row { display: grid; grid-template-columns: auto minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.2fr) 5.5rem 11rem; align-items: center; gap: 1rem;
     background: #fff; border: 1px solid var(--lk-border); border-radius: 12px; padding: .65rem 1rem; }
 .acc-row.is-editing { box-shadow: 0 0 0 2px var(--gold); border-color: transparent; }
 .acc-row.is-off { background: #fafbfa; }
@@ -425,9 +425,6 @@ a.nav-link .tab-count { text-decoration: none; }
 .acc-contact { display: flex; flex-direction: column; gap: .1rem; font-size: .8rem; color: #3d4a43; min-width: 0; }
 .acc-contact span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .acc-contact i { color: var(--lk-green-dark); margin-right: .35rem; }
-.acc-teams { display: flex; flex-direction: column; align-items: center; line-height: 1.05; }
-.acc-teams b { font-family: var(--cond); font-size: 1.3rem; }
-.acc-teams span { font-size: .68rem; color: var(--bs-secondary-color); }
 .acc-state { justify-self: start; font-family: var(--cond); font-weight: 700; font-size: .74rem; text-transform: uppercase; letter-spacing: .07em; padding: .2rem .6rem; border-radius: 999px; }
 .acc-state.is-on { color: #198754; background: #e6f4ea; }
 .acc-state.is-off { color: #5c6670; background: #eef0f2; }
@@ -440,7 +437,7 @@ a.nav-link .tab-count { text-decoration: none; }
 @media (max-width: 1199.98px) {
     .acc-row { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "av name state" "av login actions"; row-gap: .45rem; }
     .acc-avatar { grid-area: av; } .acc-name { grid-area: name; } .acc-login { grid-area: login; } .acc-state { grid-area: state; justify-self: end; } .acc-actions { grid-area: actions; }
-    .acc-contact, .acc-teams { display: none; }
+    .acc-contact { display: none; }
 }
 @media (max-width: 575.98px) {
     .acc-search { width: 100%; }
