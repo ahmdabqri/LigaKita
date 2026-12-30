@@ -169,8 +169,7 @@ $today = date('Y-m-d');
             $full = $c['n_approved'] >= $c['max_teams'];
             $open = !$full && $c['reg_closes'] >= $today;
             [$regText, $regCls] = $full ? ['Full', 'is-full'] : ($open ? ['Registration open', 'is-open'] : ['Registration closed', 'is-closed']);
-            $pct = min(100, round($c['n_approved'] / max(1, $c['max_teams']) * 100));
-            $waiting = $c['n_team'] - $c['n_approved']; ?>
+            $pct = min(100, round($c['n_approved'] / max(1, $c['max_teams']) * 100)); ?>
             <article class="cat-card <?= (int) $c['category_id'] === $editId ? 'is-editing' : '' ?>">
                 <div class="cat-head">
                     <span class="adm-cat"><?= e($c['name']) ?></span>
@@ -188,7 +187,6 @@ $today = date('Y-m-d');
                 <div class="cat-teams">
                     <div class="cat-teams-top"><span>Teams approved</span><b><?= $c['n_approved'] ?><small>/<?= $c['max_teams'] ?></small></b></div>
                     <div class="sm-bar"><i style="width: <?= $pct ?>%"></i></div>
-                    <?php if ($waiting > 0): ?><a class="cat-wait" href="<?= url('admin/registrations.php?ctx_cat=' . $c['category_id']) ?>">+<?= $waiting ?> not approved yet</a><?php endif; ?>
                 </div>
                 <div class="cat-foot">
                     <?php if ($c['has_rules']): ?>

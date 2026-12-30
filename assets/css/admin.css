@@ -147,8 +147,6 @@
 .cat-teams-top small { font-size: .95rem; color: var(--bs-secondary-color); }
 .cat-teams .sm-bar { position: relative; height: 6px; border-radius: 3px; background: #edf0ee; }
 .cat-teams .sm-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--lk-green); }
-.cat-wait { display: inline-block; margin-top: .35rem; font-size: .78rem; font-weight: 600; color: #8a6a00; text-decoration: none; }
-.cat-wait:hover { text-decoration: underline; }
 .cat-foot { margin-top: auto; display: flex; align-items: center; gap: .4rem; padding-top: .75rem; border-top: 1px solid #eef1ef; }
 .cat-foot .btn { font-weight: 600; }
 .cat-rules { font-size: .84rem; font-weight: 600; color: #b02a37; text-decoration: none; }
