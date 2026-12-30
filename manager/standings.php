@@ -17,8 +17,8 @@
  *   [B0] Heading band: team, group and place
  *   [B] Table of the team's group (or the league table), full columns
  *   [C] Other groups, short columns
- *   [D] Under the tables: where the team stands, best third places, key,
- *       top scorers (two cards per row)
+ *   [D] Under the tables: where the team stands, best third places,
+ *       top scorers (two cards per row); the key is a note under the table
  *  Styles: assets/css/console.css, home.css (crests), manager.css
  * ============================================================================
  */
@@ -166,8 +166,9 @@ $table = function (array $g, bool $full) use ($league, $qualifyIds, $teamId, $q,
             <?php endif; ?>
             <?php if ($league): ?>
                 <div class="mt-3 st-key"><?php render_league_note($rules); ?></div>
-            <?php elseif ($q && $myGroup): ?>
-                <p class="st-legend"><span><i class="st-sw st-sw-q"></i>Qualifying place<?= $b ? ' (incl. best ' . ordinal($q + 1) . ' places now)' : '' ?></span><span><i class="st-sw st-sw-line"></i>Qualifying line</span><span><i class="st-sw st-sw-me"></i>Your team</span></p>
+            <?php else: ?>
+                <?php if ($q && $myGroup): ?><p class="st-legend"><span><i class="st-sw st-sw-q"></i>Qualifying place<?= $b ? ' (incl. best ' . ordinal($q + 1) . ' places now)' : '' ?></span><span><i class="st-sw st-sw-line"></i>Qualifying line</span><span><i class="st-sw st-sw-me"></i>Your team</span></p><?php endif; ?>
+                <div class="mt-3 st-key"><?php render_group_note($rules); ?></div>
             <?php endif; ?>
         </section>
 
@@ -182,9 +183,10 @@ $table = function (array $g, bool $full) use ($league, $qualifyIds, $teamId, $q,
         <?php endif; ?>
 
 <!-- ===== [D] Under the tables: where the team stands, best third places, key, top scorers ===== -->
+<?php $cardCol = ((int) (bool) $me + (int) (bool) $bestRace + 1) === 3 ? 'col-lg-6 col-xl-4' : 'col-lg-6'; ?>
 <div class="row g-4 st-info">
         <?php if ($me): ?>
-            <div class="col-lg-6"><div class="card h-100" id="where-you-stand">
+            <div class="<?= $cardCol ?>"><div class="card h-100" id="where-you-stand">
                 <div class="card-header"><?= $groupDone ? 'Final standing' : 'Where you stand' ?></div>
                 <ul class="st-gaps">
                     <li><span>Matches left<?= $league ? '' : ' in the group' ?></span><b><?= $left ?></b></li>
@@ -200,7 +202,7 @@ $table = function (array $g, bool $full) use ($league, $qualifyIds, $teamId, $q,
         <?php endif; ?>
 
         <?php if ($bestRace): ?>
-            <div class="col-lg-6"><div class="card h-100" id="best-thirds">
+            <div class="<?= $cardCol ?>"><div class="card h-100" id="best-thirds">
                 <div class="card-header">Best <?= ordinal($q + 1) ?>-placed teams</div>
                 <ol class="st-race">
                     <?php foreach ($bestRace as $i => $r): ?>
@@ -218,9 +220,7 @@ $table = function (array $g, bool $full) use ($league, $qualifyIds, $teamId, $q,
             </div></div>
         <?php endif; ?>
 
-        <?php if (!$league): ?><div class="col-lg-6 st-key"><?php render_standings_key($comp, $rules); ?></div><?php endif; ?>
-
-        <div class="col-lg-6"><div class="card h-100" id="top-scorers">
+        <div class="<?= $cardCol ?>"><div class="card h-100" id="top-scorers">
             <div class="card-header">Top scorers</div>
             <?php if (!$scorers): ?>
                 <div class="card-body text-muted">No goals scored yet.</div>

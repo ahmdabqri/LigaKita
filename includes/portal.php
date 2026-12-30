@@ -319,6 +319,24 @@ function render_league_note(?array $rules): void
     <?php
 }
 
+/** Group stage: points, tie-break order, who qualifies and the form key as one small note under the table. */
+function render_group_note(?array $rules): void
+{
+    $q = (int) ($rules['qualify_per_group'] ?? 0);
+    $b = (int) ($rules['best_thirds'] ?? 0);
+    $order = array_map(fn ($c) => TIEBREAKS[$c] ?? $c, array_filter(explode(',', (string) ($rules['tiebreak_order'] ?? ''))));
+    $order[] = 'Penalty shoot-out, if still level';
+    $steps = array_map(fn ($i, $o) => ($i + 1) . '. ' . $o, array_keys($order), $order);
+    $next = $q === 1 ? 'runners-up' : ordinal($q + 1) . '-placed teams';
+    ?>
+    <p class="small text-muted mb-0 league-note" id="standings-key"><i class="bi bi-info-circle me-1"></i>
+        <strong>Points:</strong> win <?= (int) ($rules['pts_win'] ?? 3) ?>, draw <?= (int) ($rules['pts_draw'] ?? 1) ?>, loss <?= (int) ($rules['pts_loss'] ?? 0) ?>.
+        <strong>Teams level on points</strong> are ranked by <?= e(implode(', ', $steps)) ?>.
+        <?php if ($q): ?><strong>Qualify:</strong> <?= $q === 1 ? 'group winners' : 'top ' . $q . ' of each group' ?><?= $b ? ', plus the best ' . $b . ' ' . e($next) . ' (ranked by points, goal difference, then goals scored)' : '' ?>.<?php endif; ?>
+        <strong>Form:</strong> last <?= FORM_MATCHES ?> matches, latest on the right (W win, D draw, L loss).</p>
+    <?php
+}
+
 /** The "Key and tie-break order" card that goes with the group tables. */
 function render_standings_key(array $comp, ?array $rules): void
 {
