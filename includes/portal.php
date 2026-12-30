@@ -343,8 +343,10 @@ function render_standings_key(array $comp, ?array $rules): void
     <?php
 }
 
-/** The knockout bracket (Figure 4.19): one column per round, scores, winners in bold, the champion. */
-function render_bracket(PDO $pdo, array $comp, array $cat, ?array $rules): void
+/** The knockout bracket (Figure 4.19): one column per round, scores, winners in bold, the champion.
+ *  $highlight: a team_id whose matches are marked (team manager view); $crests: team badges by the names;
+ *  $maybe: [match_id, 'home'|'away'], a place not filled yet that the team would take (marked with a dashed line). */
+function render_bracket(PDO $pdo, array $comp, array $cat, ?array $rules, int $highlight = 0, bool $crests = false, ?array $maybe = null): void
 {
     $all = category_matches($pdo, (int) $cat['category_id']);
     $sizes = ['r16' => 16, 'qf' => 8, 'sf' => 4, 'final' => 2];
@@ -397,10 +399,10 @@ function render_bracket(PDO $pdo, array $comp, array $cat, ?array $rules): void
                         // line goes down from the upper match of a pair and up from the lower one.
                         $line = ($m['next_match_id'] ? ' feeds' . ($pos % 2 ? ' feeds-up' : ' feeds-down') : '') . (isset($feeders[$id]) ? ' fed' : ''); ?>
                         <div class="bracket-cell<?= $line ?>" style="grid-column: <?= $r + 1 ?>; grid-row: <?= $pos * 2 ** $r + 2 ?> / span <?= 2 ** $r ?>">
-                            <div class="bracket-match" data-match="<?= $m['match_no'] ?>">
+                            <div class="bracket-match <?= $highlight && in_array($highlight, [(int) $m['home_team_id'], (int) $m['away_team_id']], true) ? 'is-ours' : '' ?>" data-match="<?= $m['match_no'] ?>">
                                 <?php foreach (['home', 'away'] as $side): ?>
-                                    <div class="bracket-team <?= $w === $side ? 'fw-bold' : '' ?> <?= $m[$side . '_name'] ? '' : 'text-muted' ?>">
-                                        <span class="text-truncate"><?= e(side_name($m, $side, $all, $labels)) ?></span>
+                                    <div class="bracket-team <?= $w === $side ? 'fw-bold is-winner' : ($w ? 'is-loser' : '') ?> <?= $m[$side . '_name'] ? '' : 'text-muted' ?> <?= $highlight && (int) $m[$side . '_team_id'] === $highlight ? 'is-us' : '' ?> <?= $maybe === [(int) $id, $side] ? 'is-maybe' : '' ?>">
+                                        <span class="text-truncate"><?= $crests ? team_crest($m[$side . '_name']) : '' ?><?= e(side_name($m, $side, $all, $labels)) ?></span>
                                         <span><?= $res ? ($res[$side . '_score_et'] ?? $res[$side . '_score']) . ($res['home_pens'] !== null ? ' (' . $res[$side . '_pens'] . ')' : '') : '–' ?></span>
                                     </div>
                                 <?php endforeach; ?>
