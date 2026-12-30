@@ -539,7 +539,11 @@ function report_final(PDO $pdo, array $rep, array $comp, int $catId, ?array $rul
     }
     $qualifyIds = qualifying_ids($standings, $comp, $rules);
     foreach ($standings as $g) {
-        $rep['sections'][] = standings_section($g, $comp, $qualifyIds, true);
+        $rep['sections'][] = standings_section($g, $comp, $qualifyIds);
+    }
+    if ($standings) {
+        $order = array_map(fn ($c) => TIEBREAKS[$c] ?? $c, array_filter(explode(',', (string) ($rules['tiebreak_order'] ?? ''))));
+        $rep['sections'][count($rep['sections']) - 1]['note'] = 'Teams level on points are ranked by: ' . implode(', ', $order) . ', then a penalty shoot-out.';
     }
     return $rep;
 }

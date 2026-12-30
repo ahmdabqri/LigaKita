@@ -42,7 +42,7 @@ $badge = ['Eligible' => 'text-bg-light border', 'Suspended' => 'text-bg-dark', '
     <p>
         <?= e($team['team_name']) ?> (<?= e($team['cat_name']) ?>) ·
         <?php if ($next): ?>
-            Who can play in the next match: <?= e($next['stage'] === 'group' ? ($next['group_name'] ? 'Group ' . $next['group_name'] : 'Group stage') : STAGES[$next['stage']]) ?>,
+            Who can play in the next match: <?= e(stage_text($next, $team['comp_format'] ?? null)) ?>,
             <?= date('D d/m/Y', strtotime($next['slot_date'])) ?> <?= date('g:i a', strtotime($next['kickoff'])) ?> v <?= e($next['opponent'] ?? 'to be decided') ?>, <?= e($next['venue']) ?>
         <?php else: ?>
             No match is scheduled for the team yet.

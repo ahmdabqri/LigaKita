@@ -243,7 +243,7 @@ function event_row(string $kind, string $i, array $r, array $squads, array $name
     </tr>
     <?php if ($error): ?><tr class="row-error"><td colspan="5" class="pt-0 border-0"><div class="small text-danger"><?= e($error) ?></div></td></tr><?php endif;
 }
-$stageText = $m['stage'] === 'group' ? 'Group ' . $m['group_name'] : STAGE_NAMES[$m['stage']];
+$stageText = stage_text($m);   // result_match() gives comp_format
 $blank = ['team' => '', 'player' => '', 'type' => '', 'minute' => ''];
 ?>
 <div class="page-head">

@@ -40,9 +40,10 @@ are included in `assets/vendor/`, so the system runs without an internet connect
    - 3 venues and 28 match slots: 18 on three Saturdays for the group stage,
      plus 10 for reschedules (30/12/2026) and the knockout days (02/01, 06/01 and 09/01/2027).
    - Four U17 registrations (three waiting for approval, one draft) to try the approval screen.
-5. Optional: import `database/sample_completed.sql` after `sample_data.sql`. It adds Pontian District Youth
-   Cup 2025, a competition already played from start to finish, to compare with when you test another one.
-   What to look at in each module is listed in `database/SAMPLE_COMPLETED.md`.
+5. Optional: import `database/sample_completed.sql` and/or `database/sample_completed_league.sql` after
+   `sample_data.sql`. They add two competitions already played from start to finish, to compare with when
+   you test another one: Pontian District Youth Cup 2025 (group stage + knockout) and Kukup Community
+   League 2025 (league). What to look at in each module is listed in `database/SAMPLE_COMPLETED.md`.
 6. Open http://localhost/ligakita/
 
 ### Logins
@@ -108,7 +109,7 @@ ligakita/
 │   ├── lib/fpdf/          FPDF library for PDF files (free, www.fpdf.org)
 │   └── public_header.php, public_footer.php  Layout of the public pages
 ├── assets/                CSS, JavaScript and vendor libraries (Bootstrap, Chart.js)
-└── database/              ligakita.sql (structure), sample_data.sql, demo_dates.sql and sample_completed.sql (optional)
+└── database/              ligakita.sql (structure), sample_data.sql, demo_dates.sql, sample_completed*.sql (optional)
 ```
 
 ## Finding the code of each part

@@ -423,7 +423,7 @@ $statusBadge = ['scheduled' => 'text-bg-light border', 'postponed' => 'text-bg-d
                     <td class="text-nowrap"><?= format_day($m['slot_date']) ?></td>
                     <td><?= format_kickoff($m['kickoff']) ?></td>
                     <td><?= e($m['venue'] ?? '–') ?></td>
-                    <td><?= e($m['stage'] === 'group' ? 'Group ' . $m['group_name'] : STAGE_NAMES[$m['stage']]) ?></td>
+                    <td><?= e(stage_text($m, $comp['format'])) ?></td>
                     <td><?= e(side_name($m, 'home', $published, $koLabels)) ?></td>
                     <td><?= e(side_name($m, 'away', $published, $koLabels)) ?></td>
                     <td><span class="badge <?= $statusBadge[$m['status']] ?>"><?= ucfirst($m['status']) ?></span></td>

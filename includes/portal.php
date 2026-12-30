@@ -30,7 +30,7 @@
  */
 function portal_matches(PDO $pdo, string $where, array $params, string $order, int $limit = 0): array
 {
-    $s = $pdo->prepare("SELECT m.*, c.competition_id, c.name AS comp_name, k.name AS cat_name, s.slot_date, s.kickoff, v.name AS venue,
+    $s = $pdo->prepare("SELECT m.*, c.competition_id, c.name AS comp_name, c.format AS comp_format, k.name AS cat_name, s.slot_date, s.kickoff, v.name AS venue,
                                g.group_name, h.team_name AS home_name, a.team_name AS away_name,
                                r.home_score, r.away_score, r.home_score_et, r.away_score_et, r.home_pens, r.away_pens, r.recorded_at
                           FROM matches m
@@ -93,10 +93,14 @@ function match_status_label(array $m): string
     return $m['home_pens'] !== null ? 'Pens' : ($m['home_score_et'] !== null ? 'AET' : 'FT');
 }
 
-/** "Group A", "Quarter-final" ... */
-function stage_text(array $m): string
+/** "Group A", "League", "Quarter-final" ... A league is one group, so its matches show "League". */
+function stage_text(array $m, ?string $format = null): string
 {
-    return $m['stage'] === 'group' ? ($m['group_name'] ? 'Group ' . $m['group_name'] : 'League') : STAGE_NAMES[$m['stage']];
+    $format ??= $m['comp_format'] ?? null;
+    if ($m['stage'] !== 'group') {
+        return STAGE_NAMES[$m['stage']];
+    }
+    return $format === 'league' || empty($m['group_name']) ? 'League' : 'Group ' . $m['group_name'];
 }
 
 /* ----------------------------------------------------------------------------

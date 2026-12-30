@@ -43,7 +43,7 @@ function status_badge(string $status): string
 function my_teams(PDO $pdo, int $userId): array
 {
     $s = $pdo->prepare('SELECT t.*, k.name AS cat_name, k.reg_closes, k.min_squad, k.max_squad, k.born_on_or_after, k.competition_id,
-                               c.name AS comp_name, c.season, c.start_date, c.end_date,
+                               c.name AS comp_name, c.season, c.format AS comp_format, c.start_date, c.end_date,
                                (SELECT COUNT(*) FROM team_players tp WHERE tp.team_id = t.team_id) AS n_player
                           FROM teams t
                           JOIN categories k ON k.category_id = t.category_id

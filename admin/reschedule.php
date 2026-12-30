@@ -247,7 +247,7 @@ require __DIR__ . '/../includes/header.php';
             <div class="card mb-4">
                 <div class="card-header">Match</div>
                 <div class="card-body">
-                    <div class="text-muted small"><?= e($match['cat_name']) ?> · <?= e($match['stage'] === 'group' ? 'Group ' . $match['group_name'] : STAGE_NAMES[$match['stage']]) ?> · Match <?= $match['match_no'] ?></div>
+                    <div class="text-muted small"><?= e($match['cat_name']) ?> · <?= e(stage_text($match, $match['comp_format'])) ?> · Match <?= $match['match_no'] ?></div>
                     <h2 class="h4 fw-bold my-2"><?= e($home) ?> v <?= e($away) ?></h2>
                     <dl class="row mb-0">
                         <dt class="col-5 fw-normal text-muted"><?= $match['status'] === 'postponed' ? 'Original date' : 'Date' ?></dt>

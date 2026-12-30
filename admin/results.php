@@ -101,7 +101,7 @@ require __DIR__ . '/../includes/header.php';
                 <tr>
                     <td><?= $m['match_no'] ?></td>
                     <td class="text-nowrap"><?= $m['slot_date'] ? format_day($m['slot_date']) . ', ' . format_kickoff($m['kickoff']) : '–' ?></td>
-                    <td><?= e($m['stage'] === 'group' ? 'Group ' . $m['group_name'] : STAGE_NAMES[$m['stage']]) ?></td>
+                    <td><?= e(stage_text($m, $comp['format'])) ?></td>
                     <td class="text-end"><?= e(side_name($pm, 'home', $all, $labels)) ?></td>
                     <td class="text-center fw-semibold text-nowrap"><?= e(score_text($m)) ?: '<span class="text-muted fw-normal">v</span>' ?></td>
                     <td><?= e(side_name($pm, 'away', $all, $labels)) ?></td>
