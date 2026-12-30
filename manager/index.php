@@ -10,7 +10,7 @@
  *
  *  Sections in this file (search for the letter, e.g. "[B]"):
  *   [A] Load the club, teams and open competitions; pick the spotlight team
- *   [B] Greeting band with the manager's numbers
+ *   [B] Greeting band
  *   [C] Team spotlight: next match (or latest result), record and form
  *   [D] My teams with registration steps and the next step
  *   [E] Competitions open for registration, with the days left
@@ -48,7 +48,6 @@ if (isset($_GET['ctx_team']) || !empty($_SESSION['ctx_team'])) {
     $_SESSION['ctx_team'] = $spot['team_id'] ?? 0;
 }
 $rec = $spot ? team_record($pdo, (int) $spot['team_id']) : null;
-$players = array_sum(array_column($teams, 'n_player'));
 
 /** Registration steps of a team: [label, state] with state done / now / todo / fail. */
 function reg_steps(array $t): array
@@ -68,17 +67,12 @@ $active = 'Dashboard';
 $pageCss = ['assets/css/home.css', 'assets/css/manager.css'];
 require __DIR__ . '/../includes/header.php';
 ?>
-<!-- ===== [B] Greeting band with the manager's numbers ===== -->
+<!-- ===== [B] Greeting band ===== -->
 <section class="dash-band">
     <div>
         <p class="dash-kicker"><?= $club ? e($club) . ' · ' : '' ?>Team manager</p>
         <h1 class="dash-title">Welcome back, <?= e(explode(' ', $user['full_name'])[0]) ?></h1>
         <p class="dash-sub"><?= $spot && $rec['next'] ? 'Your next match is on ' . date('l, j F', strtotime($rec['next']['slot_date'])) . '.' : ($open ? 'Registration is open for ' . count($open) . ' ' . (count($open) === 1 ? 'category' : 'categories') . '.' : 'Here is how your teams are doing.') ?></p>
-    </div>
-    <div class="dash-numbers">
-        <div class="dash-number"><b><?= count($teams) ?></b><span>Teams</span></div>
-        <div class="dash-number"><b><?= count($approved) ?></b><span>Approved</span></div>
-        <div class="dash-number"><b><?= $players ?></b><span>Players</span></div>
     </div>
 </section>
 
