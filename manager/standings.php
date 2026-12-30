@@ -165,7 +165,7 @@ $table = function (array $g, bool $full) use ($league, $qualifyIds, $teamId, $q,
                 <div class="block-empty mb-3">Your team is not in <?= $league ? 'the league table' : 'a group' ?> yet<?= $team['reg_status'] !== 'approved' ? ' (registration ' . e($team['reg_status']) . ')' : '' ?>.</div>
             <?php endif; ?>
             <?php if ($league): ?>
-                <div class="mt-3 st-key"><?php render_league_note($rules); ?></div>
+                <div class="mt-3 st-key"><?php render_league_note($rules, false); ?></div>
             <?php else: ?>
                 <?php if ($q && $myGroup): ?><p class="st-legend"><span><i class="st-sw st-sw-q"></i>Qualifying place<?= $b ? ' (incl. best ' . ordinal($q + 1) . ' places now)' : '' ?></span><span><i class="st-sw st-sw-line"></i>Qualifying line</span><span><i class="st-sw st-sw-me"></i>Your team</span></p><?php endif; ?>
                 <div class="mt-3 st-key"><?php render_group_note($rules); ?></div>

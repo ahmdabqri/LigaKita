@@ -306,8 +306,8 @@ function render_standings(array $standings, array $comp, ?array $rules, int $hig
     </div>
 <?php }
 
-/** League: points and tie-break order as one small line under the table. */
-function render_league_note(?array $rules): void
+/** League: points and tie-break order as one small line under the table ($form: add the Form key). */
+function render_league_note(?array $rules, bool $form = true): void
 {
     $order = array_map(fn ($c) => TIEBREAKS[$c] ?? $c, array_filter(explode(',', (string) ($rules['tiebreak_order'] ?? ''))));
     $steps = array_map(fn ($i, $o) => ($i + 1) . '. ' . $o, array_keys($order), $order);
@@ -315,11 +315,11 @@ function render_league_note(?array $rules): void
     <p class="small text-muted mb-0 league-note" id="standings-key"><i class="bi bi-info-circle me-1"></i>
         <strong>Points:</strong> win <?= (int) ($rules['pts_win'] ?? 3) ?>, draw <?= (int) ($rules['pts_draw'] ?? 1) ?>, loss <?= (int) ($rules['pts_loss'] ?? 0) ?>.
         <strong>Teams level on points</strong> are ranked by <?= e(implode(', ', $steps)) ?>; teams still level are listed in alphabetical order.
-        <strong>Form:</strong> last <?= FORM_MATCHES ?> matches, latest on the right (W win, D draw, L loss).</p>
+        <?php if ($form): ?><strong>Form:</strong> last <?= FORM_MATCHES ?> matches, latest on the right (W win, D draw, L loss).<?php endif; ?></p>
     <?php
 }
 
-/** Group stage: points, tie-break order, who qualifies and the form key as one small note under the table. */
+/** Group stage: points, tie-break order and who qualifies as one small note under the table (team manager Standings). */
 function render_group_note(?array $rules): void
 {
     $q = (int) ($rules['qualify_per_group'] ?? 0);
@@ -332,8 +332,7 @@ function render_group_note(?array $rules): void
     <p class="small text-muted mb-0 league-note" id="standings-key"><i class="bi bi-info-circle me-1"></i>
         <strong>Points:</strong> win <?= (int) ($rules['pts_win'] ?? 3) ?>, draw <?= (int) ($rules['pts_draw'] ?? 1) ?>, loss <?= (int) ($rules['pts_loss'] ?? 0) ?>.
         <strong>Teams level on points</strong> are ranked by <?= e(implode(', ', $steps)) ?>.
-        <?php if ($q): ?><strong>Qualify:</strong> <?= $q === 1 ? 'group winners' : 'top ' . $q . ' of each group' ?><?= $b ? ', plus the best ' . $b . ' ' . e($next) . ' (ranked by points, goal difference, then goals scored)' : '' ?>.<?php endif; ?>
-        <strong>Form:</strong> last <?= FORM_MATCHES ?> matches, latest on the right (W win, D draw, L loss).</p>
+        <?php if ($q): ?><strong>Qualify:</strong> <?= $q === 1 ? 'group winners' : 'top ' . $q . ' of each group' ?><?= $b ? ', plus the best ' . $b . ' ' . e($next) . ' (ranked by points, goal difference, then goals scored)' : '' ?>.<?php endif; ?></p>
     <?php
 }
 
