@@ -12,7 +12,7 @@
  *  Sections in this file (search for the letter, e.g. "[B]"):
  *   [A] Tabs and the team being reviewed
  *   [B] Form actions: [B1] approve, [B2] return with a reason
- *   [B0] Heading band, category switch and status tiles (Pending / Approved / Returned)
+ *   [B0] Heading band, category switch and status tabs (Pending / Approved / Rejected)
  *   [C] Team list of the chosen status (full width)
  *   [D] Review panel under the list: details, automatic checks, decision, players
  * ============================================================================
@@ -134,8 +134,8 @@ if ($cat) {
     $places = [(int) $counts['approved'], (int) $cat['max_teams']];
     $daysLeft = (int) floor((strtotime($cat['reg_closes']) - strtotime(date('Y-m-d'))) / 86400);
 }
-$tiles = ['pending' => ['Waiting', 'bi-hourglass-split', 'Submitted, not checked yet'], 'approved' => ['Approved', 'bi-check2-circle', 'In the category'],
-    'rejected' => ['Returned', 'bi-arrow-return-left', 'Sent back to the manager']];
+$tiles = ['pending' => ['Pending', 'bi-hourglass-split', 'Submitted, not checked yet'], 'approved' => ['Approved', 'bi-check2-circle', 'In the category'],
+    'rejected' => ['Rejected', 'bi-arrow-return-left', 'Returned to the manager']];
 
 $pageTitle = 'Team Registrations';
 $active = 'Registrations';
@@ -169,20 +169,19 @@ require __DIR__ . '/../includes/header.php';
         <nav class="sq-seg" aria-label="Category">
             <?php foreach ($catList as $k): ?>
                 <a class="<?= (int) $k['category_id'] === (int) $cat['category_id'] ? 'active' : '' ?>" href="?ctx_cat=<?= $k['category_id'] ?>&tab=<?= e($tab) ?>"
-                   title="<?= $k['n_wait'] ?> waiting"><?= e($k['name']) ?><?php if ($k['n_wait']): ?><span class="seg-wait"><?= $k['n_wait'] ?></span><?php endif; ?></a>
+                   title="<?= $k['n_wait'] ?> pending"><?= e($k['name']) ?><?php if ($k['n_wait']): ?><span class="seg-wait"><?= $k['n_wait'] ?></span><?php endif; ?></a>
             <?php endforeach; ?>
         </nav>
     <?php endif; ?>
 </div>
-<div class="row g-3 mb-4" id="status-tiles">
-    <?php foreach ($tiles as $k => [$label, $icon, $note]): ?>
-        <div class="col-4">
-            <a class="sq-tile reg-tile rt-<?= $k ?> <?= $tab === $k ? 'active' : '' ?>" href="?tab=<?= $k ?>">
-                <span class="sq-icon"><i class="bi <?= $icon ?>"></i></span>
-                <span class="sq-text"><span class="sq-label"><?= $label ?></span><b><?= (int) $counts[$k] ?></b><small><?= $note ?></small></span>
-            </a>
-        </div>
-    <?php endforeach; ?>
+<div class="rules-tabbar page-bar mb-4" id="status-tabs">
+    <ul class="nav rules-tabs" role="tablist">
+        <?php foreach ($tiles as $k => [$label, $icon, $note]): ?>
+            <li class="nav-item" role="presentation">
+                <a class="nav-link <?= $tab === $k ? 'active' : '' ?>" href="?tab=<?= $k ?>" role="tab" aria-selected="<?= $tab === $k ? 'true' : 'false' ?>" title="<?= $note ?>"><i class="bi <?= $icon ?>"></i><?= $label ?> <span class="tab-count <?= $k === 'pending' && $counts[$k] ? 'is-wait' : '' ?>"><?= (int) $counts[$k] ?></span></a>
+            </li>
+        <?php endforeach; ?>
+    </ul>
 </div>
 
 <!-- ===== [C] Team list of the chosen status ===== -->
@@ -262,7 +261,7 @@ require __DIR__ . '/../includes/header.php';
                 <?php elseif ($review['in_group']): ?>
                     <p class="rules-info"><i class="bi bi-lock"></i><span>This team is placed in a group, so its registration can no longer be changed here.</span></p>
                 <?php else: ?>
-                    <p class="rules-info"><i class="bi bi-info-circle"></i><span>Returned to the manager. It comes back to Waiting when the manager fixes it and submits again.</span></p>
+                    <p class="rules-info"><i class="bi bi-info-circle"></i><span>Returned to the manager. It comes back to Pending when the manager fixes it and submits again.</span></p>
                 <?php endif; ?>
             </div>
         </div>

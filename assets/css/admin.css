@@ -274,6 +274,8 @@
 .page-bar .page-tabs { border-bottom: 0; }
 .tab-count { font-family: var(--bs-body-font-family); font-size: .72rem; font-weight: 700; letter-spacing: 0; background: rgba(255, 255, 255, .12); color: #dfe7e2; border-radius: 999px; padding: .1rem .5rem; }
 .rules-tabs .nav-link.active .tab-count { background: var(--gold); color: var(--ink); }
+.tab-count.is-wait { background: #e0a800; color: var(--ink); }
+a.nav-link .tab-count { text-decoration: none; }
 .venue-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: .75rem; }
 .venue-card { display: flex; align-items: center; gap: .75rem; background: #fff; border: 1px solid var(--lk-border); border-radius: 12px; padding: .8rem .9rem; }
 .venue-card.is-editing { box-shadow: 0 0 0 2px var(--gold); border-color: transparent; }
@@ -391,4 +393,9 @@
     .reg-tile { padding: .7rem .75rem; }
     .reg-tile .sq-icon, .reg-tile .sq-text small { display: none; }
     .reg-tile .sq-text b { font-size: 1.8rem; }
+}
+@media (max-width: 575.98px) {
+    .rules-tabbar { padding: 0 .9rem; }
+    .rules-tabbar .rules-tabs { gap: 1rem; }
+    .rules-tabbar .rules-tabs .nav-link > .bi:first-child { display: none; }
 }
