@@ -335,3 +335,79 @@ fieldset:disabled .reg-logo label { pointer-events: none; opacity: .65; }
     .fx-events-grid { gap: .5rem; padding: .5rem .6rem; }
     .fx-squad-link { margin-left: 0; width: 100%; }
 }
+
+/* ---- Standings page (manager/standings.php) ----
+ * [B0] place box in the band  [B] tables with own row and qualifying line
+ * [D] where you stand, best-third race, key, top scorers */
+.st-place { position: relative; z-index: 1; display: flex; align-items: center; gap: 1rem; min-width: 15rem; background: rgba(0, 0, 0, .22);
+    border: 1px solid rgba(255, 255, 255, .12); border-radius: 12px; padding: .6rem 1rem .6rem .8rem; }
+.st-place-pos { display: flex; align-items: flex-start; font-family: var(--cond); font-weight: 700; color: var(--gold); line-height: .9; }
+.st-place-pos b { font-size: 3.4rem; }
+.st-place-pos sup { font-size: 1.1rem; top: .2rem; margin-left: .1rem; text-transform: uppercase; }
+.st-place-text { display: flex; flex-direction: column; align-items: flex-start; gap: .2rem; }
+.st-place-text strong { font-family: var(--cond); font-size: 1.35rem; text-transform: uppercase; line-height: 1; }
+.st-flag { font-size: .72rem; font-weight: 700; padding: .15rem .55rem; border-radius: 999px; background: rgba(255, 255, 255, .14); color: #dfe7e2; }
+.st-flag.is-top { background: #7ee2a8; color: #0b3a22; }
+.st-flag.is-out { background: rgba(255, 155, 155, .2); color: #ffc2c2; }
+
+.st-card { overflow: hidden; }
+.st-played { font-family: var(--bs-body-font-family); text-transform: none; letter-spacing: 0; font-weight: 400; font-size: .8rem; color: var(--bs-secondary-color); }
+.st-table thead th { font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; color: var(--bs-secondary-color); font-weight: 600; background: #f6f8f7; white-space: nowrap; }
+.st-table td { padding-top: .55rem; padding-bottom: .55rem; font-variant-numeric: tabular-nums; }
+.st-table th:first-child, .st-table td:first-child { width: 3rem; padding-left: .75rem; }
+.st-table th:last-child, .st-table td:last-child { padding-right: .9rem; }
+.st-pos { display: inline-flex; align-items: center; justify-content: center; width: 1.7rem; height: 1.7rem; border-radius: 6px; font-family: var(--cond); font-weight: 700; font-size: 1rem; color: #495057; }
+.st-q .st-pos { background: #198754; color: #fff; }
+.st-team { min-width: 10rem; }
+.st-team { display: flex; align-items: center; gap: .55rem; }
+.st-table td.st-team { display: table-cell; }
+.st-team > span { vertical-align: middle; }
+.st-team .crest { width: 26px; height: 26px; font-size: .55rem; margin-right: .5rem; vertical-align: middle; }
+.st-pts { font-family: var(--cond); font-size: 1.15rem; }
+.st-table tr.st-q > td { background: #f2f9f4; }
+.st-table tr.st-line > td { border-bottom: 2px dashed #198754; }
+.st-table tr.st-me > td { background: #fff8dc; font-weight: 600; }
+.st-table tr.st-me > td:first-child { box-shadow: inset 4px 0 0 var(--gold); }
+.st-you { font-size: .62rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; background: var(--ink); color: var(--gold); border-radius: 4px; padding: .05rem .35rem; vertical-align: .1em; margin-left: .2rem; }
+.st-short td { padding-top: .4rem; padding-bottom: .4rem; font-size: .9rem; }
+.st-short .crest { width: 22px; height: 22px; font-size: .5rem; }
+.st-legend { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; font-size: .78rem; color: var(--bs-secondary-color); margin: .6rem 0 0; }
+.st-legend span { display: inline-flex; align-items: center; gap: .4rem; }
+.st-sw { display: inline-block; width: .9rem; height: .9rem; border-radius: 3px; }
+.st-sw-q { background: #198754; }
+.st-sw-line { height: 0; border-top: 2px dashed #198754; border-radius: 0; }
+.st-sw-me { background: #fff8dc; box-shadow: inset 3px 0 0 var(--gold), 0 0 0 1px #f0dd9c; }
+
+.st-gaps { list-style: none; margin: 0; padding: .3rem 1rem; }
+.st-gaps li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .55rem 0; font-size: .9rem; }
+.st-gaps li + li { border-top: 1px solid var(--lk-border); }
+.st-gaps span { color: #3d4a43; }
+.st-gaps b { font-family: var(--cond); font-size: 1.25rem; white-space: nowrap; }
+.st-gaps .st-gap-line b { color: #198754; }
+.st-race { list-style: none; margin: 0; padding: .3rem .8rem .5rem; }
+.st-race li { display: flex; align-items: center; gap: .6rem; padding: .45rem .3rem; border-radius: 8px; }
+.st-race li.is-in .st-race-no { background: #198754; color: #fff; }
+.st-race li.st-me { background: #fff8dc; box-shadow: inset 3px 0 0 var(--gold); }
+.st-race-no { width: 1.5rem; height: 1.5rem; flex: none; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; font-family: var(--cond); font-weight: 700; background: #eef1ef; color: #495057; }
+.st-race .crest { width: 26px; height: 26px; font-size: .55rem; }
+.st-race-name { flex: 1; min-width: 0; display: flex; flex-direction: column; font-weight: 600; font-size: .9rem; line-height: 1.2; }
+.st-race-name small, .fx-scorer-name small { font-weight: 400; font-size: .75rem; color: var(--bs-secondary-color); }
+.st-race-num { font-size: .8rem; color: var(--bs-secondary-color); min-width: 1.8rem; text-align: right; }
+.st-race b { font-family: var(--cond); font-size: 1.25rem; min-width: 1.6rem; text-align: right; }
+.st-race-cut { display: flex; align-items: center; gap: .6rem; padding: .1rem 0 !important; font-family: var(--cond); font-size: .7rem; text-transform: uppercase; letter-spacing: .1em; color: #b02a37; }
+.st-race-cut::before, .st-race-cut::after { content: ""; flex: 1; border-top: 2px dashed #e4a5ab; }
+.st-key .card-header { font-size: 1.1rem; }
+.st-key .league-note { background: #fff; border: 1px dashed var(--lk-border); border-radius: 12px; padding: .8rem 1rem; }
+.st-rank { width: 1.4rem; text-align: center; font-family: var(--cond); font-weight: 700; color: var(--bs-secondary-color); }
+.fx-scorers li.is-ours .fx-scorer-name { color: #7a5b00; }
+.fx-scorers li:not(.is-ours) .fx-scorer-bar i { background: #b9c7c0; }
+#top-scorers .fx-scorer-name { gap: .1rem; }
+#top-scorers .fx-scorer-bar { margin-top: .25rem; }
+@media (max-width: 767.98px) {
+    .st-place { width: 100%; min-width: 0; }
+    .st-team { min-width: 0; }
+    .st-table th:first-child, .st-table td:first-child { width: 2.4rem; padding-left: .5rem; }
+}
+.fx-scorers .crest { width: 26px; height: 26px; font-size: .55rem; }
+#top-scorers .fx-scorers li { padding: .4rem 0; }
+.st-gaps .st-gap-line.is-behind b { color: #b02a37; }
