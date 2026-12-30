@@ -16,8 +16,9 @@
  *  Sections in this file (search for the letter, e.g. "[B]"):
  *   [A] Load the matches, numbers and tournaments; choose the featured match
  *   [B] Score ticker
- *   [C] Featured match (scoreboard) on the pitch
- *   [D] Numbers strip
+ *   [C] Hero on the pitch: headline, player artwork (assets/img/hero-player.png)
+ *   [D] Numbers strip (inside the hero)
+ *   [C2] Featured match (scoreboard), overlapping the bottom of the pitch
  *   [E] Coming up, by day
  *   [F] Latest results, by day
  *   [G] Tournament cards
@@ -100,55 +101,65 @@ require __DIR__ . '/includes/public_header.php';
 </div>
 <?php endif; ?>
 
-<!-- ===== [C] Featured match (scoreboard) on the pitch ===== -->
+<!-- ===== [C] Hero: the player artwork on the pitch, with the headline numbers ===== -->
 <section class="home-pitch">
     <div class="container">
         <div class="row g-4 align-items-center">
-            <div class="col-lg-5">
+            <div class="col-lg-6 hero-copy">
                 <p class="pitch-kicker">LigaKita · Football tournaments</p>
                 <h1 class="pitch-title">Every fixture, result and table in one place.</h1>
                 <p class="pitch-text">Results are entered by each tournament's committee, and the tables and brackets update on their own.</p>
+                <div class="hero-actions">
+                    <a class="btn btn-hero" href="#tournament-cards"><i class="bi bi-trophy me-1"></i>Browse tournaments</a>
+                    <a class="btn btn-hero-line" href="#results-list">Latest results</a>
+                </div>
+                <!-- ===== [D] Numbers strip ===== -->
+                <div class="numbers-strip" id="home-numbers">
+                    <?php foreach ($numbers as $label => $n): ?>
+                        <div class="number-item"><span class="number-value"><?= number_format($n) ?></span><span class="number-label"><?= e($label) ?></span></div>
+                    <?php endforeach; ?>
+                </div>
             </div>
-            <div class="col-lg-7">
-                <?php if ($feature): [$h, $a] = $featureDone ? final_score($feature) : [null, null]; ?>
-                    <div class="scoreboard" id="featured-match">
-                        <div class="sb-head">
-                            <span class="sb-kicker"><?= e($kicker) ?></span>
-                            <span><?= e($feature['comp_name']) ?> · <?= e($feature['cat_name']) ?> · <?= e(stage_text($feature)) ?></span>
-                        </div>
-                        <div class="sb-body">
-                            <div class="sb-team <?= $featureWinner === $feature['home_name'] ? 'is-winner' : '' ?>"><?= team_crest($feature['home_name'], $feature['home_logo'], 'crest-lg') ?><span><?= e($feature['home_name'] ?? 'To be decided') ?></span></div>
-                            <div class="sb-centre">
-                                <?php if ($featureDone): ?>
-                                    <div class="sb-score"><?= $h ?><i>:</i><?= $a ?></div>
-                                    <div class="sb-note"><?= $feature['home_score_et'] !== null ? 'After extra time' : 'Full time' ?><?= $feature['home_pens'] !== null ? ' · ' . $feature['home_pens'] . '–' . $feature['away_pens'] . ' on penalties' : '' ?></div>
-                                <?php else: ?>
-                                    <div class="sb-vs">VS</div>
-                                    <div class="sb-countdown" id="countdown" data-kickoff="<?= e($feature['slot_date'] . 'T' . $feature['kickoff']) ?>"><?= date('D d M', strtotime($feature['slot_date'])) ?></div>
-                                <?php endif; ?>
-                            </div>
-                            <div class="sb-team <?= $featureWinner === $feature['away_name'] ? 'is-winner' : '' ?>"><?= team_crest($feature['away_name'], $feature['away_logo'], 'crest-lg') ?><span><?= e($feature['away_name'] ?? 'To be decided') ?></span></div>
-                        </div>
-                        <div class="sb-foot">
-                            <span><i class="bi bi-calendar-event me-1"></i><?= date('l, j F Y', strtotime($feature['slot_date'])) ?>, <?= e(format_kickoff($feature['kickoff'])) ?></span>
-                            <span><i class="bi bi-geo-alt me-1"></i><?= e($feature['venue'] ?? 'Venue to be confirmed') ?></span>
-                            <?php if ($featureDone && $feature['stage'] === 'final' && $featureWinner): ?><span class="sb-champion"><i class="bi bi-trophy-fill me-1"></i>Champion: <?= e($featureWinner) ?></span><?php endif; ?>
-                        </div>
-                    </div>
-                <?php else: ?>
-                    <div class="scoreboard sb-empty"><i class="bi bi-calendar2-week d-block fs-2 mb-2"></i>No matches have been scheduled yet.</div>
-                <?php endif; ?>
+            <div class="col-lg-6 d-none d-md-block">
+                <div class="hero-art" aria-hidden="true">
+                    <img src="assets/img/hero-player.png" alt="" width="808" height="830">
+                </div>
             </div>
         </div>
     </div>
 </section>
 
 <div class="container pb-4">
-    <!-- ===== [D] Numbers strip ===== -->
-    <div class="numbers-strip" id="home-numbers">
-        <?php foreach ($numbers as $label => $n): ?>
-            <div class="number-item"><span class="number-value"><?= number_format($n) ?></span><span class="number-label"><?= e($label) ?></span></div>
-        <?php endforeach; ?>
+    <!-- ===== [C2] Featured match (scoreboard), overlapping the bottom of the pitch ===== -->
+    <div class="featured-wrap">
+        <?php if ($feature): [$h, $a] = $featureDone ? final_score($feature) : [null, null]; ?>
+            <div class="scoreboard sb-wide" id="featured-match">
+                <div class="sb-head">
+                    <span class="sb-kicker"><?= e($kicker) ?></span>
+                    <span><?= e($feature['comp_name']) ?> · <?= e($feature['cat_name']) ?> · <?= e(stage_text($feature)) ?></span>
+                </div>
+                <div class="sb-body">
+                    <div class="sb-team <?= $featureWinner === $feature['home_name'] ? 'is-winner' : '' ?>"><?= team_crest($feature['home_name'], $feature['home_logo'], 'crest-lg') ?><span><?= e($feature['home_name'] ?? 'To be decided') ?></span></div>
+                    <div class="sb-centre">
+                        <?php if ($featureDone): ?>
+                            <div class="sb-score"><?= $h ?><i>:</i><?= $a ?></div>
+                            <div class="sb-note"><?= $feature['home_score_et'] !== null ? 'After extra time' : 'Full time' ?><?= $feature['home_pens'] !== null ? ' · ' . $feature['home_pens'] . '–' . $feature['away_pens'] . ' on penalties' : '' ?></div>
+                        <?php else: ?>
+                            <div class="sb-vs">VS</div>
+                            <div class="sb-countdown" id="countdown" data-kickoff="<?= e($feature['slot_date'] . 'T' . $feature['kickoff']) ?>"><?= date('D d M', strtotime($feature['slot_date'])) ?></div>
+                        <?php endif; ?>
+                    </div>
+                    <div class="sb-team <?= $featureWinner === $feature['away_name'] ? 'is-winner' : '' ?>"><?= team_crest($feature['away_name'], $feature['away_logo'], 'crest-lg') ?><span><?= e($feature['away_name'] ?? 'To be decided') ?></span></div>
+                </div>
+                <div class="sb-foot">
+                    <span><i class="bi bi-calendar-event me-1"></i><?= date('l, j F Y', strtotime($feature['slot_date'])) ?>, <?= e(format_kickoff($feature['kickoff'])) ?></span>
+                    <span><i class="bi bi-geo-alt me-1"></i><?= e($feature['venue'] ?? 'Venue to be confirmed') ?></span>
+                    <?php if ($featureDone && $feature['stage'] === 'final' && $featureWinner): ?><span class="sb-champion"><i class="bi bi-trophy-fill me-1"></i>Champion: <?= e($featureWinner) ?></span><?php endif; ?>
+                </div>
+            </div>
+        <?php else: ?>
+            <div class="scoreboard sb-empty"><i class="bi bi-calendar2-week d-block fs-2 mb-2"></i>No matches have been scheduled yet.</div>
+        <?php endif; ?>
     </div>
 
     <div class="row g-4">
