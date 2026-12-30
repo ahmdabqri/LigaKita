@@ -7,6 +7,7 @@
  *  [D] Categories: category cards
  *  [E] Competition rules: dark tab bar, rule boxes, tie-break list
  *  [F] Groups / league teams: draw bar, group cards, team chips
+ *  [G] Venues and match slots: venue cards, day strip, slot rows
  * ============================================================================ */
 
 /* [A] Dashboard (admin/index.php) */
@@ -265,4 +266,66 @@
 @media (max-width: 767.98px) {
     .draw-bar .btn-ink { width: 100%; margin-left: 0 !important; }
     .draw-method { flex-wrap: wrap; border-radius: 12px; }
+}
+
+/* [G] Venues and match slots (admin/venues.php) */
+.page-bar { border-radius: 14px; }
+.page-bar .page-tabs { border-bottom: 0; }
+.tab-count { font-family: var(--bs-body-font-family); font-size: .72rem; font-weight: 700; letter-spacing: 0; background: rgba(255, 255, 255, .12); color: #dfe7e2; border-radius: 999px; padding: .1rem .5rem; }
+.rules-tabs .nav-link.active .tab-count { background: var(--gold); color: var(--ink); }
+.venue-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: .75rem; }
+.venue-card { display: flex; align-items: center; gap: .75rem; background: #fff; border: 1px solid var(--lk-border); border-radius: 12px; padding: .8rem .9rem; }
+.venue-card.is-editing { box-shadow: 0 0 0 2px var(--gold); border-color: transparent; }
+.venue-pin { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; border-radius: 10px; background: #e8f3ec; color: var(--lk-green-dark); font-size: 1.15rem; }
+.venue-name { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.venue-name strong { line-height: 1.2; }
+.venue-name span { font-size: .78rem; color: var(--bs-secondary-color); }
+.venue-slots { flex: none; font-size: .78rem; color: var(--bs-secondary-color); text-align: center; line-height: 1.1; }
+.venue-slots b { display: block; font-family: var(--cond); font-size: 1.3rem; color: var(--ink); }
+.venue-actions { flex: none; display: flex; gap: .3rem; }
+.day-strip { display: flex; gap: .5rem; overflow-x: auto; padding: .15rem .1rem .6rem; margin-bottom: .75rem; }
+.day-chip { flex: none; display: flex; flex-direction: column; align-items: center; width: 5.2rem; padding: .5rem .3rem .45rem; border-radius: 12px; background: #fff; border: 1px solid var(--lk-border);
+    text-decoration: none; color: var(--ink); line-height: 1.1; transition: box-shadow .15s, transform .15s; }
+.day-chip:hover { color: var(--ink); box-shadow: 0 6px 18px rgba(16, 22, 20, .08); transform: translateY(-1px); }
+.day-chip .dc-dow, .day-chip .dc-mon { font-size: .62rem; text-transform: uppercase; letter-spacing: .1em; color: var(--bs-secondary-color); }
+.day-chip b { font-family: var(--cond); font-size: 1.7rem; line-height: 1; }
+.day-chip small { margin-top: .3rem; font-size: .68rem; font-weight: 600; color: var(--lk-green-dark); }
+.day-chip.is-full small { color: #8a948f; }
+.day-chip.active { background: var(--ink); border-color: var(--ink); color: #fff; }
+.day-chip.active .dc-dow, .day-chip.active .dc-mon { color: #b9c7c0; }
+.day-chip.active small { color: var(--gold); }
+.slot-day { background: #fff; border: 1px solid var(--lk-border); border-radius: 14px; overflow: hidden; }
+.slot-day-head { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1rem; padding: .75rem 1rem; border-bottom: 1px solid var(--lk-border); }
+.slot-day-head strong { font-family: var(--cond); font-size: 1.15rem; text-transform: uppercase; letter-spacing: .03em; }
+.slot-day-head > span { font-size: .82rem; color: var(--bs-secondary-color); }
+.slot-list { list-style: none; margin: 0; padding: 0; }
+.slot-row { display: grid; grid-template-columns: 7.5rem minmax(9rem, 13rem) 1fr 5rem 1.5rem; align-items: center; gap: .75rem; padding: .6rem 1rem; border-bottom: 1px solid #eef1ef; }
+.slot-row:last-child { border-bottom: 0; }
+.slot-time { display: flex; flex-direction: column; line-height: 1.15; border-left: 3px solid var(--c, #ced4da); padding-left: .6rem; }
+.slot-time b { font-family: var(--cond); font-size: 1.15rem; }
+.slot-time small { font-size: .72rem; color: var(--bs-secondary-color); }
+.slot-venue { font-size: .86rem; color: #3d4a43; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slot-venue i { color: var(--lk-green-dark); margin-right: .3rem; }
+.slot-match { display: flex; align-items: center; gap: .4rem; min-width: 0; font-size: .88rem; }
+.slot-match .adm-cat { min-width: 2.3rem; height: 1.5rem; border-radius: 6px; font-size: .8rem; margin-right: .25rem; }
+.slot-match .crest { width: 24px; height: 24px; font-size: .58rem; }
+.slot-match .sm-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slot-match .sm-v { color: var(--bs-secondary-color); font-size: .78rem; }
+.slot-state { justify-self: start; font-family: var(--cond); font-weight: 700; font-size: .74rem; text-transform: uppercase; letter-spacing: .07em; padding: .15rem .55rem; border-radius: 999px; }
+.slot-row.is-free { --c: var(--gold); }
+.slot-row.is-free .slot-state { color: #8a6a00; background: #fff3cd; }
+.slot-row.is-booked { --c: var(--lk-green); }
+.slot-row.is-booked .slot-state { color: #198754; background: #e6f4ea; }
+.slot-row.is-played { --c: #6c757d; }
+.slot-row.is-played .slot-state { color: #5c6670; background: #eef0f2; }
+.slot-del { text-align: right; }
+.slot-preview { display: flex; flex-wrap: wrap; gap: .4rem; min-height: 2.5rem; }
+.pv-slot { display: flex; flex-direction: column; line-height: 1.1; background: var(--ink); color: #fff; border-radius: 9px; padding: .35rem .6rem; }
+.pv-slot b { font-family: var(--cond); font-size: 1.05rem; color: var(--gold); }
+.pv-slot small { font-size: .68rem; color: #b9c7c0; }
+@media (max-width: 767.98px) {
+    .slot-row { grid-template-columns: 6.2rem 1fr auto; grid-template-areas: "time venue state" "match match del"; row-gap: .45rem; }
+    .slot-time { grid-area: time; } .slot-venue { grid-area: venue; } .slot-match { grid-area: match; } .slot-state { grid-area: state; } .slot-del { grid-area: del; }
+    .slot-match { flex-wrap: wrap; }
+    .slot-match .sm-name { white-space: normal; }
 }

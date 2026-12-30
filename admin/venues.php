@@ -15,10 +15,11 @@
  *   [A] Small time helpers
  *   [B] Form actions: [B1] venues (DFD 3.1), [B2] match slots (DFD 3.2)
  *   [C] Data for the page and the open tab
- *   [D] Venues tab: venue form (left)
- *   [F] Venues tab: venue list (right)
- *   [E] Match Slots tab: Add Match Slots form (left)
- *   [G] Match Slots tab: match slots of the chosen day (right)
+ *   [B0] Heading band and tab bar
+ *   [F] Venues tab: venue cards
+ *   [D] Venues tab: venue form (under the cards)
+ *   [G] Match Slots tab: match days and the slots of the chosen day
+ *   [E] Match Slots tab: Add Match Slots form (under the slots)
  *   [H] Page script: tabs and live preview of kick-off times
  * ============================================================================
  */
@@ -252,113 +253,190 @@ if (!in_array($tab, ['venues', 'slots'], true)) {
     $tab = $venues ? 'slots' : 'venues';
 }
 
+$booked = $summary['total'] - $summary['free'];
+$pct = $summary['total'] ? round($booked / $summary['total'] * 100) : 0;
+
 $pageTitle = 'Venues and Match Slots';
 $active = 'Venues & Match Slots';
 $crumb = 'Competition Setup / Venues & Match Slots';
+$pageCss = ['assets/css/home.css', 'assets/css/manager.css', 'assets/css/admin.css'];
 require __DIR__ . '/../includes/header.php';
 ?>
-<div class="page-head">
-    <h1>Venues and Match Slots</h1>
-    <p>Add the pitches you can use, then create the kick-off slots that fixtures are placed into.</p>
+<!-- ===== [B0] Heading band and tab bar ===== -->
+<section class="dash-band reg-band">
+    <div class="reg-band-main">
+        <span class="crest crest-lg crest-new" aria-hidden="true"><i class="bi bi-geo-alt"></i></span>
+        <div>
+            <p class="dash-kicker">Competition setup · Venues and match slots</p>
+            <h1 class="dash-title"><?= $comp ? e($comp['name']) : 'Venues and Match Slots' ?></h1>
+            <p class="dash-sub">Add the pitches you can use, then create the kick-off slots that fixtures are placed into.</p>
+        </div>
+    </div>
+    <?php if ($comp): ?>
+        <div class="adm-progress" id="slot-progress">
+            <span class="nm-kicker">Match slots</span>
+            <div class="adm-progress-num"><b><?= $booked ?></b><span>of <?= $summary['total'] ?> slots booked</span></div>
+            <div class="sm-bar"><i style="width: <?= $pct ?>%"></i></div>
+            <small><?= $summary['total'] ? $summary['days'] . ' match day' . ($summary['days'] === 1 ? '' : 's') . ' · ' . $summary['free'] . ' still free' : 'No slots yet' ?></small>
+        </div>
+    <?php endif; ?>
+</section>
+<div class="rules-tabbar page-bar mb-4">
+    <ul class="nav rules-tabs page-tabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link <?= $tab === 'venues' ? 'active' : '' ?>" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#tab-venues" data-tab="venues"><i class="bi bi-geo-alt"></i>Venues <span class="tab-count"><?= count($venues) ?></span></button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link <?= $tab === 'slots' ? 'active' : '' ?>" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#tab-slots" data-tab="slots"><i class="bi bi-calendar3"></i>Match Slots <span class="tab-count"><?= $summary['total'] ?></span></button>
+        </li>
+    </ul>
 </div>
-<ul class="nav tour-tabs rules-tabs page-tabs mb-4" role="tablist">
-    <li class="nav-item" role="presentation">
-        <button class="nav-link <?= $tab === 'venues' ? 'active' : '' ?>" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#tab-venues" data-tab="venues"><i class="bi bi-geo-alt me-1"></i>Venues <span class="badge rounded-pill text-bg-light border ms-1"><?= count($venues) ?></span></button>
-    </li>
-    <li class="nav-item" role="presentation">
-        <button class="nav-link <?= $tab === 'slots' ? 'active' : '' ?>" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#tab-slots" data-tab="slots"><i class="bi bi-calendar3 me-1"></i>Match Slots <span class="badge rounded-pill text-bg-light border ms-1"><?= $summary['total'] ?></span></button>
-    </li>
-</ul>
 <div class="tab-content">
 <div class="tab-pane fade <?= $tab === 'venues' ? 'show active' : '' ?>" id="tab-venues" role="tabpanel">
-<div class="row g-4">
-    <div class="col-xl-5">
-        <!-- ===== [D] Venues tab: venue form (left) ===== -->
-        <form method="post" class="card" novalidate id="venue-form">
-            <div class="card-header"><?= $editVenue ? 'Edit Venue' : 'Add Venue' ?></div>
-            <div class="card-body">
-                <?= csrf_field() ?>
-                <input type="hidden" name="action" value="save_venue">
-                <input type="hidden" name="venue_id" value="<?= $editVenue ?>">
-                <div class="mb-3">
+    <!-- ===== [F] Venues tab: venue cards ===== -->
+    <h2 class="block-title">Venues</h2>
+    <?php if (!$venues): ?>
+        <p class="block-empty">No venues yet. Add the first pitch with the form below.</p>
+    <?php else: ?>
+        <div class="venue-grid" id="venue-cards">
+            <?php foreach ($venues as $v): ?>
+                <article class="venue-card <?= $v['venue_id'] == $editVenue ? 'is-editing' : '' ?>">
+                    <span class="venue-pin"><i class="bi bi-geo-alt-fill"></i></span>
+                    <div class="venue-name">
+                        <strong><?= e($v['name']) ?></strong>
+                        <span><?= e($v['town'] ?? 'Town not given') ?></span>
+                    </div>
+                    <span class="venue-slots"><b><?= $v['n_slot'] ?></b> slot<?= $v['n_slot'] == 1 ? '' : 's' ?></span>
+                    <div class="venue-actions">
+                        <a class="btn btn-sm btn-outline-secondary" href="?edit_venue=<?= $v['venue_id'] ?>#venue-form" aria-label="Edit <?= e($v['name']) ?>"><i class="bi bi-pencil"></i></a>
+                        <form method="post" class="d-inline" onsubmit="return confirm('Delete this venue?')">
+                            <?= csrf_field() ?><input type="hidden" name="action" value="delete_venue"><input type="hidden" name="id" value="<?= $v['venue_id'] ?>">
+                            <button class="btn btn-sm btn-outline-danger" <?= $v['n_slot'] ? 'disabled title="Delete its slots first"' : 'title="Delete this venue"' ?> aria-label="Delete"><i class="bi bi-trash"></i></button>
+                        </form>
+                    </div>
+                </article>
+            <?php endforeach; ?>
+        </div>
+        <p class="comp-note mt-2"><i class="bi bi-info-circle"></i><span>Venues are shared by all competitions. A venue with match slots cannot be deleted.</span></p>
+    <?php endif; ?>
+
+    <!-- ===== [D] Venues tab: venue form (under the cards) ===== -->
+    <form method="post" class="card reg-form mt-4" novalidate id="venue-form">
+        <div class="card-header"><?= $editVenue ? 'Edit Venue ' . e($venueForm['name']) : 'Add Venue' ?></div>
+        <div class="card-body">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="save_venue">
+            <input type="hidden" name="venue_id" value="<?= $editVenue ?>">
+            <div class="row g-3 align-items-start">
+                <div class="col-md-6">
                     <label class="form-label req" for="name">Venue name</label>
                     <input class="form-control <?= inv($venueErrors, 'name') ?>" id="name" name="name" maxlength="100" value="<?= e($venueForm['name']) ?>" placeholder="e.g. Padang Bandar Pontian">
                     <?= err($venueErrors, 'name') ?>
                 </div>
-                <div>
+                <div class="col-md-6">
                     <label class="form-label" for="town">Address / town</label>
                     <input class="form-control <?= inv($venueErrors, 'town') ?>" id="town" name="town" maxlength="50" value="<?= e($venueForm['town']) ?>" placeholder="e.g. Pontian">
                     <?= err($venueErrors, 'town') ?>
                 </div>
             </div>
-            <div class="card-footer bg-white text-end">
-                <?php if ($editVenue): ?><a class="btn btn-outline-secondary" href="<?= url('admin/venues.php?tab=venues') ?>">Cancel</a><?php endif; ?>
-                <button class="btn btn-primary" type="submit"><?= $editVenue ? 'Save Venue' : 'Add Venue' ?></button>
-            </div>
-        </form>
-    </div>
-    <div class="col-xl-7">
-        <!-- ===== [F] Venues tab: venue list (right) ===== -->
-        <div class="card">
-            <div class="card-header">Venues (<?= count($venues) ?>)</div>
-            <div class="table-responsive">
-                <table class="table align-middle mb-0">
-                    <thead><tr><th>Venue</th><th>Town</th><th>Slots</th><th class="text-end">Actions</th></tr></thead>
-                    <tbody>
-                    <?php if (!$venues): ?><tr><td colspan="4" class="text-center text-muted py-4">No venues yet.</td></tr><?php endif; ?>
-                    <?php foreach ($venues as $v): ?>
-                        <tr class="<?= $v['venue_id'] == $editVenue ? 'table-active' : '' ?>">
-                            <td><strong><?= e($v['name']) ?></strong></td>
-                            <td><?= e($v['town'] ?? '–') ?></td>
-                            <td><?= $v['n_slot'] ?></td>
-                            <td class="text-end text-nowrap">
-                                <a class="btn btn-sm btn-outline-secondary" href="?edit_venue=<?= $v['venue_id'] ?>">Edit</a>
-                                <form method="post" class="d-inline" onsubmit="return confirm('Delete this venue?')">
-                                    <?= csrf_field() ?><input type="hidden" name="action" value="delete_venue"><input type="hidden" name="id" value="<?= $v['venue_id'] ?>">
-                                    <button class="btn btn-sm btn-outline-danger" <?= $v['n_slot'] ? 'disabled title="Delete its slots first"' : '' ?>>Delete</button>
-                                </form>
-                            </td>
-                        </tr>
-                    <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
         </div>
-    </div>
+        <div class="card-footer reg-actions">
+            <?php if ($editVenue): ?><a class="btn btn-outline-secondary" href="<?= url('admin/venues.php?tab=venues') ?>">Cancel</a><?php endif; ?>
+            <button class="btn btn-gold" type="submit"><?= $editVenue ? 'Save changes' : 'Add venue' ?> <i class="bi bi-arrow-right"></i></button>
+        </div>
+    </form>
 </div>
-</div>
+
 <div class="tab-pane fade <?= $tab === 'slots' ? 'show active' : '' ?>" id="tab-slots" role="tabpanel">
-<div class="row g-4">
-    <div class="col-xl-5">
-        <!-- ===== [E] Match Slots tab: Add Match Slots form (left) ===== -->
-        <form method="post" class="card" novalidate id="slot-form">
-            <div class="card-header">Add Match Slots</div>
-            <?php if (!$comp): ?>
-                <div class="card-body"><?php need_setup('competition'); ?></div>
-            <?php elseif (!$venues): ?>
-                <div class="card-body text-muted">Add a venue first in the <a href="?tab=venues">Venues</a> tab, then create its match slots here.</div>
-            <?php else: ?>
-            <div class="card-body">
-                <?= csrf_field() ?>
-                <input type="hidden" name="action" value="generate">
-                <div class="mb-3">
-                    <label class="form-label req" for="slot_venue">Venue</label>
-                    <select class="form-select <?= inv($slotErrors, 'slot_venue') ?>" id="slot_venue" name="slot_venue">
-                        <option value="">Choose a venue</option>
-                        <?php foreach ($venues as $v): ?>
-                            <option value="<?= $v['venue_id'] ?>" <?= (string) $v['venue_id'] === $slotForm['slot_venue'] ? 'selected' : '' ?>><?= e($v['name']) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                    <?= err($slotErrors, 'slot_venue') ?>
-                </div>
-                <div class="row g-3 mb-3">
-                    <div class="col-sm-6">
+    <?php if (!$comp): need_setup('competition'); else: ?>
+    <!-- ===== [G] Match Slots tab: match days and the slots of the chosen day ===== -->
+    <h2 class="block-title">Match days</h2>
+    <?php if (!$days): ?>
+        <p class="block-empty">No match slots yet. Use Add Match Slots below to create the kick-off times of a match day.</p>
+    <?php else: ?>
+        <nav class="day-strip" aria-label="Match day">
+            <?php foreach ($days as $d): $t = strtotime($d['slot_date']); ?>
+                <a class="day-chip <?= $d['slot_date'] === $selDate ? 'active' : '' ?> <?= (int) $d['n_free'] === 0 ? 'is-full' : '' ?>" href="?tab=slots&date=<?= e($d['slot_date']) ?>">
+                    <span class="dc-dow"><?= date('D', $t) ?></span><b><?= date('j', $t) ?></b><span class="dc-mon"><?= date('M', $t) ?></span>
+                    <small><?= $d['n_free'] ?>/<?= $d['n'] ?> free</small>
+                </a>
+            <?php endforeach; ?>
+        </nav>
+
+        <div class="slot-day">
+            <div class="slot-day-head">
+                <strong><?= date('l, j F Y', strtotime($selDate)) ?></strong>
+                <span><?= count($slots) ?> slot<?= count($slots) === 1 ? '' : 's' ?> · <?= count(array_filter($slots, fn ($x) => !$x['match_id'])) ?> free</span>
+                <?php if ($slots && array_filter($slots, fn ($x) => !$x['match_id'])): ?>
+                    <form method="post" class="ms-auto" onsubmit="return confirm('Delete all free slots on this day? Booked slots are kept.')">
+                        <?= csrf_field() ?><input type="hidden" name="action" value="delete_free_day"><input type="hidden" name="date" value="<?= e($selDate) ?>">
+                        <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Delete free slots</button>
+                    </form>
+                <?php endif; ?>
+            </div>
+            <ul class="slot-list" id="slot-list">
+                <?php foreach ($slots as $sl):
+                    $state = !$sl['match_id'] ? 'free' : ($sl['match_status'] === 'completed' ? 'played' : 'booked'); ?>
+                    <li class="slot-row is-<?= $state ?>">
+                        <span class="slot-time"><b><?= format_time($sl['kickoff']) ?></b><small>to <?= format_time(date('H:i', strtotime($sl['kickoff']) + $sl['length_min'] * 60)) ?></small></span>
+                        <span class="slot-venue"><i class="bi bi-geo-alt"></i><?= e($sl['venue_name']) ?></span>
+                        <span class="slot-match">
+                            <?php if ($sl['match_id']): ?>
+                                <span class="adm-cat"><?= e($sl['cat_name']) ?></span>
+                                <?= team_crest($sl['home']) ?><span class="sm-name"><?= e($sl['home'] ?? 'To be decided') ?></span>
+                                <span class="sm-v">v</span>
+                                <?= team_crest($sl['away']) ?><span class="sm-name"><?= e($sl['away'] ?? 'To be decided') ?></span>
+                            <?php else: ?>
+                                <span class="text-muted">No match yet</span>
+                            <?php endif; ?>
+                        </span>
+                        <span class="slot-state"><?= ['free' => 'Free', 'booked' => 'Booked', 'played' => 'Played'][$state] ?></span>
+                        <span class="slot-del">
+                            <?php if (!$sl['match_id']): ?>
+                                <form method="post" class="d-inline" onsubmit="return confirm('Delete this slot?')">
+                                    <?= csrf_field() ?><input type="hidden" name="action" value="delete_slot"><input type="hidden" name="id" value="<?= $sl['slot_id'] ?>"><input type="hidden" name="date" value="<?= e($selDate) ?>">
+                                    <button class="btn btn-sm btn-link text-danger p-0" title="Delete slot" aria-label="Delete slot"><i class="bi bi-trash"></i></button>
+                                </form>
+                            <?php endif; ?>
+                        </span>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        </div>
+    <?php endif; ?>
+
+    <!-- ===== [E] Match Slots tab: Add Match Slots form (under the slots) ===== -->
+    <form method="post" class="card reg-form mt-4" novalidate id="slot-form">
+        <div class="card-header">Add Match Slots</div>
+        <?php if (!$venues): ?>
+            <div class="card-body text-muted">Add a venue first in the <a href="?tab=venues">Venues</a> tab, then create its match slots here.</div>
+        <?php else: ?>
+        <div class="card-body">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="generate">
+            <div class="row g-4">
+                <div class="col-xl-4">
+                    <h3 class="form-sec"><i class="bi bi-geo-alt"></i>Where and when</h3>
+                    <div class="mb-3">
+                        <label class="form-label req" for="slot_venue">Venue</label>
+                        <select class="form-select <?= inv($slotErrors, 'slot_venue') ?>" id="slot_venue" name="slot_venue">
+                            <option value="">Choose a venue</option>
+                            <?php foreach ($venues as $v): ?>
+                                <option value="<?= $v['venue_id'] ?>" <?= (string) $v['venue_id'] === $slotForm['slot_venue'] ? 'selected' : '' ?>><?= e($v['name']) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                        <?= err($slotErrors, 'slot_venue') ?>
+                    </div>
+                    <div>
                         <label class="form-label req" for="slot_date">Match date</label>
                         <input class="form-control <?= inv($slotErrors, 'slot_date') ?>" type="date" id="slot_date" name="slot_date"
                                min="<?= e($comp['start_date']) ?>" max="<?= e($comp['end_date']) ?>" value="<?= e($slotForm['slot_date']) ?>">
-                        <?= err($slotErrors, 'slot_date') ?>
+                        <?= err($slotErrors, 'slot_date') ?: '<div class="form-text">From ' . format_date($comp['start_date']) . ' to ' . format_date($comp['end_date']) . '.</div>' ?>
                     </div>
-                    <div class="col-sm-6">
+                </div>
+                <div class="col-xl-4">
+                    <h3 class="form-sec"><i class="bi bi-clock"></i>Kick-off times</h3>
+                    <div class="mb-3">
                         <label class="form-label req" for="first_kickoff">First kick-off</label>
                         <select class="form-select <?= inv($slotErrors, 'first_kickoff') ?>" id="first_kickoff" name="first_kickoff">
                             <?php for ($t = 7 * 60; $t <= 22 * 60; $t += 30): $hm = sprintf('%02d:%02d', intdiv($t, 60), $t % 60); ?>
@@ -367,84 +445,32 @@ require __DIR__ . '/../includes/header.php';
                         </select>
                         <?= err($slotErrors, 'first_kickoff') ?>
                     </div>
-                </div>
-                <div class="row g-3">
-                    <div class="col-sm-6">
-                        <label class="form-label req" for="length_min">Slot length (minutes)</label>
-                        <input class="form-control <?= inv($slotErrors, 'length_min') ?>" type="number" min="30" max="180" step="5" id="length_min" name="length_min" value="<?= e($slotForm['length_min']) ?>">
-                        <?= err($slotErrors, 'length_min') ?: '<div class="form-text">Match time plus break</div>' ?>
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <label class="form-label req" for="length_min">Slot length (min)</label>
+                            <input class="form-control <?= inv($slotErrors, 'length_min') ?>" type="number" min="30" max="180" step="5" id="length_min" name="length_min" value="<?= e($slotForm['length_min']) ?>">
+                            <?= err($slotErrors, 'length_min') ?: '<div class="form-text">Match time plus break</div>' ?>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label req" for="n_slots">Number of slots</label>
+                            <input class="form-control <?= inv($slotErrors, 'n_slots') ?>" type="number" min="1" max="10" id="n_slots" name="n_slots" value="<?= e($slotForm['n_slots']) ?>">
+                            <?= err($slotErrors, 'n_slots') ?>
+                        </div>
                     </div>
-                    <div class="col-sm-6">
-                        <label class="form-label req" for="n_slots">Number of slots</label>
-                        <input class="form-control <?= inv($slotErrors, 'n_slots') ?>" type="number" min="1" max="10" id="n_slots" name="n_slots" value="<?= e($slotForm['n_slots']) ?>">
-                        <?= err($slotErrors, 'n_slots') ?>
-                    </div>
                 </div>
-                <div class="slot-preview small text-muted mt-3" id="slot-preview"></div>
+                <div class="col-xl-4">
+                    <h3 class="form-sec"><i class="bi bi-eye"></i>Preview</h3>
+                    <div class="slot-preview" id="slot-preview"></div>
+                    <p class="rules-hint mt-2 mb-0">A slot is skipped if the venue is already used at that time, in any competition.</p>
+                </div>
             </div>
-            <div class="card-footer bg-white">
-                <button class="btn btn-primary w-100" type="submit"><i class="bi bi-calendar-plus me-1"></i>Generate Slots</button>
-            </div>
-            <?php endif; ?>
-        </form>
-    </div>
-    <div class="col-xl-7">
-        <?php if ($comp): ?>
-        <!-- ===== [G] Match Slots tab: match slots of the chosen day (right) ===== -->
-        <div class="card">
-            <div class="card-header d-flex flex-wrap align-items-center gap-2">
-                <span class="me-auto">Match Slots</span>
-                <?php if ($days): ?>
-                    <form method="get" class="d-flex gap-2"><input type="hidden" name="tab" value="slots">
-                        <select name="date" class="form-select form-select-sm" onchange="this.form.submit()" aria-label="Match day">
-                            <?php foreach ($days as $d): ?>
-                                <option value="<?= e($d['slot_date']) ?>" <?= $d['slot_date'] === $selDate ? 'selected' : '' ?>>
-                                    <?= date('D d/m/Y', strtotime($d['slot_date'])) ?> (<?= $d['n_free'] ?>/<?= $d['n'] ?> free)
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                    </form>
-                <?php endif; ?>
-            </div>
-            <div class="px-3 py-2 border-bottom small text-muted">
-                <?= e($comp['name']) ?>: <strong><?= $summary['total'] ?></strong> slots on <strong><?= $summary['days'] ?></strong> match day(s), <strong><?= $summary['free'] ?></strong> still free.
-            </div>
-            <div class="table-responsive">
-                <table class="table align-middle mb-0">
-                    <thead><tr><th>Kick-off</th><th>Venue</th><th>Status</th><th>Match</th><th></th></tr></thead>
-                    <tbody>
-                    <?php if (!$slots): ?><tr><td colspan="5" class="text-center text-muted py-4">No match slots yet. Use Add Match Slots to create the kick-off times of a match day.</td></tr><?php endif; ?>
-                    <?php foreach ($slots as $s): ?>
-                        <tr>
-                            <td class="text-nowrap"><?= format_time($s['kickoff']) ?> <small class="text-muted">– <?= format_time(date('H:i', strtotime($s['kickoff']) + $s['length_min'] * 60)) ?></small></td>
-                            <td><?= e($s['venue_name']) ?></td>
-                            <td><?= $s['match_id'] ? '<span class="badge text-bg-dark">Booked</span>' : '<span class="badge text-bg-light border">Free</span>' ?></td>
-                            <td><?= $s['match_id'] ? e(($s['home'] ?? 'TBD') . ' v ' . ($s['away'] ?? 'TBD')) . ' <small class="text-muted">' . e($s['cat_name']) . '</small>' : '–' ?></td>
-                            <td class="text-end">
-                                <?php if (!$s['match_id']): ?>
-                                <form method="post" class="d-inline" onsubmit="return confirm('Delete this slot?')">
-                                    <?= csrf_field() ?><input type="hidden" name="action" value="delete_slot"><input type="hidden" name="id" value="<?= $s['slot_id'] ?>"><input type="hidden" name="date" value="<?= e($selDate) ?>">
-                                    <button class="btn btn-sm btn-link text-danger p-0" title="Delete slot" aria-label="Delete slot"><i class="bi bi-trash"></i></button>
-                                </form>
-                                <?php endif; ?>
-                            </td>
-                        </tr>
-                    <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
-            <?php if ($selDate && $slots): ?>
-            <div class="card-footer bg-white text-end">
-                <form method="post" class="d-inline" onsubmit="return confirm('Delete all free slots on this day? Booked slots are kept.')">
-                    <?= csrf_field() ?><input type="hidden" name="action" value="delete_free_day"><input type="hidden" name="date" value="<?= e($selDate) ?>">
-                    <button class="btn btn-sm btn-outline-danger">Delete free slots on this day</button>
-                </form>
-            </div>
-            <?php endif; ?>
+        </div>
+        <div class="card-footer reg-actions">
+            <button class="btn btn-gold" type="submit"><i class="bi bi-calendar-plus"></i> Generate slots</button>
         </div>
         <?php endif; ?>
-    </div>
-</div>
+    </form>
+    <?php endif; ?>
 </div>
 </div>
 <!-- ===== [H] Page script: tabs and live preview of kick-off times ===== -->
@@ -467,11 +493,11 @@ document.querySelectorAll('.page-tabs [data-tab]').forEach(b => b.addEventListen
         if (!(len >= 30 && len <= 180 && n >= 1 && n <= 10)) { out.textContent = ''; return; }
         const times = [];
         for (let i = 0, t = h * 60 + m; i < n; i++, t += len) {
-            if (t + len > 24 * 60) { out.textContent = 'The last slot would end after midnight.'; return; }
-            const hh = Math.floor(t / 60), mm = t % 60;
-            times.push(((hh + 11) % 12 + 1) + ':' + String(mm).padStart(2, '0') + (hh < 12 ? ' am' : ' pm'));
+            if (t + len > 24 * 60) { out.innerHTML = '<span class="text-danger small">The last slot would end after midnight.</span>'; return; }
+            const fmt = x => { const hh = Math.floor(x / 60) % 24, mm = x % 60; return ((hh + 11) % 12 + 1) + ':' + String(mm).padStart(2, '0') + (hh < 12 ? ' am' : ' pm'); };
+            times.push('<span class="pv-slot"><b>' + fmt(t) + '</b><small>to ' + fmt(t + len) + '</small></span>');
         }
-        out.innerHTML = '<i class="bi bi-clock me-1"></i>Kick-off times: ' + times.join(', ');
+        out.innerHTML = times.join('');
     };
     f.addEventListener('input', show);
     show();
