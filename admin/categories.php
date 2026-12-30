@@ -187,6 +187,7 @@ $today = date('Y-m-d');
                 <div class="cat-teams">
                     <div class="cat-teams-top"><span>Teams approved</span><b><?= $c['n_approved'] ?><small>/<?= $c['max_teams'] ?></small></b></div>
                     <div class="sm-bar"><i style="width: <?= $pct ?>%"></i></div>
+                    <a class="cat-reglink" href="<?= url('admin/registrations.php?ctx_cat=' . $c['category_id']) ?>">View registrations <i class="bi bi-arrow-right"></i></a>
                 </div>
                 <div class="cat-foot">
                     <?php if ($c['has_rules']): ?>

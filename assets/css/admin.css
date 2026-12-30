@@ -156,3 +156,7 @@
 @media (max-width: 575.98px) {
     .cat-grid { grid-template-columns: 1fr; }
 }
+.cat-reglink { display: inline-block; margin-top: .45rem; font-size: .8rem; font-weight: 600; color: var(--lk-green-dark); text-decoration: none; }
+.cat-reglink:hover { text-decoration: underline; }
+.cat-reglink i { transition: transform .15s; }
+.cat-reglink:hover i { transform: translateX(3px); }
