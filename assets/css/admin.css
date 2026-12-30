@@ -638,3 +638,15 @@ a.nav-link .tab-count { text-decoration: none; }
 .bye-note i { color: var(--lk-green-dark); }
 .draw-lock { display: inline-flex; align-items: center; gap: .35rem; font-size: .85rem; color: var(--bs-secondary-color); }
 .adm-bracket > .card { border-radius: 14px; }
+
+/* [M] Standings (admin/standings.php) */
+.st-public { flex: none; margin-bottom: .75rem; }
+.adm-scorers .fx-scorer-name > span:first-child small { font-weight: 500; color: var(--bs-secondary-color); }
+.adm-scorers li.is-ours .fx-scorer-name { color: inherit; }
+.adm-scorers li.is-ours { background: #fffbea; border-radius: 8px; padding-left: .3rem; padding-right: .3rem; }
+@media (min-width: 992px) {
+    .adm-scorers.is-wide { display: grid; grid-auto-flow: column; grid-template-rows: repeat(5, auto); grid-template-columns: 1fr 1fr; column-gap: 2rem; }
+    .adm-scorers.is-wide li + li { border-top: 0; }
+    .adm-scorers.is-wide li { border-bottom: 1px solid var(--lk-border); }
+}
+#best-thirds .st-race { max-width: 46rem; }
