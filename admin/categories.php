@@ -7,12 +7,14 @@
  * ============================================================================
  *  Categories (for example U15, U17) of the competition chosen in the top
  *  bar, with the birth date limit, squad size and registration closing date.
+ *  The categories are shown as cards (full width) with the form under them.
  *
  *  Sections in this file (search for the letter, e.g. "[B]"):
  *   [A] Load the category being edited (?edit=ID)
  *   [B] Form actions: [B1] delete, otherwise validate and save
- *   [C] Category form (left)
- *   [D] Category list (right)
+ *   [B0] Heading band
+ *   [D] Category cards (teams, registration, rules)
+ *   [C] Category form (add or edit), under the cards
  * ============================================================================
  */
 require __DIR__ . '/../includes/init.php';
@@ -135,106 +137,142 @@ if ($comp) {
 $pageTitle = 'Categories and Age Limits';
 $active = 'Categories';
 $crumb = 'Competition Setup / Categories';
+$pageCss = ['assets/css/home.css', 'assets/css/manager.css', 'assets/css/admin.css'];
 require __DIR__ . '/../includes/header.php';
+$today = date('Y-m-d');
 ?>
-<div class="page-head">
-    <h1>Categories and Age Limits</h1>
-    <p><?= $comp ? e($comp['name']) . ' · Each category has its own age limit, squad size and teams.' : 'Each category has its own age limit, squad size and teams.' ?></p>
-</div>
+<!-- ===== [B0] Heading band ===== -->
+<section class="dash-band reg-band">
+    <div class="reg-band-main">
+        <span class="crest crest-lg crest-new" aria-hidden="true"><i class="bi bi-diagram-2"></i></span>
+        <div>
+            <p class="dash-kicker">Competition setup · Categories and age limits</p>
+            <h1 class="dash-title"><?= $comp ? e($comp['name']) : 'Categories' ?></h1>
+            <p class="dash-sub"><?= $comp ? e(FORMATS[$comp['format']] . ' · Starts ' . format_date($comp['start_date'])) . ' · Each category has its own age limit, squad size and teams.' : 'Each category has its own age limit, squad size and teams.' ?></p>
+        </div>
+    </div>
+    <?php if ($comp): ?>
+        <div class="reg-band-side">
+            <a class="btn btn-gold" href="<?= url('admin/categories.php') ?>#cat-form" id="add-cat"><i class="bi bi-plus-lg"></i> Add Category</a>
+        </div>
+    <?php endif; ?>
+</section>
 <?php if (!$comp): need_setup('competition'); else: ?>
-<div class="row g-4">
-    <div class="col-lg-5">
-        <!-- ===== [C] Category form (left) ===== -->
-        <form method="post" class="card" novalidate>
-            <div class="card-header"><?= $editId ? 'Edit Category' : 'Add Category' ?></div>
-            <div class="card-body">
-                <?= csrf_field() ?>
-                <input type="hidden" name="category_id" value="<?= $editId ?>">
+
+<!-- ===== [D] Category cards ===== -->
+<h2 class="block-title">Categories in this competition</h2>
+<?php if (!$cats): ?>
+    <p class="block-empty">No categories yet. Add the first one with the form below, for example U15.</p>
+<?php else: ?>
+    <div class="cat-grid" id="category-cards">
+        <?php foreach ($cats as $c):
+            $full = $c['n_approved'] >= $c['max_teams'];
+            $open = !$full && $c['reg_closes'] >= $today;
+            [$regText, $regCls] = $full ? ['Full', 'is-full'] : ($open ? ['Registration open', 'is-open'] : ['Registration closed', 'is-closed']);
+            $pct = min(100, round($c['n_approved'] / max(1, $c['max_teams']) * 100));
+            $waiting = $c['n_team'] - $c['n_approved']; ?>
+            <article class="cat-card <?= (int) $c['category_id'] === $editId ? 'is-editing' : '' ?>">
+                <div class="cat-head">
+                    <span class="adm-cat"><?= e($c['name']) ?></span>
+                    <div class="cat-name">
+                        <strong><?= e($c['name']) ?> category</strong>
+                        <span>Players born on or after <?= format_date($c['born_on_or_after']) ?></span>
+                    </div>
+                    <span class="cat-reg <?= $regCls ?>"><?= $regText ?></span>
+                </div>
+                <div class="cat-facts">
+                    <div><i class="bi bi-people"></i><span>Squad</span><b><?= $c['min_squad'] ?>–<?= $c['max_squad'] ?></b></div>
+                    <div><i class="bi bi-stopwatch"></i><span>Match</span><b>2 × <?= $c['half_minutes'] ?>'</b></div>
+                    <div><i class="bi bi-calendar-x"></i><span>Closes</span><b><?= date('j M Y', strtotime($c['reg_closes'])) ?></b></div>
+                </div>
+                <div class="cat-teams">
+                    <div class="cat-teams-top"><span>Teams approved</span><b><?= $c['n_approved'] ?><small>/<?= $c['max_teams'] ?></small></b></div>
+                    <div class="sm-bar"><i style="width: <?= $pct ?>%"></i></div>
+                    <?php if ($waiting > 0): ?><a class="cat-wait" href="<?= url('admin/registrations.php?ctx_cat=' . $c['category_id']) ?>">+<?= $waiting ?> not approved yet</a><?php endif; ?>
+                </div>
+                <div class="cat-foot">
+                    <?php if ($c['has_rules']): ?>
+                        <a class="cat-rules is-set" href="<?= url('admin/rules.php?ctx_cat=' . $c['category_id']) ?>"><i class="bi bi-check-circle-fill"></i> Rules set</a>
+                    <?php else: ?>
+                        <a class="cat-rules" href="<?= url('admin/rules.php?ctx_cat=' . $c['category_id']) ?>"><i class="bi bi-exclamation-circle-fill"></i> Set the rules <i class="bi bi-arrow-right"></i></a>
+                    <?php endif; ?>
+                    <a class="btn btn-sm btn-outline-secondary ms-auto" href="?edit=<?= $c['category_id'] ?>#cat-form"><i class="bi bi-pencil"></i> Edit</a>
+                    <form method="post" class="d-inline" onsubmit="return confirm('Delete this category?')">
+                        <?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= $c['category_id'] ?>">
+                        <button class="btn btn-sm btn-outline-danger" <?= $c['n_team'] ? 'disabled title="Teams are registered in this category"' : 'title="Delete this category"' ?> aria-label="Delete"><i class="bi bi-trash"></i></button>
+                    </form>
+                </div>
+            </article>
+        <?php endforeach; ?>
+    </div>
+    <p class="comp-note mt-2"><i class="bi bi-info-circle"></i><span>A category cannot be deleted once teams are registered in it.</span></p>
+<?php endif; ?>
+
+<!-- ===== [C] Category form (add or edit) ===== -->
+<form method="post" class="card reg-form mt-4" novalidate id="cat-form">
+    <div class="card-header"><?= $editId ? 'Edit Category ' . e($form['name']) : 'Add Category' ?></div>
+    <div class="card-body">
+        <?= csrf_field() ?>
+        <input type="hidden" name="category_id" value="<?= $editId ?>">
+        <div class="row g-4">
+            <div class="col-xl-4">
+                <h3 class="form-sec"><i class="bi bi-person-vcard"></i>Category and age</h3>
                 <div class="mb-3">
                     <label class="form-label req" for="name">Category name</label>
-                    <input class="form-control <?= inv($errors, 'name') ?>" id="name" name="name" value="<?= e($form['name']) ?>" placeholder="e.g. U15">
+                    <input class="form-control <?= inv($errors, 'name') ?>" id="name" name="name" maxlength="20" value="<?= e($form['name']) ?>" placeholder="e.g. U15">
                     <?= err($errors, 'name') ?>
                 </div>
-                <div class="mb-3">
+                <div>
                     <label class="form-label req" for="born_on_or_after">Players born on or after</label>
                     <input class="form-control <?= inv($errors, 'born_on_or_after') ?>" type="date" id="born_on_or_after" name="born_on_or_after" value="<?= e($form['born_on_or_after']) ?>">
                     <?= err($errors, 'born_on_or_after') ?: '<div class="form-text">Used to check each player\'s age at registration.</div>' ?>
                 </div>
+            </div>
+            <div class="col-xl-4">
+                <h3 class="form-sec"><i class="bi bi-people"></i>Squad and teams</h3>
                 <div class="row g-3 mb-3">
                     <div class="col-6">
-                        <label class="form-label req" for="min_squad">Minimum squad size</label>
+                        <label class="form-label req" for="min_squad">Minimum squad</label>
                         <input class="form-control <?= inv($errors, 'min_squad') ?>" type="number" min="1" max="30" id="min_squad" name="min_squad" value="<?= e((string) $form['min_squad']) ?>">
                         <?= err($errors, 'min_squad') ?>
                     </div>
                     <div class="col-6">
-                        <label class="form-label req" for="max_squad">Maximum squad size</label>
+                        <label class="form-label req" for="max_squad">Maximum squad</label>
                         <input class="form-control <?= inv($errors, 'max_squad') ?>" type="number" min="1" max="30" id="max_squad" name="max_squad" value="<?= e((string) $form['max_squad']) ?>">
                         <?= err($errors, 'max_squad') ?>
                     </div>
                 </div>
-                <div class="mb-3">
+                <div>
                     <label class="form-label req" for="max_teams">Maximum teams</label>
                     <select class="form-select <?= inv($errors, 'max_teams') ?>" id="max_teams" name="max_teams">
                         <?php foreach (MAX_TEAMS as $n): ?><option value="<?= $n ?>" <?= (string) $n === (string) $form['max_teams'] ? 'selected' : '' ?>><?= $n ?> teams</option><?php endforeach; ?>
                     </select>
                     <?= err($errors, 'max_teams') ?: '<div class="form-text">Registration closes to new teams when this many are approved.</div>' ?>
                 </div>
-                <div class="row g-3">
-                    <div class="col-6">
-                        <label class="form-label req" for="half_minutes">Match duration</label>
-                        <select class="form-select <?= inv($errors, 'half_minutes') ?>" id="half_minutes" name="half_minutes">
-                            <?php foreach ([20, 25, 30, 35, 40, 45] as $m): ?>
-                                <option value="<?= $m ?>" <?= (string) $m === (string) $form['half_minutes'] ? 'selected' : '' ?>>2 × <?= $m ?> minutes</option>
-                            <?php endforeach; ?>
-                        </select>
-                        <?= err($errors, 'half_minutes') ?>
-                    </div>
-                    <div class="col-6">
-                        <label class="form-label req" for="reg_closes">Registration closes</label>
-                        <input class="form-control <?= inv($errors, 'reg_closes') ?>" type="date" id="reg_closes" name="reg_closes" value="<?= e($form['reg_closes']) ?>">
-                        <?= err($errors, 'reg_closes') ?>
-                    </div>
+            </div>
+            <div class="col-xl-4">
+                <h3 class="form-sec"><i class="bi bi-stopwatch"></i>Match and registration</h3>
+                <div class="mb-3">
+                    <label class="form-label req" for="half_minutes">Match duration</label>
+                    <select class="form-select <?= inv($errors, 'half_minutes') ?>" id="half_minutes" name="half_minutes">
+                        <?php foreach ([20, 25, 30, 35, 40, 45] as $m): ?>
+                            <option value="<?= $m ?>" <?= (string) $m === (string) $form['half_minutes'] ? 'selected' : '' ?>>2 × <?= $m ?> minutes</option>
+                        <?php endforeach; ?>
+                    </select>
+                    <?= err($errors, 'half_minutes') ?>
+                </div>
+                <div>
+                    <label class="form-label req" for="reg_closes">Registration closes</label>
+                    <input class="form-control <?= inv($errors, 'reg_closes') ?>" type="date" id="reg_closes" name="reg_closes" max="<?= e($comp['start_date']) ?>" value="<?= e($form['reg_closes']) ?>">
+                    <?= err($errors, 'reg_closes') ?: '<div class="form-text">Must be before the competition starts on ' . format_date($comp['start_date']) . '.</div>' ?>
                 </div>
             </div>
-            <div class="card-footer bg-white text-end">
-                <a class="btn btn-outline-secondary" href="<?= url('admin/categories.php') ?>">Cancel</a>
-                <button class="btn btn-primary" type="submit">Save Category</button>
-            </div>
-        </form>
-    </div>
-    <div class="col-lg-7">
-        <!-- ===== [D] Category list (right) ===== -->
-        <div class="card">
-            <div class="card-header">Categories in this competition</div>
-            <div class="table-responsive">
-                <table class="table align-middle mb-0">
-                    <thead><tr><th>Category</th><th>Born on/after</th><th>Squad size</th><th>Match length</th><th title="Approved teams / maximum teams">Teams</th><th>Rules</th><th class="text-end">Actions</th></tr></thead>
-                    <tbody>
-                    <?php if (!$cats): ?><tr><td colspan="7" class="text-center text-muted py-4">No categories yet.</td></tr><?php endif; ?>
-                    <?php foreach ($cats as $c): ?>
-                        <tr>
-                            <td><strong><?= e($c['name']) ?></strong></td>
-                            <td><?= format_date($c['born_on_or_after']) ?></td>
-                            <td><?= $c['min_squad'] ?> – <?= $c['max_squad'] ?></td>
-                            <td>2 × <?= $c['half_minutes'] ?> min</td>
-                            <td class="text-nowrap"><?= $c['n_approved'] ?> / <?= $c['max_teams'] ?><?= $c['n_approved'] >= $c['max_teams'] ? ' <span class="badge text-bg-secondary">Full</span>' : '' ?>
-                                <?= $c['n_team'] > $c['n_approved'] ? '<small class="text-muted d-block">+' . ($c['n_team'] - $c['n_approved']) . ' not approved</small>' : '' ?></td>
-                            <td><?= $c['has_rules'] ? '<span class="badge text-bg-success">Set</span>' : '<a class="badge text-bg-warning text-decoration-none" href="' . url('admin/rules.php?ctx_cat=' . $c['category_id']) . '">Not set</a>' ?></td>
-                            <td class="text-end text-nowrap">
-                                <a class="btn btn-sm btn-outline-secondary" href="?edit=<?= $c['category_id'] ?>">Edit</a>
-                                <form method="post" class="d-inline" onsubmit="return confirm('Delete this category?')">
-                                    <?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= $c['category_id'] ?>">
-                                    <button class="btn btn-sm btn-outline-danger" <?= $c['n_team'] ? 'disabled' : '' ?>>Delete</button>
-                                </form>
-                            </td>
-                        </tr>
-                    <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
         </div>
-        <div class="alert alert-light border mt-3 small"><i class="bi bi-info-circle me-1"></i>A category cannot be deleted once teams are registered in it.</div>
     </div>
-</div>
+    <div class="card-footer reg-actions">
+        <?php if ($editId || $errors): ?><a class="btn btn-outline-secondary" href="<?= url('admin/categories.php') ?>">Cancel</a><?php endif; ?>
+        <button class="btn btn-gold" type="submit"><?= $editId ? 'Save changes' : 'Add category' ?> <i class="bi bi-arrow-right"></i></button>
+    </div>
+</form>
 <?php endif; ?>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

@@ -4,6 +4,7 @@
  *  [A] Dashboard: progress box, number tiles, needs attention, category cards
  *  [B] Competitions list: competition cards
  *  [C] Create / edit competition: format cards, setup steps
+ *  [D] Categories: category cards
  * ============================================================================ */
 
 /* [A] Dashboard (admin/index.php) */
@@ -121,4 +122,39 @@
 .ss-go:hover { background: #ffd24a; color: var(--ink); }
 @media (max-width: 767.98px) {
     .fmt-grid { grid-template-columns: 1fr; }
+}
+
+/* [D] Categories (admin/categories.php) */
+.cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 1rem; }
+.cat-card { position: relative; display: flex; flex-direction: column; gap: .9rem; background: #fff; border: 1px solid var(--lk-border); border-radius: 12px; padding: 1rem 1.1rem; }
+.cat-card.is-editing { box-shadow: 0 0 0 2px var(--gold); border-color: transparent; }
+.cat-head { display: flex; align-items: flex-start; gap: .75rem; }
+.cat-head .adm-cat { min-width: 3rem; height: 3rem; font-size: 1.2rem; }
+.cat-name { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.cat-name strong { font-family: var(--cond); font-size: 1.25rem; text-transform: uppercase; }
+.cat-name span { font-size: .8rem; color: var(--bs-secondary-color); margin-top: .1rem; }
+.cat-reg { flex: none; font-family: var(--cond); font-weight: 700; font-size: .74rem; text-transform: uppercase; letter-spacing: .07em; padding: .2rem .6rem; border-radius: 999px; }
+.cat-reg.is-open { color: #198754; background: #e6f4ea; }
+.cat-reg.is-closed { color: #5c6670; background: #eef0f2; }
+.cat-reg.is-full { color: #8a6a00; background: #fff3cd; }
+.cat-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+.cat-facts > div { display: flex; flex-direction: column; align-items: flex-start; gap: .1rem; background: #f6f8f7; border-radius: 10px; padding: .55rem .7rem; }
+.cat-facts i { color: var(--lk-green-dark); font-size: .95rem; }
+.cat-facts span { font-size: .68rem; text-transform: uppercase; letter-spacing: .06em; color: var(--bs-secondary-color); }
+.cat-facts b { font-family: var(--cond); font-size: 1.15rem; line-height: 1.1; white-space: nowrap; }
+.cat-teams-top { display: flex; align-items: baseline; justify-content: space-between; font-size: .82rem; color: #4b5a52; margin-bottom: .3rem; }
+.cat-teams-top b { font-family: var(--cond); font-size: 1.35rem; color: var(--ink); }
+.cat-teams-top small { font-size: .95rem; color: var(--bs-secondary-color); }
+.cat-teams .sm-bar { position: relative; height: 6px; border-radius: 3px; background: #edf0ee; }
+.cat-teams .sm-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--lk-green); }
+.cat-wait { display: inline-block; margin-top: .35rem; font-size: .78rem; font-weight: 600; color: #8a6a00; text-decoration: none; }
+.cat-wait:hover { text-decoration: underline; }
+.cat-foot { margin-top: auto; display: flex; align-items: center; gap: .4rem; padding-top: .75rem; border-top: 1px solid #eef1ef; }
+.cat-foot .btn { font-weight: 600; }
+.cat-rules { font-size: .84rem; font-weight: 600; color: #b02a37; text-decoration: none; }
+.cat-rules.is-set { color: #198754; }
+.cat-rules:hover { text-decoration: underline; }
+#cat-form { scroll-margin-top: 80px; }
+@media (max-width: 575.98px) {
+    .cat-grid { grid-template-columns: 1fr; }
 }
