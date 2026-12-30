@@ -110,9 +110,9 @@ require __DIR__ . '/includes/public_header.php';
         <div class="col-lg-8">
             <section class="home-block">
                 <?php if ($next):
-                    render_scoreboard($next, 'Next match', stage_text($next) . ' · Match ' . $next['match_no'], side_name($next, 'home', $all, $labels), side_name($next, 'away', $all, $labels), '', 'next-match');
+                    render_scoreboard($next, 'Next match', stage_text($next, $selComp['format']) . ' · Match ' . $next['match_no'], side_name($next, 'home', $all, $labels), side_name($next, 'away', $all, $labels), '', 'next-match');
                 elseif ($latest):
-                    render_scoreboard($latest[0], $latest[0]['stage'] === 'final' ? 'The final' : 'Latest result', stage_text($latest[0]) . ' · Match ' . $latest[0]['match_no'], null, null, '', 'next-match');
+                    render_scoreboard($latest[0], $latest[0]['stage'] === 'final' ? 'The final' : 'Latest result', stage_text($latest[0], $selComp['format']) . ' · Match ' . $latest[0]['match_no'], null, null, '', 'next-match');
                 else:
                     render_scoreboard(null, '', '', null, null, $all ? 'No upcoming match.' : 'The fixtures have not been published yet.', 'next-match');
                 endif; ?>
@@ -123,7 +123,7 @@ require __DIR__ . '/includes/public_header.php';
                 <?php foreach (by_day($latest) as $day => $ms): ?>
                     <div class="day-group">
                         <div class="day-head"><?= date('l, j F Y', strtotime($day)) ?></div>
-                        <?php foreach ($ms as $m) { match_line($m, stage_text($m) . ' · Match ' . $m['match_no'] . ($m['venue'] ? ' · ' . $m['venue'] : '')); } ?>
+                        <?php foreach ($ms as $m) { match_line($m, stage_text($m, $selComp['format']) . ' · Match ' . $m['match_no'] . ($m['venue'] ? ' · ' . $m['venue'] : '')); } ?>
                     </div>
                 <?php endforeach; ?>
             </section>
@@ -179,7 +179,7 @@ require __DIR__ . '/includes/public_header.php';
         $days[$m['slot_date'] ?? ''][] = $m;
     }
     uksort($days, fn ($a, $b) => [$a === '', $a] <=> [$b === '', $b]);
-    $icons = ['goal' => 'bi-record-circle', 'own_goal' => 'bi-record-circle text-danger', 'yellow' => 'bi-square-fill text-warning', 'red' => 'bi-square-fill text-danger'];
+    $icons = ['goal' => 'ev-ball', 'own_goal' => 'ev-ball ev-og', 'yellow' => 'bi bi-square-fill text-warning', 'red' => 'bi bi-square-fill text-danger'];
     ?>
     <form class="fixture-filter" method="get">
         <input type="hidden" name="cat" value="<?= $catId ?>"><input type="hidden" name="tab" value="fixtures">
@@ -206,9 +206,9 @@ require __DIR__ . '/includes/public_header.php';
                 <?php foreach ($list as $m): $label = match_status_label($m); $ev = $events[$m['match_id']] ?? []; $w = $m['status'] === 'completed' ? winner_side($m) : null; ?>
                     <div class="list-group-item match-row" <?= $ev ? 'data-bs-toggle="collapse" data-bs-target="#ev-' . $m['match_id'] . '" role="button" aria-expanded="false"' : '' ?>>
                         <span class="small text-muted" style="width: 4.5rem"><?= $m['kickoff'] ? format_kickoff($m['kickoff']) : '–' ?></span>
-                        <span class="small text-muted" style="width: 6.5rem"><?= e(stage_text($m)) ?></span>
+                        <span class="small text-muted" style="width: 6.5rem"><?= e(stage_text($m, $selComp['format'])) ?></span>
                         <span class="flex-fill text-end mr-team <?= $w === 'home' ? 'fw-bold' : '' ?>"><?= e(side_name($m, 'home', $all, $labels)) ?><?= team_crest($m['home_name']) ?></span>
-                        <span class="score-pill <?= $m['status'] === 'completed' ? '' : 'upcoming' ?>"><?= $m['status'] === 'completed' ? e(score_text($m)) : 'v' ?></span>
+                        <span class="score-pill <?= $m['status'] === 'completed' ? '' : 'upcoming' ?>"><?php if ($m['status'] === 'completed'): ?><?= $m['home_score_et'] ?? $m['home_score'] ?><i>–</i><?= $m['away_score_et'] ?? $m['away_score'] ?><?php if ($m['home_pens'] !== null): ?> <small title="Penalty shoot-out">(<?= $m['home_pens'] ?>–<?= $m['away_pens'] ?>)</small><?php endif; ?><?php else: ?>v<?php endif; ?></span>
                         <span class="flex-fill mr-team <?= $w === 'away' ? 'fw-bold' : '' ?>"><?= team_crest($m['away_name']) ?><?= e(side_name($m, 'away', $all, $labels)) ?></span>
                         <span class="small text-muted d-none d-lg-inline" style="width: 11rem"><?= e($m['venue'] ?? '') ?></span>
                         <span class="status-chip st-<?= strtolower(str_replace(' ', '-', $label)) ?>"><?= $label ?></span>
@@ -218,7 +218,7 @@ require __DIR__ . '/includes/public_header.php';
                         <div class="collapse" id="ev-<?= $m['match_id'] ?>"><div class="px-4 py-2 bg-light border-top small">
                             <ul class="event-list">
                                 <?php foreach ($ev as $e): ?>
-                                    <li><span class="text-muted"><?= $e['minute'] ?>'</span> <i class="bi <?= $icons[$e['event_type']] ?>"></i> <?= e($e['full_name']) ?> <span class="text-muted">(<?= e($e['team_name']) ?><?= $e['event_type'] === 'own_goal' ? ', own goal' : '' ?>)</span></li>
+                                    <li><span class="text-muted"><?= $e['minute'] ?>'</span> <i class="<?= $icons[$e['event_type']] ?>" aria-label="<?= e(str_replace('_', ' ', $e['event_type'])) ?>"></i> <?= e($e['full_name']) ?> <span class="text-muted">(<?= e($e['team_name']) ?><?= $e['event_type'] === 'own_goal' ? ', own goal' : '' ?>)</span></li>
                                 <?php endforeach; ?>
                             </ul>
                         </div></div>
@@ -227,7 +227,7 @@ require __DIR__ . '/includes/public_header.php';
             </div>
         </div>
     <?php endforeach; ?>
-    <p class="small text-muted tour-note">FT = full time, AET = after extra time, Pens = decided on penalties (shoot-out score in brackets). Select a played match to see its goals and cards.</p>
+    <p class="small text-muted tour-note">FT = full time, AET = after extra time (score includes extra time), Pens = decided on penalties (shoot-out score in brackets). Select a played match to see its goals and cards.</p>
 
 <?php elseif ($tab === 'standings'):
     /* ---- [E] Standings tab (lk_8001) ---- */

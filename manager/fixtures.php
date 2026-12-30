@@ -60,7 +60,7 @@ require __DIR__ . '/../includes/header.php';
             <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-3">
                 <?php if ($next): ?>
                     <div>
-                        <div class="small text-muted"><?= e(stage_text($next)) ?> · Match <?= $next['match_no'] ?> · <?= format_day($next['slot_date']) ?>, <?= format_kickoff($next['kickoff']) ?></div>
+                        <div class="small text-muted"><?= e(stage_text($next, $comp['format'])) ?> · Match <?= $next['match_no'] ?> · <?= format_day($next['slot_date']) ?>, <?= format_kickoff($next['kickoff']) ?></div>
                         <div class="fs-4 fw-bold"><?= e($next['home_name'] ?? 'To be decided') ?> v <?= e($next['away_name'] ?? 'To be decided') ?></div>
                         <div class="small text-muted"><?= e($next['venue']) ?></div>
                     </div>
@@ -81,7 +81,7 @@ require __DIR__ . '/../includes/header.php';
                     <?php foreach ($rec['matches'] as $m): $other = $m['side'] === 'home' ? 'away' : 'home'; ?>
                         <tr>
                             <td class="ps-3"><?= format_date($m['slot_date']) ?></td>
-                            <td><?= e(stage_text($m)) ?></td>
+                            <td><?= e(stage_text($m, $comp['format'])) ?></td>
                             <td><?= e($m['opponent']) ?> <span class="small text-muted">(<?= $m['side'] === 'home' ? 'home' : 'away' ?>)</span></td>
                             <td class="text-nowrap"><?= $m['for'] ?> – <?= $m['against'] ?><?= $m['home_score_et'] !== null ? ' aet' : '' ?><?= $m['home_pens'] !== null ? ' (' . $m[$m['side'] . '_pens'] . ' – ' . $m[$other . '_pens'] . ' p)' : '' ?></td>
                             <td class="text-center pe-3"><span class="outcome outcome-<?= $m['outcome'] ?>"><?= $m['outcome'] ?></span></td>

@@ -530,7 +530,7 @@ function match_line(array $m, ?string $meta = null, ?string $homeName = null, ?s
     $win = $done ? match_winner($m) : null;
     [$h, $a] = $done ? final_score($m) : [null, null];
     $pens = $done && $m['home_pens'] !== null ? $m[($m['home_pens'] > $m['away_pens'] ? 'home' : 'away') . '_name'] . ' won ' . max($m['home_pens'], $m['away_pens']) . '–' . min($m['home_pens'], $m['away_pens']) . ' on penalties' : '';
-    $extra = $done && $m['home_score_et'] !== null ? 'aet' . ($pens ? ' · ' . $pens : '') : $pens;
+    $extra = $pens;   // the score already includes extra time; only the shoot-out is added
     $link = url('tournament.php?cat=' . $m['category_id'] . '&tab=fixtures' . ($done ? '&show=results' : ''));
     ?>
     <a class="match-line" href="<?= $link ?>">
