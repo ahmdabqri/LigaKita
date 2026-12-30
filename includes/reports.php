@@ -674,34 +674,34 @@ function render_chart(array $chart, string $id, int $height = 260): void
 function render_report(array $rep, string $pdfLink, string $generatedBy): void
 {
     ?>
-    <div class="card report" id="report" data-type="<?= e($rep['type']) ?>">
-        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <div><span class="fw-semibold" id="report-title"><?= e($rep['title']) ?></span><span class="d-block small text-muted fw-normal" id="report-filters"><?= e($rep['filters']) ?></span></div>
+    <div class="report rep-card" id="report" data-type="<?= e($rep['type']) ?>">
+        <div class="rep-head">
+            <div class="me-auto"><span class="nm-kicker">Report</span><h2 class="rep-title" id="report-title"><?= e($rep['title']) ?></h2><span class="rep-filters" id="report-filters"><?= e($rep['filters']) ?></span></div>
             <div class="d-flex gap-2 no-print">
-                <button type="button" class="btn btn-sm btn-outline-secondary" id="print-btn" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print</button>
-                <a class="btn btn-sm btn-outline-secondary" id="pdf-btn" href="<?= e($pdfLink) ?>"><i class="bi bi-file-earmark-pdf me-1"></i>Export PDF</a>
+                <button type="button" class="btn btn-sm btn-outline-light" id="print-btn" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print</button>
+                <a class="btn btn-sm btn-gold" id="pdf-btn" href="<?= e($pdfLink) ?>"><i class="bi bi-file-earmark-pdf me-1"></i>Export PDF</a>
             </div>
         </div>
-        <div class="card-body">
-            <?php if ($rep['notice']): ?><div class="alert alert-info py-2 small" id="report-notice"><?= e($rep['notice']) ?></div><?php endif; ?>
+        <div class="rep-body">
+            <?php if ($rep['notice']): ?><p class="rules-info rep-notice mb-3" id="report-notice"><i class="bi bi-info-circle"></i><span><?= e($rep['notice']) ?></span></p><?php endif; ?>
             <?php if ($rep['summary']): ?>
-                <div class="row g-2 mb-3 report-summary">
+                <div class="rep-stats report-summary">
                     <?php foreach ($rep['summary'] as [$label, $value]): ?>
-                        <div class="col-6 col-md"><div class="summary-tile"><span><?= e($label) ?></span><strong><?= e((string) $value) ?></strong></div></div>
+                        <div class="summary-tile"><span><?= e($label) ?></span><strong><?= e((string) $value) ?></strong></div>
                     <?php endforeach; ?>
                 </div>
             <?php endif; ?>
             <?php if ($rep['chart']): ?>
-                <h2 class="report-h"><?= e($rep['chart']['title']) ?></h2>
-                <?php render_chart($rep['chart'], 'report-chart'); ?>
+                <h3 class="report-h"><?= e($rep['chart']['title']) ?></h3>
+                <div class="rep-chart"><?php render_chart($rep['chart'], 'report-chart'); ?></div>
             <?php endif; ?>
             <?php foreach ($rep['sections'] as $sec): ?>
-                <h2 class="report-h"><?= e($sec['heading']) ?></h2>
-                <div class="table-responsive">
-                    <table class="table table-sm table-bordered align-middle report-table">
-                        <thead class="table-light"><tr><?php foreach ($sec['cols'] as $c): ?><th class="<?= ['R' => 'text-end', 'C' => 'text-center'][$c['align']] ?? '' ?>"><?= e($c['label']) ?></th><?php endforeach; ?></tr></thead>
+                <h3 class="report-h"><?= e($sec['heading']) ?></h3>
+                <div class="table-responsive rep-table-wrap">
+                    <table class="table table-sm align-middle report-table mb-0">
+                        <thead><tr><?php foreach ($sec['cols'] as $c): ?><th class="<?= ['R' => 'text-end', 'C' => 'text-center'][$c['align']] ?? '' ?>"><?= e($c['label']) ?></th><?php endforeach; ?></tr></thead>
                         <tbody>
-                        <?php if (!$sec['rows']): ?><tr><td colspan="<?= count($sec['cols']) ?>" class="text-muted text-center"><?= e($sec['empty'] ?? 'Nothing to show.') ?></td></tr><?php endif; ?>
+                        <?php if (!$sec['rows']): ?><tr><td colspan="<?= count($sec['cols']) ?>" class="text-muted text-center py-3"><?= e($sec['empty'] ?? 'Nothing to show.') ?></td></tr><?php endif; ?>
                         <?php foreach ($sec['rows'] as $i => $row): ?>
                             <tr class="<?= in_array($i, $sec['shade'] ?? [], true) ? 'qualify-row' : '' ?>">
                                 <?php foreach (array_values($row) as $j => $cell): ?><td class="<?= ['R' => 'text-end', 'C' => 'text-center text-nowrap'][$sec['cols'][$j]['align']] ?? '' ?>"><?= e((string) $cell) ?></td><?php endforeach; ?>
@@ -710,9 +710,9 @@ function render_report(array $rep, string $pdfLink, string $generatedBy): void
                         </tbody>
                     </table>
                 </div>
-                <?php if (!empty($sec['note'])): ?><p class="small text-muted mt-n2"><?= e($sec['note']) ?></p><?php endif; ?>
+                <?php if (!empty($sec['note'])): ?><p class="rules-hint mt-2 mb-0"><?= e($sec['note']) ?></p><?php endif; ?>
             <?php endforeach; ?>
-            <p class="small text-muted mb-0 mt-3" id="report-generated">Generated <?= date('d/m/Y, g:i a') ?> by <?= e($generatedBy) ?>.</p>
+            <p class="rep-generated" id="report-generated"><i class="bi bi-clock me-1"></i>Generated <?= date('d/m/Y, g:i a') ?> by <?= e($generatedBy) ?>.</p>
         </div>
     </div>
     <?php

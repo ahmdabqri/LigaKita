@@ -650,3 +650,50 @@ a.nav-link .tab-count { text-decoration: none; }
     .adm-scorers.is-wide li { border-bottom: 1px solid var(--lk-border); }
 }
 #best-thirds .st-race { max-width: 46rem; }
+
+/* [N] Reports (admin/reports.php, render_report() in includes/reports.php) */
+.report-bar { overflow-x: auto; }
+.report-bar .report-tabs { overflow: visible; }
+.report-bar .nav-link { display: flex; align-items: center; gap: .5rem; white-space: nowrap; }
+.report-bar .nav-link > span { display: flex; flex-direction: column; line-height: 1.15; text-align: left; }
+.report-bar .nav-link small { font-family: var(--bs-body-font-family); text-transform: none; letter-spacing: 0; font-size: .68rem; font-weight: 400; color: #8fa39a; }
+.report-bar .nav-link.active small { color: #cfe1d6; }
+.rep-about { display: flex; align-items: center; gap: .8rem; margin-bottom: 1rem; padding-bottom: .9rem; border-bottom: 1px solid var(--lk-border); }
+.rep-about .fmt-icon { flex: none; margin: 0; background: var(--ink); color: var(--gold); }
+.rep-about > div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.rep-about strong { font-family: var(--cond); font-size: 1.2rem; text-transform: uppercase; letter-spacing: .02em; line-height: 1.1; }
+.rep-about > div span { font-size: .86rem; color: var(--bs-secondary-color); }
+.rep-often { flex: none; display: inline-flex; align-items: center; gap: .35rem; font-size: .78rem; font-weight: 600; color: #8a6a00; background: #fff3cd; border-radius: 999px; padding: .25rem .7rem; }
+.rep-empty { display: flex; flex-direction: column; align-items: center; gap: .6rem; text-align: center; color: var(--bs-secondary-color); background: #fff; border: 1px dashed var(--bs-border-color); border-radius: 14px; padding: 3rem 1rem; }
+.rep-empty i { font-size: 2rem; color: #b9c7c0; }
+.rep-card { background: #fff; border: 1px solid var(--lk-border); border-radius: 16px; overflow: hidden; }
+.rep-head { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; background: var(--ink); color: #fff; padding: 1rem 1.25rem; }
+.rep-head .nm-kicker { color: var(--gold); }
+.rep-title { font-family: var(--cond); font-size: 1.6rem; text-transform: uppercase; letter-spacing: .02em; margin: .1rem 0; }
+.rep-filters { display: block; font-size: .82rem; color: #b9c7c0; }
+.rep-body { padding: 1.25rem; }
+.rep-notice { max-width: none; }
+.rep-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .75rem; margin-bottom: .5rem; }
+.rep-stats .summary-tile { border: 1px solid var(--lk-border); border-left: 4px solid var(--lk-green); border-radius: 10px; padding: .6rem .9rem; background: #f8faf9; }
+.rep-stats .summary-tile span { display: block; font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--bs-secondary-color); }
+.rep-stats .summary-tile strong { font-family: var(--cond); font-size: 1.6rem; line-height: 1.1; }
+.rep-body .report-h { display: flex; align-items: center; gap: .6rem; font-family: var(--cond); font-weight: 700; font-size: 1.15rem; text-transform: uppercase; letter-spacing: .04em; margin: 1.5rem 0 .65rem; }
+.rep-body .report-h::after { content: ""; flex: 1; height: 2px; background: linear-gradient(90deg, var(--lk-green) 0 36px, var(--lk-border) 36px); }
+.rep-chart { border: 1px solid var(--lk-border); border-radius: 12px; padding: .75rem 1rem; }
+.rep-table-wrap { border: 1px solid var(--lk-border); border-radius: 12px; }
+.rep-body .report-table { font-size: .86rem; }
+.rep-body .report-table th { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: var(--bs-secondary-color); background: #f6f8f7; font-weight: 600; padding: .55rem .7rem; }
+.rep-body .report-table td { padding: .5rem .7rem; }
+.rep-body .report-table tbody tr:last-child td { border-bottom: 0; }
+.rep-body .report-table tr.qualify-row td { background: #eef7f1; }
+.rep-generated { margin: 1.25rem 0 0; font-size: .8rem; color: var(--bs-secondary-color); }
+@media print {
+    .dash-band, .report-bar, .report-filters { display: none !important; }
+    .rep-card { border: 0; border-radius: 0; }
+    .rep-head { background: #fff !important; color: #000; padding: 0 0 .5rem; border-bottom: 2px solid #000; }
+    .rep-head .nm-kicker, .rep-filters { color: #444 !important; }
+    .rep-body { padding: .5rem 0 0; }
+    .rep-stats .summary-tile { break-inside: avoid; }
+    .rep-table-wrap, .rep-chart { border-radius: 0; }
+}
+.rep-body .report-table td:not(:last-child) { white-space: nowrap; }

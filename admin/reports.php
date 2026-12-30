@@ -22,7 +22,8 @@
  *  Sections in this file (search for the letter, e.g. "[B]"):
  *   [A] Read the chosen report and filters (step 1)
  *   [B] Generate the report (step 2)
- *   [C] Report type tabs (HTML)
+ *   [B0] Heading band (results in, latest match day)
+ *   [C] Report type tabs (dark tab bar, HTML)
  *   [D] Filters (HTML)
  *   [E] The report with Print and Export PDF (steps 3 and 4)
  * ============================================================================
@@ -73,32 +74,67 @@ if ($type && $comp && $cat && isset($_GET['go'])) {
 $query = fn (array $p) => '?' . http_build_query($p);
 $pdfLink = url('admin/report_pdf.php' . $query(['type' => $type, 'stage' => $stage, 'upto' => $upTo]));
 
+// Short tab names and icons for the seven report types
+$tabInfo = ['results' => ['Match results', 'bi-card-checklist'], 'standings' => ['Standings', 'bi-table'], 'discipline' => ['Discipline', 'bi-file-fill'],
+            'scorers' => ['Top scorers', 'bi-dribbble'], 'teams' => ['Team performance', 'bi-bar-chart-line'], 'registrations' => ['Registrations', 'bi-people'],
+            'final' => ['Final report', 'bi-trophy']];
+// Band numbers: results recorded in the category and the last match day with a result
+$nDone = $nAll = 0;
+if ($cat) {
+    $s = $pdo->prepare("SELECT COUNT(*), COALESCE(SUM(status = 'completed'), 0) FROM matches WHERE category_id = ?");
+    $s->execute([$cat['category_id']]);
+    [$nAll, $nDone] = array_map('intval', $s->fetch(PDO::FETCH_NUM));
+}
+$lastDay = $cat ? default_match_day($pdo, (int) $cat['category_id'], $days) : null;
+
 $pageTitle = 'Reports';
 $active = 'Reports';
 $crumb = 'Reports';
 $charts = true;
+$pageCss = ['assets/css/home.css', 'assets/css/manager.css', 'assets/css/admin.css'];
 require __DIR__ . '/../includes/header.php';
 ?>
-<div class="page-head">
-    <h1>Reports</h1>
-    <p>Choose a report, set the filters, then generate it. A report can be printed or saved as a PDF file.</p>
-</div>
+<!-- ===== [B0] Heading band ===== -->
+<section class="dash-band reg-band no-print">
+    <div class="reg-band-main">
+        <span class="crest crest-lg crest-new rules-crest" aria-hidden="true"><?= $cat ? e($cat['name']) : '<i class="bi bi-file-earmark-bar-graph"></i>' ?></span>
+        <div>
+            <p class="dash-kicker">Reports</p>
+            <h1 class="dash-title"><?= $comp ? e($comp['name']) : 'Reports' ?></h1>
+            <p class="dash-sub">Choose a report, set the filters and generate it. Print it or save it as a PDF file.</p>
+        </div>
+    </div>
+    <?php if ($cat && $nAll): ?>
+        <div class="adm-progress">
+            <span class="nm-kicker">Results in</span>
+            <div class="adm-progress-num"><b><?= $nDone ?></b><span>of <?= $nAll ?> matches</span></div>
+            <div class="sm-bar"><i style="width: <?= round($nDone / $nAll * 100) ?>%"></i></div>
+            <small><?= $lastDay && isset($days[$lastDay]) ? 'Latest: day ' . $days[$lastDay] . ' · ' . date('D j M', strtotime($lastDay)) : 'No results yet' ?></small>
+        </div>
+    <?php endif; ?>
+</section>
 <?php if (!$comp): need_setup('competition'); elseif (!$cat): need_setup('category'); else: ?>
 <div class="print-only mb-3"><strong>LigaKita</strong> · <?= e($comp['name']) ?></div>
 <!-- ===== [C] Report type tabs ===== -->
-<ul class="nav tour-tabs rules-tabs page-tabs report-tabs report-picker-col flex-nowrap mb-4" id="report-types">
-    <?php foreach (REPORT_TYPES as $key => [$name, $often]): ?>
-        <li class="nav-item">
-            <a class="nav-link <?= $key === $type ? 'active' : '' ?>" data-type="<?= $key ?>" href="<?= url('admin/reports.php' . $query(['type' => $key])) ?>">
-                <?= e($name) ?><small><?= e($often) ?></small></a>
-        </li>
-    <?php endforeach; ?>
-</ul>
+<div class="rules-tabbar page-bar report-bar mb-3 report-picker-col">
+    <ul class="nav rules-tabs page-tabs report-tabs flex-nowrap" id="report-types">
+        <?php foreach (REPORT_TYPES as $key => [$name, $often]): ?>
+            <li class="nav-item">
+                <a class="nav-link <?= $key === $type ? 'active' : '' ?>" data-type="<?= $key ?>" href="<?= url('admin/reports.php' . $query(['type' => $key])) ?>" title="<?= e($name) ?>">
+                    <i class="bi <?= $tabInfo[$key][1] ?>"></i><span><?= e($tabInfo[$key][0]) ?><small><?= e($often) ?></small></span></a>
+            </li>
+        <?php endforeach; ?>
+    </ul>
+</div>
 <div class="report-col">
     <!-- ===== [D] Filters ===== -->
-    <form method="get" class="card mb-4 report-filters" id="report-form">
+    <form method="get" class="card reg-form mb-4 report-filters" id="report-form">
         <div class="card-body">
-            <p class="small text-muted mb-3"><?= e(REPORT_TYPES[$type][3]) ?> <span class="badge text-bg-light border fw-normal ms-1"><?= e(REPORT_TYPES[$type][1]) ?></span></p>
+            <div class="rep-about">
+                <span class="fmt-icon"><i class="bi <?= $tabInfo[$type][1] ?>"></i></span>
+                <div><strong><?= e(REPORT_TYPES[$type][0]) ?></strong><span><?= e(REPORT_TYPES[$type][3]) ?></span></div>
+                <span class="rep-often"><i class="bi bi-clock-history"></i><?= e(REPORT_TYPES[$type][1]) ?></span>
+            </div>
             <input type="hidden" name="type" value="<?= e($type) ?>">
             <input type="hidden" name="go" value="1">
             <div class="row g-3 align-items-end">
@@ -127,8 +163,11 @@ require __DIR__ . '/../includes/header.php';
                         </select>
                     </div>
                 <?php endif; ?>
+                <?php if (!$filters): ?>
+                    <div class="col-sm col-xl-5"><p class="rules-hint mb-2"><i class="bi bi-info-circle me-1"></i>This report has no stage or date filter: it always shows the category as it is now.</p></div>
+                <?php endif; ?>
                 <div class="col-sm col-xl text-sm-end">
-                    <button class="btn btn-success px-4" id="generate-btn"><i class="bi bi-play-fill me-1"></i>Generate</button>
+                    <button class="btn btn-gold px-4" id="generate-btn"><i class="bi bi-play-fill"></i> Generate</button>
                 </div>
             </div>
         </div>
@@ -138,7 +177,7 @@ require __DIR__ . '/../includes/header.php';
     <?php if ($report): ?>
         <?php render_report($report, $pdfLink, $admin['full_name']); ?>
     <?php else: ?>
-        <div class="card"><div class="card-body text-muted text-center py-5" id="report-empty">Set the filters and press <strong>Generate</strong> to see the <?= e(strtolower(REPORT_TYPES[$type][0])) ?>.</div></div>
+        <div class="rep-empty" id="report-empty"><i class="bi bi-file-earmark-bar-graph"></i><span>Set the filters and press <strong>Generate</strong> to see the <?= e(strtolower(REPORT_TYPES[$type][0])) ?>.</span></div>
     <?php endif; ?>
 </div>
 <?php endif; ?>
