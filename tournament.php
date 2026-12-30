@@ -80,11 +80,9 @@ require __DIR__ . '/includes/public_header.php';
                 <h1 class="tour-title"><?= e($selComp['name']) ?></h1>
                 <div class="tour-meta"><span class="tour-cat"><?= e($selCat['name']) ?></span> · <?= $nTeams ?> teams · <?= format_date($selComp['start_date']) ?> to <?= format_date($selComp['end_date']) ?> · <span id="stage-text"><?= e(category_stage($selComp, $all)) ?></span></div>
             </div>
-            <?php $pct = count($all) ? (int) round($played / count($all) * 100) : 0; ?>
             <div class="tour-stats">
-                <div class="tour-stat ts-played">
-                    <svg class="ts-ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" pathLength="100"></circle><circle class="ts-ring-fill<?= $pct ? '' : ' is-zero' ?>" cx="22" cy="22" r="19" pathLength="100" style="stroke-dasharray: <?= $pct ?> 100"></circle></svg>
-                    <span class="ts-ring-pct"><?= $pct ?>%</span>
+                <div class="tour-stat">
+                    <span class="ts-icon"><i class="bi bi-calendar-check"></i></span>
                     <span class="ts-text"><span class="tour-stat-value"><?= $played ?><small>/<?= count($all) ?></small></span><span class="tour-stat-label">Matches played</span></span>
                 </div>
                 <div class="tour-stat">
