@@ -524,7 +524,8 @@ function home_tournaments(PDO $pdo): array
                     }
                 }
             }
-            $card['cats'][] = ['name' => $k['name'], 'stage' => $stage, 'who' => $who, 'label' => $label];
+            $card['cats'][] = ['id' => (int) $k['category_id'], 'name' => $k['name'], 'stage' => $stage, 'who' => $who, 'label' => $label,
+                              'teams' => (int) $k['n_team'], 'max' => (int) $k['max_teams'], 'reg_closes' => $k['reg_closes']];
         }
         $cards[] = $card;
     }

@@ -5,12 +5,15 @@
  *  PROGRAM     Competition list (opens lk_2001 Create competition)
  *  SCREEN      Competitions                                  USER: Administrator
  * ============================================================================
- *  Lists all competitions with links to create, edit or delete one.
+ *  Lists all competitions as cards (status, dates, format, matches played,
+ *  categories with their teams and champion or stage) with links to select,
+ *  edit or delete one, and a filter by status.
  *
  *  Sections in this file (search for the letter, e.g. "[B]"):
  *   [A] Delete a competition (only when it has no categories)
- *   [B] Load all competitions
- *   [C] Competition table
+ *   [B] Load all competitions and the status filter
+ *   [B0] Heading band
+ *   [C] Status filter and competition cards
  * ============================================================================
  */
 require __DIR__ . '/../includes/init.php';
@@ -36,56 +39,117 @@ if (is_post() && ($_POST['action'] ?? '') === 'delete') {
 }
 
 /* ----------------------------------------------------------------------------
- *  [B] Load all competitions
+ *  [B] Load all competitions and the status filter
+ *      home_tournaments() (portal.php) gives each competition with its matches
+ *      played and its categories (teams, stage, champion or leader).
  * ---------------------------------------------------------------------------- */
-$rows = $pdo->query('SELECT c.*, (SELECT COUNT(*) FROM categories k WHERE k.competition_id = c.competition_id) AS n_cat,
-                            (SELECT COUNT(*) FROM teams t JOIN categories k ON k.category_id = t.category_id
-                              WHERE k.competition_id = c.competition_id AND t.reg_status = \'approved\') AS n_team
-                       FROM competitions c ORDER BY c.start_date DESC, c.competition_id DESC')->fetchAll();
+$cards = home_tournaments($pdo);
+$counts = ['all' => count($cards), 'ongoing' => 0, 'upcoming' => 0, 'completed' => 0];
+foreach ($cards as $card) {
+    $counts[$card['comp']['status']]++;
+}
+$show = $_GET['show'] ?? 'all';
+if (!isset($counts[$show])) {
+    $show = 'all';
+}
+$shown = array_filter($cards, fn ($card) => $show === 'all' || $card['comp']['status'] === $show);
+
+$selected = (int) (current_competition($pdo)['competition_id'] ?? 0);
+$formatIcon = ['league' => 'bi-list-ol', 'knockout' => 'bi-diagram-3', 'group_knockout' => 'bi-grid-3x2-gap'];
 
 $pageTitle = 'Competitions';
 $active = 'Competitions';
 $crumb = 'Competition Setup / Competitions';
+$pageCss = ['assets/css/home.css', 'assets/css/manager.css', 'assets/css/admin.css'];
 require __DIR__ . '/../includes/header.php';
-$badge = ['upcoming' => 'text-bg-info', 'ongoing' => 'text-bg-success', 'completed' => 'text-bg-secondary'];
 ?>
-<div class="page-head d-flex justify-content-between align-items-start">
-    <div>
-        <h1>Competitions</h1>
-        <p>All competitions in the system. Choose one in the top bar to set up its categories, rules and groups.</p>
+<!-- ===== [B0] Heading band ===== -->
+<section class="dash-band reg-band">
+    <div class="reg-band-main">
+        <span class="crest crest-lg crest-new" aria-hidden="true"><i class="bi bi-trophy"></i></span>
+        <div>
+            <p class="dash-kicker">Competition setup</p>
+            <h1 class="dash-title">Competitions</h1>
+            <p class="dash-sub">Select a competition to set up its categories, rules, venues and groups.</p>
+        </div>
     </div>
-    <a class="btn btn-primary" href="<?= url('admin/competition_form.php') ?>"><i class="bi bi-plus-lg"></i> Create Competition</a>
+    <div class="reg-band-side">
+        <a class="btn btn-gold" href="<?= url('admin/competition_form.php') ?>"><i class="bi bi-plus-lg"></i> Create Competition</a>
+    </div>
+</section>
+
+<!-- ===== [C] Status filter and competition cards ===== -->
+<div class="fx-list-head">
+    <h2 class="block-title">All competitions</h2>
+    <nav class="sq-seg" aria-label="Show competitions">
+        <?php foreach (['all' => 'All', 'ongoing' => 'Ongoing', 'upcoming' => 'Upcoming', 'completed' => 'Completed'] as $k => $label): ?>
+            <a class="<?= $show === $k ? 'active' : '' ?>" href="?show=<?= $k ?>"><?= $label ?><span><?= $counts[$k] ?></span></a>
+        <?php endforeach; ?>
+    </nav>
 </div>
-<!-- ===== [C] Competition table ===== -->
-<div class="card">
-    <div class="table-responsive">
-        <table class="table align-middle mb-0">
-            <thead><tr><th>Competition</th><th>Season</th><th>Format</th><th>Dates</th><th>Categories</th><th>Teams</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
-            <tbody>
-            <?php if (!$rows): ?>
-                <tr><td colspan="8" class="text-center text-muted py-4">No competitions yet. Press Create Competition to add the first one.</td></tr>
+
+<?php if (!$cards): ?>
+    <p class="block-empty">No competitions yet. Press Create Competition to add the first one.</p>
+<?php elseif (!$shown): ?>
+    <p class="block-empty">No <?= e($show) ?> competitions.</p>
+<?php endif; ?>
+
+<div class="comp-grid" id="competition-cards">
+    <?php foreach ($shown as $card):
+        $c = $card['comp'];
+        $cid = (int) $c['competition_id'];
+        $pct = $card['total'] ? round($card['played'] / $card['total'] * 100) : 0;
+        $isSel = $cid === $selected; ?>
+        <article class="comp-card cs-<?= e($c['status']) ?> <?= $isSel ? 'is-selected' : '' ?>">
+            <div class="cc-head">
+                <span class="cc-icon" title="<?= e(FORMATS[$c['format']]) ?>"><i class="bi <?= $formatIcon[$c['format']] ?? 'bi-trophy' ?>"></i></span>
+                <div class="cc-name">
+                    <strong><?= e($c['name']) ?></strong>
+                    <span><?= e($c['organiser'] ?: 'Organiser not given') ?></span>
+                </div>
+                <span class="cc-status"><?= ucfirst(e($c['status'])) ?></span>
+            </div>
+            <div class="cc-meta">
+                <span><i class="bi bi-calendar3"></i><?= date('j M Y', strtotime($c['start_date'])) ?> – <?= date('j M Y', strtotime($c['end_date'])) ?></span>
+                <span><i class="bi bi-diagram-2"></i><?= e(FORMATS[$c['format']]) ?></span>
+                <span><i class="bi bi-flag"></i>Season <?= e((string) $c['season']) ?></span>
+            </div>
+            <div class="cc-progress">
+                <div class="sm-bar"><i style="width: <?= $pct ?>%"></i></div>
+                <small><?= $card['total'] ? '<b>' . $card['played'] . '</b> of ' . $card['total'] . ' matches played' : 'Fixtures not published yet' ?> · <?= $card['teams'] ?> team<?= $card['teams'] === 1 ? '' : 's' ?></small>
+            </div>
+            <?php if ($card['cats']): ?>
+                <ul class="cc-cats">
+                    <?php foreach ($card['cats'] as $k): ?>
+                        <li>
+                            <span class="adm-cat"><?= e($k['name']) ?></span>
+                            <span class="cc-teams"><b><?= $k['teams'] ?></b>/<?= $k['max'] ?> teams</span>
+                            <?php if ($k['who']): ?>
+                                <span class="cc-who <?= $k['label'] === 'Champion' ? 'is-champion' : '' ?>"><i class="bi <?= $k['label'] === 'Champion' ? 'bi-trophy-fill' : 'bi-arrow-up-circle' ?>"></i><?= e($k['who']) ?></span>
+                            <?php elseif ($k['stage'] === 'Fixtures not published yet' && $k['reg_closes'] >= date('Y-m-d')): ?>
+                                <span class="cc-stage">Registration open until <?= date('j M', strtotime($k['reg_closes'])) ?></span>
+                            <?php else: ?>
+                                <span class="cc-stage"><?= e($k['stage']) ?></span>
+                            <?php endif; ?>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php else: ?>
+                <p class="cc-none"><i class="bi bi-info-circle"></i> No categories yet. Select it, then add its categories and age limits.</p>
             <?php endif; ?>
-            <?php foreach ($rows as $r): ?>
-                <tr>
-                    <td><strong><?= e($r['name']) ?></strong><?php if ($r['organiser']): ?><br><small class="text-muted"><?= e($r['organiser']) ?></small><?php endif; ?></td>
-                    <td><?= e((string) $r['season']) ?></td>
-                    <td><?= e(FORMATS[$r['format']]) ?></td>
-                    <td class="text-nowrap"><?= format_date($r['start_date']) ?> – <?= format_date($r['end_date']) ?></td>
-                    <td><?= $r['n_cat'] ?></td>
-                    <td><?= $r['n_team'] ?></td>
-                    <td><span class="badge rounded-pill <?= $badge[$r['status']] ?>"><?= ucfirst($r['status']) ?></span></td>
-                    <td class="text-end text-nowrap">
-                        <a class="btn btn-sm btn-outline-secondary" href="?ctx_comp=<?= $r['competition_id'] ?>" title="Make this the selected competition">Select</a>
-                        <a class="btn btn-sm btn-outline-secondary" href="<?= url('admin/competition_form.php?id=' . $r['competition_id']) ?>">Edit</a>
-                        <form method="post" class="d-inline" onsubmit="return confirm('Delete this competition?')">
-                            <?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= $r['competition_id'] ?>">
-                            <button class="btn btn-sm btn-outline-danger" <?= $r['n_cat'] ? 'disabled title="Delete its categories first"' : '' ?>>Delete</button>
-                        </form>
-                    </td>
-                </tr>
-            <?php endforeach; ?>
-            </tbody>
-        </table>
-    </div>
+            <div class="cc-actions">
+                <?php if ($isSel): ?>
+                    <span class="cc-selected"><i class="bi bi-check-circle-fill"></i> Selected in the top bar</span>
+                <?php else: ?>
+                    <a class="btn btn-sm btn-gold" href="?ctx_comp=<?= $cid ?><?= $show !== 'all' ? '&show=' . e($show) : '' ?>" title="Make this the selected competition">Select</a>
+                <?php endif; ?>
+                <a class="btn btn-sm btn-outline-secondary ms-auto" href="<?= url('admin/competition_form.php?id=' . $cid) ?>"><i class="bi bi-pencil"></i> Edit</a>
+                <form method="post" class="d-inline" onsubmit="return confirm('Delete this competition?')">
+                    <?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= $cid ?>">
+                    <button class="btn btn-sm btn-outline-danger" <?= $card['cats'] ? 'disabled title="Delete its categories first"' : 'title="Delete this competition"' ?> aria-label="Delete"><i class="bi bi-trash"></i></button>
+                </form>
+            </div>
+        </article>
+    <?php endforeach; ?>
 </div>
 <?php require __DIR__ . '/../includes/footer.php'; ?>
