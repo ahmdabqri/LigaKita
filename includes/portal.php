@@ -31,7 +31,7 @@
 function portal_matches(PDO $pdo, string $where, array $params, string $order, int $limit = 0): array
 {
     $s = $pdo->prepare("SELECT m.*, c.competition_id, c.name AS comp_name, c.format AS comp_format, k.name AS cat_name, s.slot_date, s.kickoff, v.name AS venue,
-                               g.group_name, h.team_name AS home_name, a.team_name AS away_name,
+                               g.group_name, h.team_name AS home_name, a.team_name AS away_name, h.logo_path AS home_logo, a.logo_path AS away_logo,
                                r.home_score, r.away_score, r.home_score_et, r.away_score_et, r.home_pens, r.away_pens, r.recorded_at
                           FROM matches m
                           JOIN categories k ON k.category_id = m.category_id
@@ -426,3 +426,82 @@ function render_scorer_bars(array $scorers): void
         </div>
     <?php endforeach;
 }
+
+/* ----------------------------------------------------------------------------
+ *  [H] Home page (lk_8002): team crests, numbers and tournament cards
+ * ---------------------------------------------------------------------------- */
+
+/**
+ * A round team badge: the team's logo when one is uploaded, otherwise its short name on a
+ * colour picked from the name (the same team always gets the same colour).
+ * "Benut FC" -> BEN, "Pontian United" -> PU, "Air Baloi FC" -> AB.
+ */
+function team_crest(?string $name, ?string $logo = null, string $extraClass = ''): string
+{
+    if ($name === null || $name === '') {
+        return '<span class="crest crest-tbd ' . $extraClass . '" aria-hidden="true">?</span>';
+    }
+    if ($logo && is_file(__DIR__ . '/../' . $logo)) {
+        return '<span class="crest crest-logo ' . $extraClass . '" aria-hidden="true"><img src="' . e(url($logo)) . '" alt=""></span>';
+    }
+    $words = array_values(array_filter(preg_split('/\s+/', strtoupper($name)), fn ($w) => !in_array($w, ['FC', 'F.C.', 'SC', 'CLUB'], true)));
+    $short = count($words) === 1 ? mb_substr($words[0], 0, 3) : implode('', array_map(fn ($w) => mb_substr($w, 0, 1), array_slice($words, 0, 3)));
+    $kits = ['#146c43', '#b02a37', '#1d3a6e', '#9a6b00', '#5a2a82', '#0f6f78', '#b4521a', '#343a40'];
+    $colour = $kits[crc32($name) % count($kits)];
+    return '<span class="crest ' . $extraClass . '" style="--crest: ' . $colour . '" aria-hidden="true">' . e($short) . '</span>';
+}
+
+/** Numbers across every tournament: tournaments, approved teams, matches played, goals (own goals included). */
+function home_numbers(PDO $pdo): array
+{
+    $one = fn (string $sql) => (int) $pdo->query($sql)->fetchColumn();
+    return [
+        'Tournaments' => $one('SELECT COUNT(*) FROM competitions'),
+        'Teams' => $one("SELECT COUNT(*) FROM teams WHERE reg_status = 'approved'"),
+        'Matches played' => $one("SELECT COUNT(*) FROM matches WHERE status = 'completed'"),
+        'Goals' => $one("SELECT COUNT(*) FROM match_events WHERE event_type IN ('goal', 'own_goal')"),
+    ];
+}
+
+/**
+ * One card per tournament: its categories with matches played, approved teams, the stage
+ * and the champion (or the league leader while it is running).
+ * [['comp' => row, 'played' => n, 'total' => n, 'teams' => n, 'cats' => [['name', 'stage', 'who', 'label'], ...]], ...]
+ */
+function home_tournaments(PDO $pdo): array
+{
+    $comps = $pdo->query("SELECT * FROM competitions ORDER BY FIELD(status, 'ongoing', 'upcoming', 'completed'), start_date DESC")->fetchAll();
+    $cards = [];
+    foreach ($comps as $c) {
+        $s = $pdo->prepare("SELECT k.*, (SELECT COUNT(*) FROM teams t WHERE t.category_id = k.category_id AND t.reg_status = 'approved') AS n_team
+                              FROM categories k WHERE k.competition_id = ? ORDER BY k.name");
+        $s->execute([$c['competition_id']]);
+        $card = ['comp' => $c, 'played' => 0, 'total' => 0, 'teams' => 0, 'cats' => []];
+        foreach ($s->fetchAll() as $k) {
+            $matches = portal_matches($pdo, 'm.category_id = ?', [$k['category_id']], 'm.match_no');
+            $done = array_filter($matches, fn ($m) => $m['status'] === 'completed');
+            $card['played'] += count($done);
+            $card['total'] += count($matches);
+            $card['teams'] += (int) $k['n_team'];
+            $stage = category_stage($c, $matches);
+            [$who, $label] = [null, null];
+            if ($c['format'] === 'league') {
+                // League: the top of the table is the leader, and the champion once every match is played.
+                $st = $done ? array_values(group_standings($pdo, (int) $k['category_id'])) : [];
+                if ($st && $st[0]['rows']) {
+                    [$who, $label] = [$st[0]['rows'][0]['team_name'], $stage === 'Completed' ? 'Champion' : 'Top of the table'];
+                }
+            } else {
+                foreach ($done as $m) {
+                    if ($m['stage'] === 'final' && ($w = match_winner($m))) {
+                        [$who, $label] = [$w, 'Champion'];
+                    }
+                }
+            }
+            $card['cats'][] = ['name' => $k['name'], 'stage' => $stage, 'who' => $who, 'label' => $label];
+        }
+        $cards[] = $card;
+    }
+    return $cards;
+}
+

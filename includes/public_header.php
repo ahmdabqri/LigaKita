@@ -8,7 +8,7 @@
  *  Choosing a tournament fills the Category list with that tournament's
  *  categories only; choosing a category opens its tournament page.
  *  Set before including: $pageTitle, and optionally $selComp / $selCat
- *  (the tournament and category shown).
+ *  (the tournament and category shown) and $pageCss (extra style sheets).
  * ============================================================================
  */
 $navComps = $pdo->query("SELECT c.competition_id, c.name, k.category_id, k.name AS cat_name FROM competitions c
@@ -33,6 +33,7 @@ $selCat ??= null;
     <link href="<?= url('assets/vendor/bootstrap/css/bootstrap.min.css') ?>" rel="stylesheet">
     <link href="<?= url('assets/vendor/bootstrap-icons/bootstrap-icons.min.css') ?>" rel="stylesheet">
     <link href="<?= url('assets/css/app.css') ?>" rel="stylesheet">
+    <?php foreach ($pageCss ?? [] as $css): ?><link href="<?= url($css) ?>" rel="stylesheet"><?php endforeach; ?>
 </head>
 <body class="app">
 <nav class="bg-white border-bottom public-nav">
