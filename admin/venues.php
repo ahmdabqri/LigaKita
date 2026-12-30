@@ -383,9 +383,9 @@ require __DIR__ . '/../includes/header.php';
                         <span class="slot-match">
                             <?php if ($sl['match_id']): ?>
                                 <span class="adm-cat"><?= e($sl['cat_name']) ?></span>
-                                <?= team_crest($sl['home']) ?><span class="sm-name"><?= e($sl['home'] ?? 'To be decided') ?></span>
+                                <span class="sm-team sm-home"><?= team_crest($sl['home']) ?><span class="sm-name"><?= e($sl['home'] ?? 'To be decided') ?></span></span>
                                 <span class="sm-v">v</span>
-                                <?= team_crest($sl['away']) ?><span class="sm-name"><?= e($sl['away'] ?? 'To be decided') ?></span>
+                                <span class="sm-team"><?= team_crest($sl['away']) ?><span class="sm-name"><?= e($sl['away'] ?? 'To be decided') ?></span></span>
                             <?php else: ?>
                                 <span class="text-muted">No match yet</span>
                             <?php endif; ?>

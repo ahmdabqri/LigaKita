@@ -306,11 +306,14 @@
 .slot-time small { font-size: .72rem; color: var(--bs-secondary-color); }
 .slot-venue { font-size: .86rem; color: #3d4a43; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .slot-venue i { color: var(--lk-green-dark); margin-right: .3rem; }
-.slot-match { display: flex; align-items: center; gap: .4rem; min-width: 0; font-size: .88rem; }
+.slot-match { display: grid; grid-template-columns: auto minmax(0, 1fr) 1.2rem minmax(0, 1fr); align-items: center; column-gap: .5rem; min-width: 0; font-size: .88rem; }
+.slot-match > .text-muted { grid-column: 1 / -1; }
+.sm-team { display: flex; align-items: center; gap: .4rem; min-width: 0; }
+.slot-match .sm-home { flex-direction: row-reverse; text-align: right; }   /* home: name then crest, next to the v */
 .slot-match .adm-cat { min-width: 2.3rem; height: 1.5rem; border-radius: 6px; font-size: .8rem; margin-right: .25rem; }
 .slot-match .crest { width: 24px; height: 24px; font-size: .58rem; }
 .slot-match .sm-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.slot-match .sm-v { color: var(--bs-secondary-color); font-size: .78rem; }
+.slot-match .sm-v { color: var(--bs-secondary-color); font-size: .78rem; text-align: center; }
 .slot-state { justify-self: start; font-family: var(--cond); font-weight: 700; font-size: .74rem; text-transform: uppercase; letter-spacing: .07em; padding: .15rem .55rem; border-radius: 999px; }
 .slot-row.is-free { --c: var(--gold); }
 .slot-row.is-free .slot-state { color: #8a6a00; background: #fff3cd; }
@@ -326,6 +329,6 @@
 @media (max-width: 767.98px) {
     .slot-row { grid-template-columns: 6.2rem 1fr auto; grid-template-areas: "time venue state" "match match del"; row-gap: .45rem; }
     .slot-time { grid-area: time; } .slot-venue { grid-area: venue; } .slot-match { grid-area: match; } .slot-state { grid-area: state; } .slot-del { grid-area: del; }
-    .slot-match { flex-wrap: wrap; }
+    .slot-match { grid-template-columns: auto minmax(0, 1fr) 1rem minmax(0, 1fr); column-gap: .35rem; }
     .slot-match .sm-name { white-space: normal; }
 }
