@@ -130,6 +130,9 @@ const FORMATS = [
     'group_knockout' => 'Group stage + Knockout',
 ];
 
+/** Choices for the maximum number of teams of a category (categories.max_teams). */
+const MAX_TEAMS = [8, 12, 16, 32];
+
 const TIEBREAKS = [
     'GD' => 'Goal difference',
     'GF' => 'Goals scored',

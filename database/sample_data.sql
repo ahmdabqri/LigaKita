@@ -13,7 +13,7 @@ INSERT INTO categories (category_id, competition_id, name, born_on_or_after, min
 (1, 1, 'U12', '2014-01-01', 11, 18, 25, '2026-12-05', 16),
 (2, 1, 'U15', '2011-01-01', 11, 20, 30, '2026-12-05', 12),
 (3, 1, 'U17', '2009-01-01', 11, 22, 35, '2026-12-05', 16),
-(4, 2, 'OPEN', '1950-01-01', 11, 25, 40, '2026-09-26', 10),
+(4, 2, 'OPEN', '1950-01-01', 11, 25, 40, '2026-09-26', 12),
 (5, 3, 'U17', '2010-01-01', 11, 22, 35, '2027-02-27', 16);
 
 INSERT INTO competition_rules (category_id, pts_win, pts_draw, pts_loss, tiebreak_order, qualify_per_group, best_thirds, ko_draw_rule, yellow_limit, red_ban, clear_yellows, max_per_day) VALUES

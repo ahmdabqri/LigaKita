@@ -89,9 +89,9 @@ if ($comp && is_post()) {
         $errors['half_minutes'] = 'Choose the match duration.';
     }
     // Maximum teams: registration is closed to new teams and approval is refused once this many are approved.
-    $maxTeams = filter_var($form['max_teams'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 2, 'max_range' => 64]]);
+    $maxTeams = in_array($form['max_teams'], array_map('strval', MAX_TEAMS), true) ? (int) $form['max_teams'] : false;
     if ($maxTeams === false) {
-        $errors['max_teams'] = 'Enter a number from 2 to 64.';
+        $errors['max_teams'] = 'Choose 8, 12, 16 or 32 teams.';
     } elseif ($editId) {
         $stmt = $pdo->prepare("SELECT COUNT(*) FROM teams WHERE category_id = ? AND reg_status = 'approved'");
         $stmt->execute([$editId]);
@@ -174,9 +174,10 @@ require __DIR__ . '/../includes/header.php';
                 </div>
                 <div class="mb-3">
                     <label class="form-label req" for="max_teams">Maximum teams</label>
-                    <input class="form-control <?= inv($errors, 'max_teams') ?>" type="number" min="2" max="64" id="max_teams" name="max_teams" list="max-teams-list" value="<?= e((string) $form['max_teams']) ?>">
-                    <datalist id="max-teams-list"><?php foreach ([8, 12, 16, 24, 32] as $n): ?><option value="<?= $n ?>"><?php endforeach; ?></datalist>
-                    <?= err($errors, 'max_teams') ?: '<div class="form-text">Most teams that can take part, e.g. 8, 12, 16 or 32. Registration closes to new teams when this many are approved.</div>' ?>
+                    <select class="form-select <?= inv($errors, 'max_teams') ?>" id="max_teams" name="max_teams">
+                        <?php foreach (MAX_TEAMS as $n): ?><option value="<?= $n ?>" <?= (string) $n === (string) $form['max_teams'] ? 'selected' : '' ?>><?= $n ?> teams</option><?php endforeach; ?>
+                    </select>
+                    <?= err($errors, 'max_teams') ?: '<div class="form-text">Registration closes to new teams when this many are approved.</div>' ?>
                 </div>
                 <div class="row g-3">
                     <div class="col-6">
