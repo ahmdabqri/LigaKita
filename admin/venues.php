@@ -9,15 +9,17 @@
  *  competition chosen in the top bar, and the fixture generator
  *  (Module 5.0, lk_5001) only places matches into these slots.
  *
+ *  The page has two tabs: Venues (DFD 3.1) and Match Slots (DFD 3.2).
+ *
  *  Sections in this file (search for the letter, e.g. "[B]"):
  *   [A] Small time helpers
  *   [B] Form actions: [B1] venues (DFD 3.1), [B2] match slots (DFD 3.2)
- *   [C] Data for the page
- *   [D] Venue form (left, top)
- *   [E] Add Match Slots form (left, bottom)
- *   [F] Venue list (right)
- *   [G] Match slots of the chosen day (right)
- *   [H] Page script: live preview of kick-off times
+ *   [C] Data for the page and the open tab
+ *   [D] Venues tab: venue form (left)
+ *   [F] Venues tab: venue list (right)
+ *   [E] Match Slots tab: Add Match Slots form (left)
+ *   [G] Match Slots tab: match slots of the chosen day (right)
+ *   [H] Page script: tabs and live preview of kick-off times
  * ============================================================================
  */
 require __DIR__ . '/../includes/init.php';
@@ -91,7 +93,7 @@ if (is_post()) {
                 $pdo->prepare('INSERT INTO venues (name, town) VALUES (?, ?)')->execute([$venueForm['name'], $town]);
                 flash('success', 'Venue ' . $venueForm['name'] . ' added. You can now create its match slots.');
             }
-            redirect('admin/venues.php');
+            redirect('admin/venues.php?tab=venues');
         }
     }
 
@@ -105,7 +107,7 @@ if (is_post()) {
             $pdo->prepare('DELETE FROM venues WHERE venue_id = ?')->execute([$id]);
             flash('success', 'Venue deleted.');
         }
-        redirect('admin/venues.php');
+        redirect('admin/venues.php?tab=venues');
     }
 
     // ---- [B2] DFD 3.2 Generate match slots for one venue and match day, delete slots ----
@@ -170,7 +172,7 @@ if (is_post()) {
                 $msg .= ' Skipped ' . implode(', ', $skipped) . ' because the venue is already used at that time.';
             }
             flash($made ? 'success' : 'warning', $msg);
-            redirect('admin/venues.php?date=' . $date);
+            redirect('admin/venues.php?tab=slots&date=' . $date);
         }
     }
 
@@ -184,7 +186,7 @@ if (is_post()) {
             $pdo->prepare('DELETE FROM match_slots WHERE slot_id = ? AND competition_id = ?')->execute([$id, $comp['competition_id']]);
             flash('success', 'Match slot deleted.');
         }
-        redirect('admin/venues.php?date=' . urlencode((string) ($_POST['date'] ?? '')));
+        redirect('admin/venues.php?tab=slots&date=' . urlencode((string) ($_POST['date'] ?? '')));
     }
 
     if ($action === 'delete_free_day' && $comp) {
@@ -195,12 +197,12 @@ if (is_post()) {
             $stmt->execute([$comp['competition_id'], $date]);
             flash('success', $stmt->rowCount() . ' free slot(s) on ' . format_date($date) . ' deleted.');
         }
-        redirect('admin/venues.php');
+        redirect('admin/venues.php?tab=slots');
     }
 }
 
 /* ----------------------------------------------------------------------------
- *  [C] Data for the page
+ *  [C] Data for the page and the open tab
  * ---------------------------------------------------------------------------- */
 $venues = $pdo->query('SELECT v.*, (SELECT COUNT(*) FROM match_slots s WHERE s.venue_id = v.venue_id) AS n_slot
                          FROM venues v ORDER BY v.name')->fetchAll();
@@ -238,6 +240,18 @@ if ($comp) {
     }
 }
 
+// Open tab: the one asked for; else the tab of the form being edited or with errors;
+// else Venues while there is no venue yet, Match Slots after that.
+$tab = $_GET['tab'] ?? '';
+if ($venueErrors || $editVenue) {
+    $tab = 'venues';
+} elseif ($slotErrors || isset($_GET['date'])) {
+    $tab = 'slots';
+}
+if (!in_array($tab, ['venues', 'slots'], true)) {
+    $tab = $venues ? 'slots' : 'venues';
+}
+
 $pageTitle = 'Venues and Match Slots';
 $active = 'Venues & Match Slots';
 $crumb = 'Competition Setup / Venues & Match Slots';
@@ -247,10 +261,20 @@ require __DIR__ . '/../includes/header.php';
     <h1>Venues and Match Slots</h1>
     <p>Add the pitches you can use, then create the kick-off slots that fixtures are placed into.</p>
 </div>
+<ul class="nav tour-tabs rules-tabs page-tabs mb-4" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link <?= $tab === 'venues' ? 'active' : '' ?>" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#tab-venues" data-tab="venues"><i class="bi bi-geo-alt me-1"></i>Venues <span class="badge rounded-pill text-bg-light border ms-1"><?= count($venues) ?></span></button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link <?= $tab === 'slots' ? 'active' : '' ?>" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#tab-slots" data-tab="slots"><i class="bi bi-calendar3 me-1"></i>Match Slots <span class="badge rounded-pill text-bg-light border ms-1"><?= $summary['total'] ?></span></button>
+    </li>
+</ul>
+<div class="tab-content">
+<div class="tab-pane fade <?= $tab === 'venues' ? 'show active' : '' ?>" id="tab-venues" role="tabpanel">
 <div class="row g-4">
     <div class="col-xl-5">
-        <!-- ===== [D] Venue form (left, top) ===== -->
-        <form method="post" class="card mb-4" novalidate id="venue-form">
+        <!-- ===== [D] Venues tab: venue form (left) ===== -->
+        <form method="post" class="card" novalidate id="venue-form">
             <div class="card-header"><?= $editVenue ? 'Edit Venue' : 'Add Venue' ?></div>
             <div class="card-body">
                 <?= csrf_field() ?>
@@ -268,18 +292,51 @@ require __DIR__ . '/../includes/header.php';
                 </div>
             </div>
             <div class="card-footer bg-white text-end">
-                <?php if ($editVenue): ?><a class="btn btn-outline-secondary" href="<?= url('admin/venues.php') ?>">Cancel</a><?php endif; ?>
+                <?php if ($editVenue): ?><a class="btn btn-outline-secondary" href="<?= url('admin/venues.php?tab=venues') ?>">Cancel</a><?php endif; ?>
                 <button class="btn btn-primary" type="submit"><?= $editVenue ? 'Save Venue' : 'Add Venue' ?></button>
             </div>
         </form>
-
-        <!-- ===== [E] Add Match Slots form (left, bottom) ===== -->
+    </div>
+    <div class="col-xl-7">
+        <!-- ===== [F] Venues tab: venue list (right) ===== -->
+        <div class="card">
+            <div class="card-header">Venues (<?= count($venues) ?>)</div>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead><tr><th>Venue</th><th>Town</th><th>Slots</th><th class="text-end">Actions</th></tr></thead>
+                    <tbody>
+                    <?php if (!$venues): ?><tr><td colspan="4" class="text-center text-muted py-4">No venues yet.</td></tr><?php endif; ?>
+                    <?php foreach ($venues as $v): ?>
+                        <tr class="<?= $v['venue_id'] == $editVenue ? 'table-active' : '' ?>">
+                            <td><strong><?= e($v['name']) ?></strong></td>
+                            <td><?= e($v['town'] ?? '–') ?></td>
+                            <td><?= $v['n_slot'] ?></td>
+                            <td class="text-end text-nowrap">
+                                <a class="btn btn-sm btn-outline-secondary" href="?edit_venue=<?= $v['venue_id'] ?>">Edit</a>
+                                <form method="post" class="d-inline" onsubmit="return confirm('Delete this venue?')">
+                                    <?= csrf_field() ?><input type="hidden" name="action" value="delete_venue"><input type="hidden" name="id" value="<?= $v['venue_id'] ?>">
+                                    <button class="btn btn-sm btn-outline-danger" <?= $v['n_slot'] ? 'disabled title="Delete its slots first"' : '' ?>>Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+<div class="tab-pane fade <?= $tab === 'slots' ? 'show active' : '' ?>" id="tab-slots" role="tabpanel">
+<div class="row g-4">
+    <div class="col-xl-5">
+        <!-- ===== [E] Match Slots tab: Add Match Slots form (left) ===== -->
         <form method="post" class="card" novalidate id="slot-form">
             <div class="card-header">Add Match Slots</div>
             <?php if (!$comp): ?>
                 <div class="card-body"><?php need_setup('competition'); ?></div>
             <?php elseif (!$venues): ?>
-                <div class="card-body text-muted">Add a venue first, then create its match slots here.</div>
+                <div class="card-body text-muted">Add a venue first in the <a href="?tab=venues">Venues</a> tab, then create its match slots here.</div>
             <?php else: ?>
             <div class="card-body">
                 <?= csrf_field() ?>
@@ -331,42 +388,14 @@ require __DIR__ . '/../includes/header.php';
             <?php endif; ?>
         </form>
     </div>
-
     <div class="col-xl-7">
-        <!-- ===== [F] Venue list (right) ===== -->
-        <div class="card mb-4">
-            <div class="card-header">Venues (<?= count($venues) ?>)</div>
-            <div class="table-responsive">
-                <table class="table align-middle mb-0">
-                    <thead><tr><th>Venue</th><th>Town</th><th>Slots</th><th class="text-end">Actions</th></tr></thead>
-                    <tbody>
-                    <?php if (!$venues): ?><tr><td colspan="4" class="text-center text-muted py-4">No venues yet.</td></tr><?php endif; ?>
-                    <?php foreach ($venues as $v): ?>
-                        <tr class="<?= $v['venue_id'] == $editVenue ? 'table-active' : '' ?>">
-                            <td><strong><?= e($v['name']) ?></strong></td>
-                            <td><?= e($v['town'] ?? '–') ?></td>
-                            <td><?= $v['n_slot'] ?></td>
-                            <td class="text-end text-nowrap">
-                                <a class="btn btn-sm btn-outline-secondary" href="?edit_venue=<?= $v['venue_id'] ?>">Edit</a>
-                                <form method="post" class="d-inline" onsubmit="return confirm('Delete this venue?')">
-                                    <?= csrf_field() ?><input type="hidden" name="action" value="delete_venue"><input type="hidden" name="id" value="<?= $v['venue_id'] ?>">
-                                    <button class="btn btn-sm btn-outline-danger" <?= $v['n_slot'] ? 'disabled title="Delete its slots first"' : '' ?>>Delete</button>
-                                </form>
-                            </td>
-                        </tr>
-                    <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
         <?php if ($comp): ?>
-        <!-- ===== [G] Match slots of the chosen day (right) ===== -->
+        <!-- ===== [G] Match Slots tab: match slots of the chosen day (right) ===== -->
         <div class="card">
             <div class="card-header d-flex flex-wrap align-items-center gap-2">
                 <span class="me-auto">Match Slots</span>
                 <?php if ($days): ?>
-                    <form method="get" class="d-flex gap-2">
+                    <form method="get" class="d-flex gap-2"><input type="hidden" name="tab" value="slots">
                         <select name="date" class="form-select form-select-sm" onchange="this.form.submit()" aria-label="Match day">
                             <?php foreach ($days as $d): ?>
                                 <option value="<?= e($d['slot_date']) ?>" <?= $d['slot_date'] === $selDate ? 'selected' : '' ?>>
@@ -416,8 +445,18 @@ require __DIR__ . '/../includes/header.php';
         <?php endif; ?>
     </div>
 </div>
-<!-- ===== [H] Page script: live preview of kick-off times ===== -->
+</div>
+</div>
+<!-- ===== [H] Page script: tabs and live preview of kick-off times ===== -->
 <script>
+// Keep the open tab in the address, so a reload or Back returns to it.
+document.querySelectorAll('.page-tabs [data-tab]').forEach(b => b.addEventListener('shown.bs.tab', () => {
+    const u = new URL(location.href);
+    u.searchParams.set('tab', b.dataset.tab);
+    u.searchParams.delete(b.dataset.tab === 'venues' ? 'date' : 'edit_venue');
+    history.replaceState(null, '', u);
+}));
+
 // Live preview of the kick-off times that Generate Slots will create.
 (function () {
     const f = document.getElementById('slot-form'), out = document.getElementById('slot-preview');
