@@ -29,7 +29,7 @@ $s = $pdo->prepare('SELECT club_name FROM users WHERE user_id = ?');
 $s->execute([$user['user_id']]);
 $club = $s->fetchColumn();
 $teams = my_teams($pdo, (int) $user['user_id']);
-$open = $pdo->query("SELECT c.name AS comp, k.name AS cat, k.reg_closes, k.max_teams,
+$open = $pdo->query("SELECT k.category_id, c.name AS comp, k.name AS cat, k.reg_closes, k.max_teams,
                             (SELECT COUNT(*) FROM teams t WHERE t.category_id = k.category_id AND t.reg_status = 'approved') AS taken
                        FROM categories k JOIN competitions c ON c.competition_id = k.competition_id
                       WHERE k.reg_closes >= CURDATE() ORDER BY k.reg_closes, c.name, k.name")->fetchAll();
@@ -154,7 +154,6 @@ require __DIR__ . '/../includes/header.php';
         <!-- ===== [E] Competitions open for registration, with the days left ===== -->
         <section id="open-registration">
             <h2 class="block-title">Open for registration</h2>
-            <?php if ($open): ?><a class="btn btn-gold w-100 mb-3" href="<?= url('manager/team.php?new=1') ?>"><i class="bi bi-plus-lg me-1"></i>Register a team</a><?php endif; ?>
             <?php if (!$open): ?><div class="block-empty">No competition is open for registration now.</div><?php endif; ?>
             <?php foreach ($open as $o): $days = (int) floor((strtotime($o['reg_closes']) - strtotime(date('Y-m-d'))) / 86400); ?>
                 <div class="open-card">
@@ -163,6 +162,14 @@ require __DIR__ . '/../includes/header.php';
                         <strong><?= e($o['comp']) ?></strong>
                         <span><span class="tour-cat-chip"><?= e($o['cat']) ?></span> Closes <?= format_date($o['reg_closes']) ?></span>
                         <span class="oc-places"><?= (int) $o['taken'] ?> of <?= (int) $o['max_teams'] ?> places taken</span>
+                        <?php $mine = array_values(array_filter($teams, fn ($t) => $t['category_id'] == $o['category_id'] && $t['reg_status'] !== 'rejected')); ?>
+                        <?php if ($mine): ?>
+                            <a class="btn btn-sm btn-outline-secondary oc-btn" href="<?= url('manager/team.php?ctx_team=' . $mine[0]['team_id']) ?>"><i class="bi bi-check2 me-1"></i>Registered: view team</a>
+                        <?php elseif ($o['taken'] >= $o['max_teams']): ?>
+                            <span class="btn btn-sm btn-outline-secondary oc-btn disabled" aria-disabled="true">Full</span>
+                        <?php else: ?>
+                            <a class="btn btn-sm btn-gold oc-btn" href="<?= url('manager/team.php?new=1&cat=' . $o['category_id']) ?>"><i class="bi bi-plus-lg me-1"></i>Register a team</a>
+                        <?php endif; ?>
                     </div>
                 </div>
             <?php endforeach; ?>

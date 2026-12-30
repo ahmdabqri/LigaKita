@@ -6,7 +6,7 @@
  *  SCREEN      Figure 4.7 Register Team                      USER: Team manager
  * ============================================================================
  *  A team manager enters the details of a team for a category that is
- *  open for registration. ?new=1 starts a new team; otherwise the team
+ *  open for registration. ?new=1 starts a new team (&cat=N picks the category); otherwise the team
  *  chosen in the top bar is shown.
  *
  *  Sections in this file (search for the letter, e.g. "[B]"):
@@ -56,6 +56,10 @@ if ($team) {
     $s = $pdo->prepare('SELECT club_name FROM users WHERE user_id = ?');
     $s->execute([$user['user_id']]);
     $form['team_name'] = (string) $s->fetchColumn();
+    // Coming from a "Register a team" button on the dashboard: that category is chosen already.
+    if (isset($cats[(int) ($_GET['cat'] ?? 0)])) {
+        $form['category_id'] = (string) (int) $_GET['cat'];
+    }
 }
 $errors = [];
 

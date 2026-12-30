@@ -62,8 +62,8 @@
 .tc-next:hover i { transform: translateX(3px); }
 
 /* [C] Open registration: days left in a dark tile, then the competition */
-.open-card { display: flex; align-items: stretch; gap: .9rem; background: #fff; border: 1px solid var(--lk-border); border-radius: 12px; padding: .7rem; margin-bottom: .75rem; }
-.oc-days { width: 4.4rem; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 10px; background: var(--ink); color: #fff; padding: .35rem; }
+.open-card { display: flex; align-items: flex-start; gap: .9rem; background: #fff; border: 1px solid var(--lk-border); border-radius: 12px; padding: .7rem; margin-bottom: .75rem; }
+.oc-days { width: 4.4rem; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 10px; background: var(--ink); color: #fff; padding: .35rem; height: 4.4rem; }
 .oc-days b { font-family: var(--cond); font-size: 1.8rem; line-height: 1; }
 .oc-days span { font-size: .6rem; text-transform: uppercase; letter-spacing: .08em; color: #b9c7c0; }
 .oc-days.is-soon { background: var(--gold); color: var(--ink); }
@@ -78,3 +78,5 @@
     .spot-record span { min-width: 2.2rem; }
     .team-grid { grid-template-columns: 1fr; }
 }
+
+.open-card .oc-btn { align-self: flex-start; margin-top: .55rem; font-weight: 600; }
