@@ -22,7 +22,7 @@
  *   [E] Coming up, by day
  *   [F] Latest results, by day
  *   [G] Tournament cards
- *   [H] Page script: hero height, reveal on scroll, countdown
+ *   [H] Page script: hero height, count-up numbers, reveal on scroll, countdown
  * ============================================================================
  */
 require __DIR__ . '/includes/init.php';
@@ -90,8 +90,7 @@ require __DIR__ . '/includes/public_header.php';
         <div class="row g-4 align-items-center">
             <div class="col-lg-6 hero-copy">
                 <p class="pitch-kicker">LigaKita · Football tournaments</p>
-                <h1 class="pitch-title">Every fixture, result and table in one place.</h1>
-                <p class="pitch-text">Results are entered by each tournament's committee, and the tables and brackets update on their own.</p>
+                <h1 class="pitch-title">Every match.<br>Every goal.<br><span>One place.</span></h1>
                 <div class="hero-actions">
                     <a class="btn btn-hero" href="#tournament-cards"><i class="bi bi-trophy me-1"></i>Browse tournaments</a>
                     <a class="btn btn-hero-line" href="#results-list">Latest results</a>
@@ -99,7 +98,7 @@ require __DIR__ . '/includes/public_header.php';
                 <!-- ===== [D] Numbers strip ===== -->
                 <div class="numbers-strip" id="home-numbers">
                     <?php foreach ($numbers as $label => $n): ?>
-                        <div class="number-item"><span class="number-value"><?= number_format($n) ?></span><span class="number-label"><?= e($label) ?></span></div>
+                        <div class="number-item"><span class="number-value" data-count="<?= (int) $n ?>"><?= number_format($n) ?></span><span class="number-label"><?= e($label) ?></span></div>
                     <?php endforeach; ?>
                 </div>
             </div>
@@ -230,6 +229,20 @@ require __DIR__ . '/includes/public_header.php';
     const fit = () => document.documentElement.style.setProperty('--hero-top', hero.getBoundingClientRect().top + window.scrollY + 'px');
     fit();
     window.addEventListener('resize', fit);
+
+    // [H1b] Numbers in the hero count up from 0 when the page opens
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.querySelectorAll('[data-count]').forEach((el, i) => {
+            const end = +el.dataset.count, time = 1400 + i * 150, t0 = performance.now();
+            const step = now => {
+                const k = Math.min(1, (now - t0) / time), eased = 1 - Math.pow(1 - k, 3);
+                el.textContent = Math.round(end * eased).toLocaleString('en-MY');
+                if (k < 1) requestAnimationFrame(step);
+            };
+            el.textContent = '0';
+            requestAnimationFrame(step);
+        });
+    }
 
     // [H2] Blocks marked .reveal slide in the first time they come into view
     const items = document.querySelectorAll('.reveal');

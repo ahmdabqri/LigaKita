@@ -32,9 +32,10 @@
         repeating-linear-gradient(90deg, var(--pitch) 0 80px, #11522f 80px 160px); }
 .pitch-kicker { font-family: var(--cond); font-weight: 600; text-transform: uppercase; letter-spacing: .12em; color: #f2c230; margin-bottom: .5rem; }
 .pitch-title { font-family: var(--cond); font-weight: 700; font-size: clamp(2rem, 4vw, 3rem); line-height: 1.02; text-transform: uppercase; margin-bottom: 1rem; }
-.pitch-title { font-size: clamp(2.3rem, 5vw, 3.9rem); }
+.pitch-title { font-size: clamp(2.6rem, 6vw, 5rem); line-height: .95; margin-bottom: 0; }
+.pitch-title span { color: #f2c230; }
 .pitch-text { color: #cfe1d6; max-width: 30rem; margin: 0; }
-.hero-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1.5rem 0 0; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1.75rem 0 0; }
 .btn-hero { background: #f2c230; color: #101614; font-weight: 600; border: 0; padding: .55rem 1.1rem; }
 .btn-hero:hover, .btn-hero:focus { background: #ffd24a; color: #101614; }
 .btn-hero-line { color: #fff; border: 1px solid rgba(255, 255, 255, .55); padding: .55rem 1.1rem; }
@@ -90,7 +91,7 @@ html { scroll-behavior: smooth; }
 .number-item { padding: 0 1rem; display: flex; flex-direction: column; }
 .number-item:first-child { padding-left: 0; }
 .number-item + .number-item { border-left: 1px solid var(--chalk); }
-.number-value { font-family: var(--cond); font-weight: 700; font-size: 2.25rem; line-height: 1; color: #fff; }
+.number-value { font-variant-numeric: tabular-nums; min-width: 2ch; font-family: var(--cond); font-weight: 700; font-size: 2.25rem; line-height: 1; color: #fff; }
 .number-label { white-space: nowrap; font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: #b7cdbf; margin-top: .3rem; }
 
 /* [F] Match lines grouped by day, newspaper style */
