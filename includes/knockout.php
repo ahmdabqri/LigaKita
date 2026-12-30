@@ -234,7 +234,7 @@ function winner_side(array $r): ?string
 
 /**
  * Steps 2 and 3: writes the winner into its side of the next match. After the final, the
- * competition is set to completed when every category of it has played its final.
+ * competition is set to completed by refresh_competition_status() (called by save_result()).
  */
 function advance_winner(PDO $pdo, int $matchId): void
 {
@@ -246,13 +246,6 @@ function advance_winner(PDO $pdo, int $matchId): void
     if ($m['next_match_id']) {
         $col = $m['next_side'] === 'home' ? 'home_team_id' : 'away_team_id';
         $pdo->prepare("UPDATE matches SET $col = ? WHERE match_id = ?")->execute([$m[$side . '_team_id'], $m['next_match_id']]);
-    } else {
-        $s = $pdo->prepare("SELECT COUNT(*) FROM matches m JOIN categories k ON k.category_id = m.category_id
-                             WHERE k.competition_id = ? AND m.stage = 'final' AND m.status <> 'completed'");
-        $s->execute([$m['competition_id']]);
-        if ((int) $s->fetchColumn() === 0) {
-            $pdo->prepare("UPDATE competitions SET status = 'completed' WHERE competition_id = ?")->execute([$m['competition_id']]);
-        }
     }
 }
 
@@ -265,8 +258,6 @@ function undo_advance(PDO $pdo, array $m): void
     if ($m['next_match_id']) {
         $col = $m['next_side'] === 'home' ? 'home_team_id' : 'away_team_id';
         $pdo->prepare("UPDATE matches SET $col = NULL WHERE match_id = ?")->execute([$m['next_match_id']]);
-    } else {
-        $pdo->prepare("UPDATE competitions SET status = 'ongoing' WHERE competition_id = ? AND status = 'completed'")->execute([$m['competition_id']]);
     }
 }
 

@@ -63,3 +63,5 @@ require __DIR__ . '/knockout.php';
 require __DIR__ . '/standings.php';
 require __DIR__ . '/portal.php';
 require __DIR__ . '/reports.php';
+
+start_due_competitions($pdo);   // upcoming -> ongoing on the start date (helpers.php [H])

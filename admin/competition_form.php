@@ -6,6 +6,11 @@
  *  SCREEN      Figure 4.3 Create Competition                 USER: Administrator
  * ============================================================================
  *  Also used to edit an existing competition (?id=ID).
+ *  The season list starts at the current year (a new competition is not held
+ *  in the past). The status is not chosen here: a new competition is
+ *  Upcoming, and the system changes it to Ongoing on the start date and to
+ *  Completed after the last final (refresh_competition_status() in
+ *  includes/helpers.php, section [H]).
  *
  *  Sections in this file (search for the letter, e.g. "[B]"):
  *   [A] Load the competition being edited (?id=ID)
@@ -24,7 +29,8 @@ handle_context_switch($pdo);
  * ---------------------------------------------------------------------------- */
 $id = (int) ($_GET['id'] ?? $_POST['id'] ?? 0);
 $form = ['name' => '', 'season' => date('Y'), 'start_date' => '', 'end_date' => '', 'organiser' => '', 'format' => 'group_knockout',
-    'description' => '', 'status' => 'upcoming'];
+    'description' => ''];
+$status = 'upcoming';
 $errors = [];
 
 if ($id) {
@@ -35,7 +41,13 @@ if ($id) {
         flash('danger', 'Competition not found.');
         redirect('admin/competitions.php');
     }
-    $form = array_merge($form, $row);
+    $status = $row['status'];
+    $form = array_merge($form, array_intersect_key($row, $form));
+}
+// Seasons to choose from: this year and the next three (plus the saved season of an older competition).
+$seasons = range((int) date('Y'), (int) date('Y') + 3);
+if ($id && !in_array((int) $form['season'], $seasons, true)) {
+    array_unshift($seasons, (int) $form['season']);
 }
 
 /* ----------------------------------------------------------------------------
@@ -49,7 +61,7 @@ if (is_post()) {
     if ($form['name'] === '' || mb_strlen($form['name']) > 150) {
         $errors['name'] = 'Competition name is required (up to 150 characters).';
     }
-    if (!preg_match('/^(19|20)\d\d$/', $form['season'])) {
+    if (!in_array((int) $form['season'], $seasons, true)) {
         $errors['season'] = 'Choose the season.';
     }
     $start = valid_date($form['start_date']);
@@ -65,22 +77,21 @@ if (is_post()) {
     if (!isset(FORMATS[$form['format']])) {
         $errors['format'] = 'Choose the competition format.';
     }
-    if (!in_array($form['status'], ['upcoming', 'ongoing', 'completed'], true)) {
-        $form['status'] = 'upcoming';
-    }
 
     if (!$errors) {
-        $values = [$form['name'], $form['season'], $form['organiser'] ?: null, $form['format'], $start, $end, $form['description'] ?: null, $form['status']];
+        $values = [$form['name'], $form['season'], $form['organiser'] ?: null, $form['format'], $start, $end, $form['description'] ?: null];
         if ($id) {
-            $pdo->prepare('UPDATE competitions SET name = ?, season = ?, organiser = ?, format = ?, start_date = ?, end_date = ?, description = ?, status = ?
+            $pdo->prepare('UPDATE competitions SET name = ?, season = ?, organiser = ?, format = ?, start_date = ?, end_date = ?, description = ?
                            WHERE competition_id = ?')->execute([...$values, $id]);
             flash('success', 'Competition updated.');
         } else {
-            $pdo->prepare('INSERT INTO competitions (name, season, organiser, format, start_date, end_date, description, status, created_by)
-                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')->execute([...$values, $admin['user_id']]);
+            // A new competition is always upcoming (it becomes ongoing at once if its start date is today or earlier).
+            $pdo->prepare("INSERT INTO competitions (name, season, organiser, format, start_date, end_date, description, status, created_by)
+                           VALUES (?, ?, ?, ?, ?, ?, ?, 'upcoming', ?)")->execute([...$values, $admin['user_id']]);
             $id = (int) $pdo->lastInsertId();
             flash('success', 'Competition created. Next, add its categories and age limits.');
         }
+        refresh_competition_status($pdo, $id);
         $_SESSION['ctx_comp'] = $id;
         unset($_SESSION['ctx_cat']);
         redirect('admin/competition_form.php?id=' . $id);
@@ -118,9 +129,9 @@ $formatHelp = ['league' => 'Round robin, all teams play each other', 'knockout' 
                     <div class="col-md-4">
                         <label class="form-label req" for="season">Season</label>
                         <select class="form-select <?= inv($errors, 'season') ?>" id="season" name="season">
-                            <?php for ($y = (int) date('Y') + 2; $y >= (int) date('Y') - 5; $y--): ?>
+                            <?php foreach ($seasons as $y): ?>
                                 <option <?= (string) $y === (string) $form['season'] ? 'selected' : '' ?>><?= $y ?></option>
-                            <?php endfor; ?>
+                            <?php endforeach; ?>
                         </select>
                         <?= err($errors, 'season') ?>
                     </div>
@@ -141,12 +152,9 @@ $formatHelp = ['league' => 'Round robin, all teams play each other', 'knockout' 
                         <input class="form-control" id="organiser" name="organiser" value="<?= e($form['organiser']) ?>" placeholder="e.g. Pontian District Football Association">
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label" for="status">Status</label>
-                        <select class="form-select" id="status" name="status">
-                            <?php foreach (['upcoming', 'ongoing', 'completed'] as $s): ?>
-                                <option value="<?= $s ?>" <?= $form['status'] === $s ? 'selected' : '' ?>><?= ucfirst($s) ?></option>
-                            <?php endforeach; ?>
-                        </select>
+                        <span class="form-label d-block">Status</span>
+                        <div id="status-text" class="pt-1"><span class="badge rounded-pill <?= ['upcoming' => 'text-bg-info', 'ongoing' => 'text-bg-success', 'completed' => 'text-bg-secondary'][$status] ?>"><?= ucfirst($status) ?></span>
+                            <div class="form-text mt-1">Set by the system: Upcoming when created, Ongoing from the start date, Completed after the last final.</div></div>
                     </div>
                 </div>
                 <label class="form-label req">Competition format</label>

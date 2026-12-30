@@ -13,6 +13,7 @@
  *   [E] Fixed lists: competition formats and tie-breaks (Module 2.0)
  *   [F] Competition and category chosen in the top bar
  *   [G] Form error display and setup messages
+ *   [H] Competition status (upcoming, ongoing, completed), set automatically
  * ============================================================================
  */
 
@@ -215,4 +216,46 @@ function need_setup(string $what): void
     $link = $what === 'competition' ? url('admin/competition_form.php') : url('admin/categories.php');
     $text = $what === 'competition' ? 'Create a competition first.' : 'Add a category to this competition first.';
     echo '<div class="alert alert-info">' . e($text) . ' <a href="' . $link . '">Go there now</a>.</div>';
+}
+
+/* ----------------------------------------------------------------------------
+ *  [H] Competition status (upcoming, ongoing, completed), set automatically
+ * ---------------------------------------------------------------------------- */
+
+/**
+ * The administrator does not choose the status; the system sets it:
+ *   upcoming  : when the competition is created, until its start date
+ *   ongoing   : from the start date (or the first result), until it is finished
+ *   completed : when every category has played its final (league: its last match)
+ * Called when a competition is saved and when a result is saved or deleted (includes/results.php).
+ */
+function refresh_competition_status(PDO $pdo, int $competitionId): string
+{
+    $s = $pdo->prepare('SELECT format, start_date FROM competitions WHERE competition_id = ?');
+    $s->execute([$competitionId]);
+    $c = $s->fetch();
+    if (!$c) {
+        return '';
+    }
+    // Per category: matches, matches not played, finals, finals played, results.
+    $s = $pdo->prepare("SELECT k.category_id, COUNT(m.match_id) AS n, SUM(m.status <> 'completed') AS open,
+                               SUM(m.stage = 'final') AS finals, SUM(m.stage = 'final' AND m.status = 'completed') AS finals_done,
+                               SUM(m.status = 'completed') AS done
+                          FROM categories k LEFT JOIN matches m ON m.category_id = k.category_id
+                         WHERE k.competition_id = ? GROUP BY k.category_id");
+    $s->execute([$competitionId]);
+    $cats = array_filter($s->fetchAll(), fn ($k) => (int) $k['n'] > 0);   // categories with fixtures
+    $finished = $cats && !array_filter($cats, fn ($k) => $c['format'] === 'league'
+        ? (int) $k['open'] > 0
+        : (int) $k['finals'] === 0 || (int) $k['finals_done'] < (int) $k['finals']);
+    $started = $c['start_date'] <= date('Y-m-d') || array_sum(array_column($cats, 'done')) > 0;
+    $status = $finished ? 'completed' : ($started ? 'ongoing' : 'upcoming');
+    $pdo->prepare('UPDATE competitions SET status = ? WHERE competition_id = ?')->execute([$status, $competitionId]);
+    return $status;
+}
+
+/** Competitions whose start date has come are ongoing (run on every page by includes/init.php). */
+function start_due_competitions(PDO $pdo): void
+{
+    $pdo->exec("UPDATE competitions SET status = 'ongoing' WHERE status = 'upcoming' AND start_date <= CURDATE()");
 }
