@@ -134,18 +134,20 @@ function top_scorers(PDO $pdo, int $categoryId, int $limit = 0): array
 
 /**
  * Matches of one team with the result from the team's side:
- * ['matches' => [match + 'opponent', 'for', 'against', 'outcome' W/D/L], 'next' => match or null,
+ * ['matches' => [match + 'opponent', 'for', 'against', 'outcome' W/D/L], 'upcoming' => [scheduled or
+ *  postponed matches, with 'opponent'], 'next' => first scheduled match with a date, or null,
  *  'record' => ['p', 'w', 'd', 'l', 'gf', 'ga']]. A knockout match decided on penalties counts
  * as a draw (D) in the record, with the shoot-out shown next to the score.
  */
 function team_record(PDO $pdo, int $teamId): array
 {
     $all = portal_matches($pdo, 'm.home_team_id = ? OR m.away_team_id = ?', [$teamId, $teamId], 's.slot_date IS NULL, s.slot_date, s.kickoff');
-    $out = ['matches' => [], 'next' => null, 'record' => ['p' => 0, 'w' => 0, 'd' => 0, 'l' => 0, 'gf' => 0, 'ga' => 0]];
+    $out = ['matches' => [], 'upcoming' => [], 'next' => null, 'record' => ['p' => 0, 'w' => 0, 'd' => 0, 'l' => 0, 'gf' => 0, 'ga' => 0]];
     foreach ($all as $m) {
         $side = (int) $m['home_team_id'] === $teamId ? 'home' : 'away';
         $other = $side === 'home' ? 'away' : 'home';
         $m['opponent'] = $m[$other . '_name'] ?? 'To be decided';
+        $m['side'] = $side;
         if ($m['status'] === 'completed' && $m['home_score'] !== null) {
             $m['for'] = (int) ($m[$side . '_score_et'] ?? $m[$side . '_score']);
             $m['against'] = (int) ($m[$other . '_score_et'] ?? $m[$other . '_score']);
@@ -156,10 +158,14 @@ function team_record(PDO $pdo, int $teamId): array
             $r['gf'] += $m['for'];
             $r['ga'] += $m['against'];
             unset($r);
-            $m['side'] = $side;
             $out['matches'][] = $m;
-        } elseif ($m['status'] === 'scheduled' && !$out['next'] && $m['slot_date']) {
-            $out['next'] = $m;
+        } else {
+            // Scheduled or postponed: every one is kept in 'upcoming' (lk_8003 list), the first
+            // scheduled one with a date is the next match.
+            $out['upcoming'][] = $m;
+            if ($m['status'] === 'scheduled' && !$out['next'] && $m['slot_date']) {
+                $out['next'] = $m;
+            }
         }
     }
     return $out;
