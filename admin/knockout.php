@@ -20,9 +20,11 @@
  *  Sections in this file (search for the letter, e.g. "[C]"):
  *   [A] Load the draw; buttons REGENERATE, CONFIRM AND PUBLISH, CLEAR DRAW,
  *       SAVE SHOOT-OUT (teams still level after every tie-break)
- *   [B] Group winners and runners-up / ranking of third-placed teams
+ *   [A5] Band numbers, team logos and the category switch
+ *   [B0] Heading band (knockout matches played, champion) and category switch
+ *   [B] Group qualifiers as cards / ranking of third-placed teams
  *   [B2] Penalty shoot-out between teams still level
- *   [C] First-round pairings with the buttons
+ *   [C] First-round pairings as tie cards with the buttons
  *   [D] Bracket with the results and the champion
  * ============================================================================
  */
@@ -115,27 +117,88 @@ function place_short(string $label): string
     return preg_match('/^Best (.*) #\d+$/', $label, $m) ? ($m[1] === 'runner-up' ? 'best 2nd' : str_replace(' place', '', $m[1])) : $label;
 }
 
+/* ----------------------------------------------------------------------------
+ *  [A5] Band numbers, team logos and the category switch
+ * ---------------------------------------------------------------------------- */
+$logos = $catList = [];
+$koTotal = 0;
+$koNext = $champion = null;
+if ($comp && $cat && $draw) {
+    $s = $pdo->prepare('SELECT team_name, logo_path FROM teams WHERE category_id = ?');
+    $s->execute([$cat['category_id']]);
+    $logos = array_column($s->fetchAll(), 'logo_path', 'team_name');
+    $koMatches = array_filter($draw['all'], fn ($m) => $m['stage'] !== 'group');
+    $koTotal = count($koMatches);
+    foreach ($koMatches as $m) {
+        if ($m['status'] === 'scheduled' && $m['slot_date'] && (!$koNext || $m['slot_date'] . $m['kickoff'] < $koNext['slot_date'] . $koNext['kickoff'])) {
+            $koNext = $m;
+        }
+        if ($m['stage'] === 'final' && $m['status'] === 'completed' && isset($results[$m['match_id']])) {
+            $w = match_winner($m + $results[$m['match_id']]);
+            $champion = $w;
+        }
+    }
+}
+if ($comp) {
+    $s = $pdo->prepare("SELECT k.category_id, k.name, EXISTS (SELECT 1 FROM matches m WHERE m.category_id = k.category_id AND m.stage <> 'group' AND m.home_team_id IS NOT NULL) AS drawn
+                          FROM categories k WHERE k.competition_id = ? ORDER BY k.name");
+    $s->execute([$comp['competition_id']]);
+    $catList = $s->fetchAll();
+}
+$crest = fn (?string $name) => team_crest($name, $name ? ($logos[$name] ?? null) : null);
+[$stText, $stCls] = !$draw || !$draw['places'] ? ['No bracket yet', 'st-draft']
+    : ($draw['published'] ? ['Draw published', 'st-approved'] : ($draw['ready'] ? ['Draw ready to publish', 'st-pending'] : ['Provisional', 'st-draft']));
+
 $pageTitle = 'Knockout Progression';
 $active = 'Knockout Progression';
 $crumb = 'Matches / Knockout Progression';
+$pageCss = ['assets/css/home.css', 'assets/css/manager.css', 'assets/css/admin.css'];
 require __DIR__ . '/../includes/header.php';
 ?>
-<div class="page-head">
-    <h1>Qualified Teams and Knockout Draw</h1>
-    <p><?= $comp && $comp['format'] === 'knockout' ? 'The approved teams are drawn into the bracket at random.' : 'Worked out from the group tables using the competition rules.' ?></p>
+<!-- ===== [B0] Heading band and category switch ===== -->
+<section class="dash-band reg-band">
+    <div class="reg-band-main">
+        <span class="crest crest-lg crest-new rules-crest" aria-hidden="true"><?= $cat ? e($cat['name']) : '<i class="bi bi-diagram-3"></i>' ?></span>
+        <div>
+            <p class="dash-kicker">Matches · Knockout progression</p>
+            <h1 class="dash-title"><?= $comp ? e($comp['name']) : 'Knockout Progression' ?></h1>
+            <p class="dash-sub"><?= $comp && $comp['format'] === 'knockout' ? 'Teams are drawn into the bracket at random. Winners move on automatically.'
+                : 'Qualifiers come from the group tables. Winners move on automatically.' ?></p>
+        </div>
+    </div>
+    <?php if ($draw && $draw['places']): ?>
+        <div class="adm-progress">
+            <span class="nm-kicker">Knockout matches</span>
+            <div class="adm-progress-num"><b><?= $koPlayed ?></b><span>of <?= $koTotal ?> played</span></div>
+            <div class="sm-bar"><i style="width: <?= $koTotal ? round($koPlayed / $koTotal * 100) : 0 ?>%"></i></div>
+            <small><?= $champion ? '<i class="bi bi-trophy-fill text-warning me-1"></i>Champions: ' . e($champion)
+                : ($koNext ? 'Next: ' . e(STAGE_NAMES[$koNext['stage']]) . ', ' . date('D j M', strtotime($koNext['slot_date'])) : $stText) ?></small>
+        </div>
+    <?php endif; ?>
+</section>
+<?php if (!$comp): need_setup('competition'); elseif (!$cat): need_setup('category'); else: ?>
+<div class="fx-list-head">
+    <h2 class="block-title"><?= $comp['format'] === 'knockout' ? 'Draw of ' : 'Qualified teams of ' ?><?= e($cat['name']) ?></h2>
+    <?php if (count($catList) > 1): ?>
+        <nav class="sq-seg" aria-label="Category">
+            <?php foreach ($catList as $k): ?>
+                <a class="<?= (int) $k['category_id'] === (int) $cat['category_id'] ? 'active' : '' ?>" href="?ctx_cat=<?= $k['category_id'] ?>"
+                   title="<?= $k['drawn'] ? 'Draw published' : 'No draw yet' ?>"><?= e($k['name']) ?><span><i class="bi <?= $k['drawn'] ? 'bi-check-circle-fill rs-set' : 'bi-circle rs-unset' ?>"></i></span></a>
+            <?php endforeach; ?>
+        </nav>
+    <?php endif; ?>
 </div>
-<?php if (!$comp): need_setup('competition'); elseif (!$cat): need_setup('category'); elseif ($comp['format'] === 'league'): ?>
-    <div class="card"><div class="card-body text-muted">This competition is a league (round robin), so it has no knockout stage.</div></div>
+<?php if ($comp['format'] === 'league'): ?>
+    <p class="rules-info"><i class="bi bi-info-circle"></i><span>This competition is a league (round robin), so it has no knockout stage. The final table is on the Standings page.</span></p>
 <?php elseif (!$draw['places']): ?>
-    <div class="card"><div class="card-body text-muted"><?= e($draw['why']) ?>
-        <a href="<?= url('admin/fixtures.php') ?>">Go to Fixtures &amp; Brackets</a>.</div></div>
+    <p class="rules-info"><i class="bi bi-info-circle"></i><span><?= e($draw['why']) ?> <a href="<?= url('admin/fixtures.php') ?>">Go to Fixtures &amp; Brackets</a>.</span></p>
 <?php else:
     $byId = array_column($draw['all'], null, 'match_id');
     $firstPlace = array_values(array_filter($draw['places'], fn ($p) => !$p['bye']))[0] ?? $draw['places'][0];
     $firstStage = STAGE_NAMES[$byId[$firstPlace['match_id']]['stage']];   // name of the first knockout round
     ?>
     <?php if ($draw['why'] && !$draw['published']): ?>
-        <div class="alert alert-info"><i class="bi bi-info-circle me-1"></i><?= e($draw['why']) ?></div>
+        <p class="rules-info mb-3"><i class="bi bi-hourglass-split"></i><span><?= e($draw['why']) ?></span></p>
     <?php endif; ?>
 
     <?php if ($comp['format'] === 'group_knockout'):
@@ -143,136 +206,122 @@ require __DIR__ . '/../includes/header.php';
         $b = (int) $rules['best_thirds'];
         $nextPlace = $q === 1 ? 'runner-up' : ordinal($q + 1) . '-placed';
         ?>
-    <!-- ===== [B] Group winners and runners-up / ranking of third-placed teams ===== -->
-    <div class="row g-4 mb-4">
-        <div class="<?= $b ? 'col-xl-6' : 'col-12' ?>">
-            <div class="card h-100">
-                <div class="card-header">Group <?= $q === 1 ? 'winners' : ($q === 2 ? 'winners and runners-up' : 'qualifiers') ?></div>
-                <div class="table-responsive">
-                    <table class="table align-middle mb-0" id="qualified-table">
-                        <thead><tr><th>Group</th><?php for ($i = 1; $i <= $q; $i++): ?><th><?= $i === 1 ? 'Winner' : ($i === 2 ? 'Runner-up' : ordinal($i)) ?></th><?php endfor; ?><th class="text-end">Played</th></tr></thead>
-                        <tbody>
-                        <?php foreach ($draw['standings'] as $g): ?>
-                            <tr>
-                                <td class="fw-semibold"><?= e($g['name']) ?></td>
-                                <?php for ($i = 0; $i < $q; $i++): $r = $g['rows'][$i] ?? null; ?>
-                                    <td><?= $r ? e($r['team_name']) . ' <span class="small text-muted">' . $r['pts'] . ' pts</span>' : '–' ?></td>
-                                <?php endfor; ?>
-                                <td class="text-end small <?= $g['played'] < $g['total'] ? 'text-warning-emphasis' : 'text-muted' ?>"><?= $g['played'] ?> / <?= $g['total'] ?></td>
-                            </tr>
-                        <?php endforeach; ?>
-                        </tbody>
-                    </table>
+    <!-- ===== [B] Group qualifiers (one card per group) and the ranking of third-placed teams ===== -->
+    <div class="qual-grid mb-2" id="qualified-table">
+        <?php foreach ($draw['standings'] as $g): $done = $g['played'] >= $g['total']; ?>
+            <div class="grp-card qual-card">
+                <div class="grp-head">
+                    <span class="grp-letter"><?= e($g['name']) ?></span><strong>Group <?= e($g['name']) ?></strong>
+                    <span class="grp-count <?= $done ? '' : 'is-live' ?>"><?= $done ? 'Finished' : $g['played'] . ' / ' . $g['total'] . ' played' ?></span>
                 </div>
-                <div class="card-footer bg-white small text-muted">Order: points, then <?= e(implode(', ', array_map(fn ($c) => strtolower(TIEBREAKS[$c] ?? $c), explode(',', $rules['tiebreak_order'])))) ?>, then a penalty shoot-out if still level.</div>
+                <ul class="qual-list">
+                    <?php for ($i = 0; $i < $q; $i++): $r = $g['rows'][$i] ?? null; ?>
+                        <li class="is-through">
+                            <span class="slot-no"><?= e($g['name']) . ($i + 1) ?></span>
+                            <?= $crest($r['team_name'] ?? null) ?>
+                            <span class="ql-name"><?= $r ? e($r['team_name']) : '–' ?><small><?= $i === 0 ? 'Winner' : ($i === 1 ? 'Runner-up' : ordinal($i + 1)) ?></small></span>
+                            <b><?= $r ? $r['pts'] : '' ?><small>pts</small></b>
+                        </li>
+                    <?php endfor; ?>
+                </ul>
             </div>
-        </div>
+        <?php endforeach; ?>
         <?php if ($b): ?>
-        <div class="col-xl-6">
-            <div class="card h-100">
-                <div class="card-header">Ranking of <?= e($nextPlace) ?> teams</div>
-                <div class="table-responsive">
-                    <table class="table align-middle mb-0" id="thirds-table">
-                        <thead><tr><th>Rank</th><th>Team</th><th>Group</th><th class="text-end">Pts</th><th class="text-end">GD</th><th class="text-end">GF</th><th></th></tr></thead>
-                        <tbody>
-                        <?php foreach ($draw['thirds'] as $i => $r): ?>
-                            <tr>
-                                <td><?= $i + 1 ?></td>
-                                <td><?= e($r['team_name']) ?></td>
-                                <td><?= e($r['group']) ?></td>
-                                <td class="text-end"><?= $r['pts'] ?></td>
-                                <td class="text-end"><?= ($r['gd'] > 0 ? '+' : '') . $r['gd'] ?></td>
-                                <td class="text-end"><?= $r['gf'] ?></td>
-                                <td class="text-end"><span class="badge <?= $i < $b ? 'text-bg-success' : 'text-bg-light border' ?>"><?= $i < $b ? 'Qualified' : 'Out' ?></span></td>
-                            </tr>
-                        <?php endforeach; ?>
-                        </tbody>
-                    </table>
+            <div class="grp-card qual-card" id="thirds-table">
+                <div class="grp-head is-gold">
+                    <span class="grp-letter"><i class="bi bi-list-ol"></i></span><strong>Best <?= $q === 1 ? 'runners-up' : ordinal($q + 1) . 's' ?></strong>
+                    <span class="grp-count">Top <?= $b ?> of <?= count($draw['thirds']) ?></span>
                 </div>
-                <div class="card-footer bg-white small text-muted">The best <?= $b ?> of <?= count($draw['thirds']) ?> <?= e($nextPlace) ?> teams go through (points, then goal difference, then goals scored).</div>
+                <ul class="qual-list">
+                    <?php foreach ($draw['thirds'] as $i => $r): ?>
+                        <li class="<?= $i < $b ? 'is-through' : 'is-out' ?>">
+                            <span class="slot-no"><?= $i + 1 ?></span>
+                            <?= $crest($r['team_name']) ?>
+                            <span class="ql-name"><?= e($r['team_name']) ?><small>Group <?= e($r['group']) ?> · GD <?= ($r['gd'] > 0 ? '+' : '') . $r['gd'] ?> · GF <?= $r['gf'] ?></small></span>
+                            <b><?= $r['pts'] ?><small>pts</small></b>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
             </div>
-        </div>
         <?php endif; ?>
     </div>
+    <p class="rules-hint mb-4"><i class="bi bi-info-circle me-1"></i>Group order: points, then <?= e(implode(', ', array_map(fn ($c) => strtolower(TIEBREAKS[$c] ?? $c), explode(',', $rules['tiebreak_order'])))) ?>, then a penalty shoot-out if still level.<?= $b ? ' Best ' . e($nextPlace) . ' teams: points, goal difference, goals scored.' : '' ?></p>
     <?php endif; ?>
 
     <?php if ($draw['level'] && !$draw['published'] && group_stage_finished($draw['standings'])): ?>
     <!-- ===== [B2] Penalty shoot-out between teams still level after every tie-break ===== -->
-    <div class="card mb-4 border-warning" id="shootout-card">
-        <div class="card-header"><i class="bi bi-exclamation-triangle text-warning me-1"></i>Penalty shoot-out to separate level teams</div>
-        <div class="card-body">
-            <p class="small text-muted">These teams are level on points and on every tie-break in the competition rules, and their
-                order decides a place in the knockout stage. They take a penalty shoot-out; enter how many penalties each team scored.
-                The team with more goals takes the higher place.</p>
-            <?php foreach ($draw['level'] as $set): $pos = array_column($set['teams'], 'pos'); ?>
-                <form method="post" class="d-flex flex-wrap align-items-center gap-3 py-2 border-top shootout-form" data-group="<?= e($set['group']) ?>">
-                    <?= csrf_field() ?>
-                    <input type="hidden" name="group_id" value="<?= $set['group_id'] ?>">
-                    <span class="fw-semibold">Group <?= e($set['group']) ?> <span class="small text-muted fw-normal">(<?= ordinal(min($pos)) ?> to <?= ordinal(max($pos)) ?> place)</span></span>
-                    <?php foreach ($set['teams'] as $t): ?>
-                        <label class="d-flex align-items-center gap-2"><?= e($t['team_name']) ?>
-                            <input type="number" name="so[<?= $t['team_id'] ?>]" class="form-control form-control-sm score-box-sm" min="0" max="99" required aria-label="Shoot-out goals of <?= e($t['team_name']) ?>">
-                        </label>
-                    <?php endforeach; ?>
-                    <button class="btn btn-sm btn-primary ms-auto" name="action" value="shootout">Save shoot-out</button>
-                </form>
-            <?php endforeach; ?>
-        </div>
-    </div>
+    <section class="shootout-card mb-4" id="shootout-card">
+        <div class="so-head"><i class="bi bi-exclamation-triangle-fill"></i><div><strong>Penalty shoot-out needed</strong>
+            <span>These teams are level on points and every tie-break, and their order decides a knockout place. Enter how many penalties each team scored: more goals takes the higher place.</span></div></div>
+        <?php foreach ($draw['level'] as $set): $pos = array_column($set['teams'], 'pos'); ?>
+            <form method="post" class="so-row shootout-form" data-group="<?= e($set['group']) ?>">
+                <?= csrf_field() ?>
+                <input type="hidden" name="group_id" value="<?= $set['group_id'] ?>">
+                <span class="so-group">Group <?= e($set['group']) ?><small><?= ordinal(min($pos)) ?> to <?= ordinal(max($pos)) ?> place</small></span>
+                <?php foreach ($set['teams'] as $t): ?>
+                    <label class="so-team"><?= $crest($t['team_name']) ?><?= e($t['team_name']) ?>
+                        <input type="number" name="so[<?= $t['team_id'] ?>]" class="form-control" min="0" max="99" required aria-label="Shoot-out goals of <?= e($t['team_name']) ?>">
+                    </label>
+                <?php endforeach; ?>
+                <button class="btn btn-gold ms-auto" name="action" value="shootout"><i class="bi bi-check-lg"></i> Save shoot-out</button>
+            </form>
+        <?php endforeach; ?>
+    </section>
     <?php endif; ?>
 
     <!-- ===== [C] First-round pairings with the buttons ===== -->
-    <div class="card mb-4">
-        <div class="card-header d-flex align-items-center justify-content-between"><?= e($firstStage) ?> pairings
-            <span class="badge <?= $draw['published'] ? 'text-bg-success' : ($draw['ready'] ? 'text-bg-primary' : 'text-bg-light border') ?>" id="draw-status"><?= $draw['published'] ? 'Published' : ($draw['ready'] ? 'Generated' : 'Provisional') ?></span>
-        </div>
-        <div class="table-responsive">
-            <table class="table align-middle mb-0" id="pairings-table">
-                <thead><tr><th>Match</th><th>Home</th><th>Away</th><th>Date</th><th>Kick-off</th><th>Venue</th></tr></thead>
-                <tbody>
-                <?php foreach ($placeOf as $mid => $sides): $m = $byId[$mid]; if (count($sides) < 2) { continue; } ?>
-                    <tr>
-                        <td><?= $m['match_no'] ?></td>
-                        <?php foreach (['home', 'away'] as $side): $p = $sides[$side]; ?>
-                            <td><?= $p['team_name'] ? '<span class="fw-semibold">' . e($p['team_name']) . '</span> ' : '' ?><span class="small text-muted">(<?= e(place_short($p['label'])) ?>)</span></td>
-                        <?php endforeach; ?>
-                        <td class="text-nowrap"><?= format_day($m['slot_date']) ?></td>
-                        <td><?= format_kickoff($m['kickoff']) ?></td>
-                        <td><?= e($m['venue'] ?? '–') ?></td>
-                    </tr>
+    <div class="fx-list-head">
+        <h2 class="block-title"><?= e($firstStage) ?> pairings</h2>
+        <span class="reg-status draw-pill <?= $stCls ?>" id="draw-status"><?= $draw['published'] ? 'Published' : ($draw['ready'] ? 'Generated' : 'Provisional') ?></span>
+    </div>
+    <div class="tie-grid" id="pairings-table">
+        <?php foreach ($placeOf as $mid => $sides): $m = $byId[$mid]; if (count($sides) < 2) { continue; }
+            $r = $results[$mid] ?? null; $win = $r ? match_winner($m + $r) : null; ?>
+            <div class="tie-card <?= $r ? 'is-played' : '' ?>">
+                <div class="tie-head"><span>Match <?= $m['match_no'] ?></span><span><?= $m['slot_date'] ? date('D j M', strtotime($m['slot_date'])) . ' · ' . format_kickoff($m['kickoff']) : 'Date to be decided' ?></span></div>
+                <?php foreach (['home', 'away'] as $side): $p = $sides[$side];
+                    $sc = $r ? ($r['home_score_et'] !== null ? $r[$side . '_score_et'] : $r[$side . '_score']) : null; ?>
+                    <div class="tie-team <?= $win && $win === $p['team_name'] ? 'is-winner' : ($win ? 'is-loser' : '') ?>">
+                        <span class="tie-place"><?= e(place_short($p['label'])) ?></span>
+                        <?= $crest($p['team_name'] ?: null) ?>
+                        <span class="tie-name"><?= $p['team_name'] ? e($p['team_name']) : '<span class="text-muted">' . e($p['label']) . '</span>' ?></span>
+                        <?php if ($r): ?><b><?= $sc ?><?= $r['home_pens'] !== null ? '<small>(' . $r[$side . '_pens'] . ')</small>' : '' ?></b><?php endif; ?>
+                    </div>
                 <?php endforeach; ?>
-                <?php foreach ($draw['places'] as $p): if (!$p['bye']) { continue; } $m = $byId[$p['match_id']]; ?>
-                    <tr class="table-light">
-                        <td colspan="6" class="small"><i class="bi bi-skip-forward me-1"></i><strong>Bye:</strong>
-                            <?= $p['team_name'] ? e($p['team_name']) . ' (' . e(place_short($p['label'])) . ')' : e($p['label']) ?>
-                            goes straight to the <?= e(strtolower(STAGE_NAMES[$m['stage']])) ?> (match <?= $m['match_no'] ?>).</td>
-                    </tr>
-                <?php endforeach; ?>
-                </tbody>
-            </table>
-        </div>
-        <div class="card-body d-flex flex-wrap align-items-center gap-2 border-top">
-            <span class="small text-muted me-auto">
-                <?= $comp['format'] === 'knockout' ? 'Teams are drawn at random. Regenerate draws again.' : 'Teams from the same group do not meet in their first knockout match.' ?>
-                <?php if ($draw['published']): ?> The winners move on automatically when their results are recorded in Match Results.<?php endif; ?>
-            </span>
-            <form method="post" class="d-flex gap-2">
-                <?= csrf_field() ?>
-                <?php if ($draw['published']): ?>
-                    <?php if (!$koPlayed): ?>
-                        <button class="btn btn-outline-danger" name="action" value="clear" onclick="return confirm('Clear the draw? The teams are taken out of the knockout matches.')">Clear draw</button>
-                    <?php endif; ?>
+                <div class="tie-foot"><i class="bi bi-geo-alt"></i><?= e($m['venue'] ?? 'Venue to be decided') ?></div>
+            </div>
+        <?php endforeach; ?>
+    </div>
+    <?php foreach ($draw['places'] as $p): if (!$p['bye']) { continue; } $m = $byId[$p['match_id']]; ?>
+        <p class="bye-note"><i class="bi bi-skip-forward-fill"></i><strong>Bye:</strong>
+            <?= $p['team_name'] ? e($p['team_name']) . ' (' . e(place_short($p['label'])) . ')' : e($p['label']) ?>
+            goes straight to the <?= e(strtolower(STAGE_NAMES[$m['stage']])) ?> (match <?= $m['match_no'] ?>).</p>
+    <?php endforeach; ?>
+    <div class="res-actions draw-actions mt-3 mb-4">
+        <span class="rules-hint me-auto">
+            <?= $comp['format'] === 'knockout' ? 'Teams are drawn at random. Regenerate draws again.' : 'Teams from the same group do not meet in their first knockout match.' ?>
+            <?= $draw['published'] ? ' The winners move on automatically when their results are recorded in Match Results.' : ' Publishing puts the teams into the knockout fixtures.' ?>
+        </span>
+        <form method="post" class="d-flex flex-wrap gap-2">
+            <?= csrf_field() ?>
+            <?php if ($draw['published']): ?>
+                <?php if (!$koPlayed): ?>
+                    <button class="btn btn-outline-danger" name="action" value="clear" onclick="return confirm('Clear the draw? The teams are taken out of the knockout matches.')"><i class="bi bi-x-lg"></i> Clear draw</button>
                 <?php else: ?>
-                    <?php if ($draw['ready'] && $draw['variants'] > 1): ?>
-                        <button class="btn btn-outline-secondary" name="action" value="regenerate">Regenerate</button>
-                    <?php endif; ?>
-                    <button class="btn btn-primary" name="action" value="publish" <?= $draw['ready'] ? '' : 'disabled' ?>>Confirm and Publish</button>
+                    <span class="draw-lock"><i class="bi bi-lock-fill"></i> Locked: knockout results recorded</span>
                 <?php endif; ?>
-            </form>
-        </div>
+            <?php else: ?>
+                <?php if ($draw['ready'] && $draw['variants'] > 1): ?>
+                    <button class="btn btn-outline-secondary" name="action" value="regenerate"><i class="bi bi-shuffle"></i> Regenerate</button>
+                <?php endif; ?>
+                <button class="btn btn-gold" name="action" value="publish" <?= $draw['ready'] ? '' : 'disabled' ?>><i class="bi bi-megaphone"></i> Confirm and publish</button>
+            <?php endif; ?>
+        </form>
     </div>
 
     <!-- ===== [D] Bracket with the results and the champion (drawn by render_bracket() in includes/portal.php) ===== -->
-    <?php render_bracket($pdo, $comp, $cat, $rules); ?>
+    <h2 class="block-title">Bracket</h2>
+    <div class="mgr-bracket adm-bracket"><?php render_bracket($pdo, $comp, $cat, $rules, 0, true); ?></div>
+<?php endif; ?>
 <?php endif; ?>
 <?php require __DIR__ . '/../includes/footer.php'; ?>
