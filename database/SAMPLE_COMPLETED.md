@@ -106,7 +106,7 @@ knockout stage, so Module 7.0 is not used, and the competition is completed when
 | 2.0 | Competitions | Kukup Community League 2025, League, 06/09/2025 to 25/10/2025, **Completed** |
 | 2.0 | Categories | OPEN: no age limit (born on or after 01/01/1950), squad 11 to 25, 2 x 40 minutes |
 | 2.0 | Competition Rules | Win 3 / draw 1 / loss 0; tie-breaks goal difference, goals scored, head-to-head, fair play; ban after **3** yellow cards; red card = **2** matches |
-| 2.0 | Groups | One group (A) with all 8 teams: Benut FC, Pontian United, Rambah Rovers, Kukup FC, Air Baloi FC, Serkat United, Pekan Nanas FC, Sanglang FC |
+| 2.0 | Groups (League Teams) | All 8 teams with their draw numbers: 1 Benut FC, 2 Pontian United, 3 Rambah Rovers, 4 Kukup FC, 5 Air Baloi FC, 6 Serkat United, 7 Pekan Nanas FC, 8 Sanglang FC. Locked, so it shows the final league table |
 | 3.0 | Venues & Match Slots | 7 Saturdays from 06/09 to 18/10, Padang Sekolah Kukup and Padang Bandar Pontian, 4:30 pm and 6:00 pm, plus Wednesday 24/09, 6:00 pm |
 | 4.0 | Registrations | 8 approved teams with 16 players each (128 players) |
 | 5.0 | Fixtures & Brackets | 28 matches in 7 rounds, one round per Saturday. Match 9 (Benut FC v Serkat United) was moved from 20/09 to Wednesday 24/09 |

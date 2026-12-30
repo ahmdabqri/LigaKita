@@ -59,6 +59,8 @@ body.app { background: #fafbfc; font-size: .925rem; }
 .format-option:has(input:checked) { border-color: var(--lk-green); background: #f1f8f4; }
 .tiebreak-item { border: 1px solid #ced4da; border-radius: 6px; padding: 8px 12px; background: #fff; }
 .group-card .form-select.dup { border-color: #dc3545; }
+.league-draw .form-select.dup { border-color: #dc3545; }
+.league-draw th { font-size: .75rem; text-transform: uppercase; letter-spacing: .03em; color: var(--bs-secondary-color); font-weight: 600; }
 .login-page { min-height: 100vh; background: #eef1f3; }
 
 /* ---- [E] Phones and small screens: the menu slides in ---- */
