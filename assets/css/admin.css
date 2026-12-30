@@ -1,0 +1,49 @@
+/* ============================================================================
+ *  Administrator pages in the dashboard look (same theme as the team manager
+ *  pages; manager.css gives the band, tiles and step cards)
+ *  [A] Dashboard: progress box, number tiles, needs attention, category cards
+ * ============================================================================ */
+
+/* [A] Dashboard (admin/index.php) */
+.adm-progress { position: relative; z-index: 1; min-width: 17rem; background: rgba(0, 0, 0, .22); border: 1px solid rgba(255, 255, 255, .12); border-radius: 12px; padding: .7rem .95rem .75rem; }
+.adm-progress-num { display: flex; align-items: baseline; gap: .45rem; margin-top: .15rem; }
+.adm-progress-num b { font-family: var(--cond); font-size: 2.2rem; line-height: 1; }
+.adm-progress-num span { font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: #cfe1d6; }
+.adm-progress .sm-bar { position: relative; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .15); margin: .45rem 0 .35rem; }
+.adm-progress .sm-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--gold); }
+.adm-progress small { font-size: .78rem; color: #cfe1d6; }
+.dash-sub .tour-cat-chip { vertical-align: .05em; }
+
+.adm-tile.at-teams { --c: var(--lk-green); --bg: #e6f4ea; }
+.adm-tile.at-players { --c: #1e4f7d; --bg: #e3effa; }
+.adm-tile.at-played { --c: #e0a800; --bg: #fff3cd; }
+.adm-tile.at-goals { --c: #c0392b; --bg: #fde8e6; }
+
+.att-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: .75rem; }
+.att-card { display: flex; align-items: center; gap: .75rem; background: #fff; border: 1px solid var(--lk-border); border-left: 4px solid var(--c); border-radius: 12px;
+    padding: .8rem 1rem; text-decoration: none; color: var(--ink); transition: box-shadow .15s, transform .15s; border-bottom: 1px solid var(--lk-border); }
+.att-card:hover { box-shadow: 0 6px 18px rgba(16, 22, 20, .08); transform: translateY(-1px); color: var(--ink); }
+.att-card > i { font-size: 1.3rem; color: var(--c); }
+.att-card > span { flex: 1; font-weight: 600; font-size: .9rem; line-height: 1.3; }
+.att-card > b { font-size: .8rem; color: var(--lk-green-dark); white-space: nowrap; }
+.att-card.att-danger { --c: #c0392b; background: #fffafa; }
+.att-card.att-warning { --c: #e0a800; }
+.att-clear { display: flex; align-items: center; gap: .9rem; background: #fff; border: 1px solid var(--lk-border); border-left: 4px solid var(--lk-green); border-radius: 12px; padding: .85rem 1.1rem; }
+.att-clear > i { font-size: 1.6rem; color: var(--lk-green); }
+.att-clear div { display: flex; flex-direction: column; }
+.att-clear strong { font-family: var(--cond); font-size: 1.2rem; text-transform: uppercase; }
+.att-clear span { font-size: .88rem; color: var(--bs-secondary-color); }
+
+.block-link { order: 2; font-family: var(--bs-body-font-family); font-size: .85rem; font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--lk-green-dark); text-decoration: none; white-space: nowrap; }
+.block-link:hover { text-decoration: underline; }
+#adm-next { border-radius: 14px; }
+#dash-upcoming .match-line, #dash-results .match-line { padding: .65rem 1rem .5rem; }
+.adm-cat { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 2.6rem; height: 2.6rem; padding: 0 .4rem; border-radius: 10px;
+    background: var(--ink); color: var(--gold); font-family: var(--cond); font-weight: 700; font-size: 1.05rem; letter-spacing: .03em; }
+#setup-progress .team-card.st-approved::before { background: #198754; }
+
+@media (max-width: 767.98px) {
+    .adm-progress { width: 100%; min-width: 0; }
+}
+#adm-next .sb-team, #adm-next .sb-team:first-child { flex-direction: column; text-align: center; font-size: 1.05rem; gap: .5rem; }
+#adm-next .sb-body { padding: 1.1rem 1rem; gap: .75rem; }

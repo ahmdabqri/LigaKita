@@ -19,11 +19,13 @@
  *  Sections in this file (search for the letter, e.g. "[B]"):
  *   [A] Work out the figures (steps 1 to 4)
  *   [B] Setup progress of each category
- *   [C] Number cards (step 1)
- *   [D] Goals per match day graph (step 2)
+ *   [B0] Heading band: competition, stage and matches played
+ *   [C] Number tiles (step 1)
  *   [E] Needs attention (step 4)
- *   [F] Upcoming matches and latest results (step 3)
- *   [G] Setup progress table
+ *   [F] Next match, upcoming matches and latest results (step 3)
+ *   [D] Goals per match day graph (step 2)
+ *   [G] Setup progress: one card per category with its steps
+ *  Styles: assets/css/console.css, home.css (scoreboard, match lines), admin.css
  * ============================================================================
  */
 require __DIR__ . '/../includes/init.php';
@@ -38,13 +40,16 @@ $cat = current_category($pdo);
 $dash = $comp && $cat ? dashboard_data($pdo, $comp, $cat) : null;
 $upcoming = $dash ? upcoming_matches($pdo, (int) $cat['category_id'], 3) : [];
 $results = $dash ? latest_results($pdo, (int) $cat['category_id'], 4) : [];
+$next = $upcoming[0] ?? null;
 
 /* ----------------------------------------------------------------------------
  *  [B] Setup progress of each category
  * ---------------------------------------------------------------------------- */
 $cats = [];
 if ($comp) {
-    $s = $pdo->prepare("SELECT k.category_id, k.name,
+    $s = $pdo->prepare("SELECT k.category_id, k.name, k.max_teams,
+            (SELECT COUNT(*) FROM teams t WHERE t.category_id = k.category_id AND t.reg_status = 'pending') AS n_pending,
+            (SELECT COUNT(*) FROM matches m WHERE m.category_id = k.category_id AND m.status = 'completed') AS n_done,
             (SELECT COUNT(*) FROM competition_rules r WHERE r.category_id = k.category_id) AS has_rules,
             (SELECT COUNT(*) FROM teams t WHERE t.category_id = k.category_id AND t.reg_status = 'approved') AS n_team,
             (SELECT COUNT(*) FROM `groups` g WHERE g.category_id = k.category_id) AS n_group,
@@ -57,136 +62,144 @@ if ($comp) {
 $pageTitle = 'Dashboard';
 $active = 'Dashboard';
 $charts = true;
+$pageCss = ['assets/css/home.css', 'assets/css/manager.css', 'assets/css/admin.css'];
 require __DIR__ . '/../includes/header.php';
-$tick = fn (bool $ok) => $ok ? '<i class="bi bi-check-circle-fill text-success"></i>' : '<i class="bi bi-circle text-muted"></i>';
+$pct = $dash && $dash['total'] ? round($dash['played'] / $dash['total'] * 100) : 0;
+$fmt = $comp ? (['league' => 'League', 'knockout' => 'Knockout', 'group_knockout' => 'Group stage + knockout'][$comp['format']] ?? '') : '';
 ?>
-<div class="page-head">
-    <h1>Dashboard</h1>
-    <p><?= $comp ? e($comp['name']) . ($cat ? ' · ' . e($cat['name']) . ' · ' . e($dash['stage']) : '') : 'Welcome to LigaKita. Start by creating a competition.' ?></p>
-</div>
+<!-- ===== [B0] Heading band: competition, stage and matches played ===== -->
+<section class="dash-band reg-band">
+    <div>
+        <p class="dash-kicker">Tournament administrator<?= $comp ? ' · ' . e(ucfirst($comp['status'])) : '' ?></p>
+        <h1 class="dash-title"><?= $comp ? e($comp['name']) : 'Welcome to LigaKita' ?></h1>
+        <p class="dash-sub"><?= $comp ? ($cat ? '<span class="tour-cat-chip">' . e($cat['name']) . '</span>' : '') . e($fmt) . ' · ' . format_date($comp['start_date']) . ' to ' . format_date($comp['end_date']) : 'Start by creating a competition.' ?></p>
+    </div>
+    <?php if ($dash): ?>
+        <div class="adm-progress" id="season-progress">
+            <span class="nm-kicker"><?= e($dash['stage']) ?></span>
+            <div class="adm-progress-num"><b><?= $dash['played'] ?></b><span>of <?= $dash['total'] ?> matches played</span></div>
+            <div class="sm-bar"><i style="width: <?= $pct ?>%"></i></div>
+            <small><?= $dash['total'] === 0 ? 'Fixtures not published yet' : ($next ? 'Next: ' . e(stage_text($next)) . ' · ' . date('D d/m', strtotime($next['slot_date'])) . ', ' . e(format_kickoff($next['kickoff'])) : ($dash['next_stage'] ? e($dash['next_stage']) . ' next' : 'All matches played')) ?></small>
+        </div>
+    <?php endif; ?>
+</section>
 <?php if ($dash):
     $goalsNote = $dash['played'] ? number_format($dash['goals'] / $dash['played'], 1) . ' per match' : 'No results yet';
     $stats = [
-        ['Teams', $dash['teams'], 'Approved in ' . $cat['name'], 'shield-check', 'teams'],
-        ['Players', $dash['players'], 'Registered and approved', 'person-badge', 'players'],
-        ['Matches played', $dash['played'] . ' / ' . $dash['total'], $dash['total'] === 0 ? 'Fixtures not published' : ($dash['next_stage'] ? $dash['next_stage'] . ' next' : 'All matches played'), 'calendar-check', 'played'],
-        ['Goals scored', $dash['goals'], $goalsNote, 'bullseye', 'goals'],
+        ['Teams', $dash['teams'], 'Approved in ' . $cat['name'], 'shield-check', 'teams', 'admin/registrations.php'],
+        ['Players', $dash['players'], 'Registered and approved', 'person-badge', 'players', 'admin/registrations.php'],
+        ['Matches played', $dash['played'] . '/' . $dash['total'], $dash['total'] === 0 ? 'Fixtures not published' : ($dash['next_stage'] ? $dash['next_stage'] . ' next' : 'All matches played'), 'calendar-check', 'played', 'admin/results.php'],
+        ['Goals scored', $dash['goals'], $goalsNote, 'bullseye', 'goals', 'admin/reports.php'],
     ]; ?>
-    <!-- ===== [C] Number cards (step 1) ===== -->
+    <!-- ===== [C] Number tiles (step 1) ===== -->
     <div class="row g-3 mb-4" id="dash-stats">
-        <?php foreach ($stats as [$label, $value, $note, $icon, $key]): ?>
-            <div class="col-sm-6 col-xl-3">
-                <div class="card h-100"><div class="card-body" data-key="<?= $key ?>">
-                    <div class="d-flex justify-content-between text-muted small fw-semibold"><?= e($label) ?><i class="bi bi-<?= $icon ?>"></i></div>
-                    <div class="stat mt-1"><?= e((string) $value) ?></div>
-                    <div class="small text-muted"><?= e($note) ?></div>
-                </div></div>
+        <?php foreach ($stats as $i => [$label, $value, $note, $icon, $key, $link]): ?>
+            <div class="col-6 col-xl-3">
+                <a class="sq-tile adm-tile at-<?= $key ?>" href="<?= url($link) ?>" data-key="<?= $key ?>">
+                    <span class="sq-icon"><i class="bi bi-<?= $icon ?>"></i></span>
+                    <span class="sq-text"><span class="sq-label"><?= e($label) ?></span><b><?= e((string) $value) ?></b><small><?= e($note) ?></small></span>
+                </a>
             </div>
         <?php endforeach; ?>
     </div>
 
-    <div class="row g-4 mb-4">
-        <!-- ===== [D] Goals per match day graph (step 2) ===== -->
-        <div class="col-xl-7">
-            <div class="card h-100">
-                <div class="card-header">Goals per match day</div>
-                <div class="card-body" id="goals-chart-card">
-                    <?php if ($dash['per_day']): ?>
-                        <?php render_chart(['title' => 'Goals per match day', 'labels' => array_keys($dash['per_day']), 'values' => array_values($dash['per_day'])], 'goals-chart', 250); ?>
-                    <?php else: ?>
-                        <p class="text-muted mb-0 py-5 text-center">The graph appears after the first result is recorded.</p>
-                    <?php endif; ?>
-                </div>
+    <!-- ===== [E] Needs attention (step 4) ===== -->
+    <section class="mb-4" id="attention-list">
+        <h2 class="block-title">Needs attention</h2>
+        <?php if (!$dash['attention']): ?>
+            <div class="att-clear"><i class="bi bi-check-circle-fill"></i><div><strong>All clear</strong><span>Nothing needs attention in <?= e($cat['name']) ?> right now.</span></div></div>
+        <?php else: ?>
+            <div class="att-grid">
+                <?php foreach ($dash['attention'] as $a): ?>
+                    <a class="att-card att-<?= e($a['level']) ?> attention-item" href="<?= url($a['link']) ?>">
+                        <i class="bi <?= $a['level'] === 'danger' ? 'bi-exclamation-octagon-fill' : 'bi-exclamation-triangle-fill' ?>"></i>
+                        <span><?= e($a['text']) ?></span>
+                        <b>Open <i class="bi bi-arrow-right"></i></b>
+                    </a>
+                <?php endforeach; ?>
             </div>
-        </div>
-        <!-- ===== [E] Needs attention (step 4) ===== -->
-        <div class="col-xl-5">
-            <div class="card h-100">
-                <div class="card-header">Needs attention</div>
-                <div class="card-body py-1" id="attention-list">
-                    <?php if (!$dash['attention']): ?>
-                        <p class="text-muted py-3 mb-0"><i class="bi bi-check-circle text-success me-1"></i>Nothing needs attention in <?= e($cat['name']) ?>.</p>
-                    <?php endif; ?>
-                    <?php foreach ($dash['attention'] as $a): ?>
-                        <div class="attention-item">
-                            <i class="bi bi-exclamation-circle<?= $a['level'] === 'danger' ? '-fill text-danger' : ' text-warning' ?>"></i>
-                            <span class="flex-grow-1"><?= e($a['text']) ?></span>
-                            <a class="btn btn-sm btn-outline-secondary" href="<?= url($a['link']) ?>">View</a>
-                        </div>
-                    <?php endforeach; ?>
+        <?php endif; ?>
+    </section>
+
+    <!-- ===== [F] Next match, upcoming matches and latest results (step 3) ===== -->
+    <div class="row g-4 mb-4">
+        <div class="col-xl-6">
+            <?php if ($next || !$results): ?>
+                <h2 class="block-title">Next match</h2>
+                <?php render_scoreboard($next, stage_text($next ?? ['stage' => 'group']), $next ? 'Match ' . $next['match_no'] : '', null, null, $dash['total'] ? 'No scheduled matches left.' : 'The fixtures have not been published yet.', 'adm-next'); ?>
+            <?php else: $last = $results[0]; // nothing left to play: the last match (the final, with the champion) ?>
+                <h2 class="block-title"><?= $last['stage'] === 'final' ? 'The final' : 'Last match' ?></h2>
+                <?php render_scoreboard($last, stage_text($last), 'Match ' . $last['match_no'], null, null, '', 'adm-next'); ?>
+            <?php endif; ?>
+            <?php if (count($upcoming) > 1): ?>
+                <div class="day-group mt-3 mb-0" id="dash-upcoming">
+                    <div class="day-head">Coming up</div>
+                    <?php foreach (array_slice($upcoming, 1) as $m) {
+                        match_line($m, stage_text($m) . ' · Match ' . $m['match_no'] . ' · ' . date('D d/m', strtotime($m['slot_date'])) . ' · ' . ($m['venue'] ?? 'Venue to be confirmed'));
+                    } ?>
                 </div>
+            <?php endif; ?>
+        </div>
+        <div class="col-xl-6">
+            <h2 class="block-title">Latest results <a class="block-link" href="<?= url('admin/results.php') ?>">All results <i class="bi bi-arrow-right"></i></a></h2>
+            <div class="day-group mb-0" id="dash-results">
+                <?php if (!$results): ?><div class="text-muted small px-3 py-4 text-center">No results yet.</div><?php endif; ?>
+                <?php foreach ($results as $m) {
+                    match_line($m, stage_text($m) . ' · Match ' . $m['match_no'] . ' · ' . date('D d/m', strtotime($m['slot_date'])));
+                } ?>
             </div>
         </div>
     </div>
 
-    <!-- ===== [F] Upcoming matches and latest results (step 3) ===== -->
-    <div class="row g-4 mb-4">
-        <div class="col-xl-7">
-            <div class="card h-100">
-                <div class="card-header">Upcoming matches</div>
-                <div class="table-responsive">
-                    <table class="table align-middle mb-0" id="dash-upcoming">
-                        <thead><tr><th class="ps-3">Date</th><th>Kick-off</th><th>Match</th><th class="pe-3">Venue</th></tr></thead>
-                        <tbody>
-                        <?php if (!$upcoming): ?><tr><td colspan="4" class="text-muted text-center py-4">No scheduled matches.</td></tr><?php endif; ?>
-                        <?php foreach ($upcoming as $m): ?>
-                            <tr><td class="ps-3 text-nowrap"><?= e(format_day($m['slot_date'])) ?></td><td class="text-nowrap"><?= e(format_kickoff($m['kickoff'])) ?></td>
-                                <td><span class="small text-muted d-block"><?= e(stage_text($m)) ?> · Match <?= $m['match_no'] ?></span><?= e(($m['home_name'] ?? 'To be decided') . ' v ' . ($m['away_name'] ?? 'To be decided')) ?></td>
-                                <td class="pe-3"><?= e($m['venue'] ?? 'To be confirmed') ?></td></tr>
-                        <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-        <div class="col-xl-5">
-            <div class="card h-100">
-                <div class="card-header d-flex justify-content-between">Latest results<a class="small" href="<?= url('admin/results.php') ?>">All results</a></div>
-                <ul class="list-group list-group-flush" id="dash-results">
-                    <?php if (!$results): ?><li class="list-group-item text-muted text-center py-4">No results yet.</li><?php endif; ?>
-                    <?php foreach ($results as $m): $won = match_winner($m); ?>
-                        <li class="list-group-item">
-                            <div class="d-flex align-items-center gap-2">
-                                <span class="flex-grow-1 text-end"><?= e($m['home_name']) ?></span>
-                                <span class="score-pill"><?= (int) ($m['home_score_et'] ?? $m['home_score']) ?> – <?= (int) ($m['away_score_et'] ?? $m['away_score']) ?></span>
-                                <span class="flex-grow-1"><?= e($m['away_name']) ?></span>
-                            </div>
-                            <?php if ($m['home_pens'] !== null): ?><div class="small text-muted text-center mt-1"><?= e($won) ?> won <?= max($m['home_pens'], $m['away_pens']) ?> – <?= min($m['home_pens'], $m['away_pens']) ?> on penalties</div><?php endif; ?>
-                        </li>
-                    <?php endforeach; ?>
-                </ul>
-            </div>
-        </div>
-    </div>
+    <!-- ===== [D] Goals per match day graph (step 2) ===== -->
+    <section class="mb-4">
+        <h2 class="block-title">Goals per match day</h2>
+        <div class="card"><div class="card-body" id="goals-chart-card">
+            <?php if ($dash['per_day']): ?>
+                <?php render_chart(['title' => 'Goals per match day', 'labels' => array_keys($dash['per_day']), 'values' => array_values($dash['per_day'])], 'goals-chart', 240); ?>
+            <?php else: ?>
+                <p class="text-muted mb-0 py-5 text-center">The graph appears after the first result is recorded.</p>
+            <?php endif; ?>
+        </div></div>
+    </section>
 <?php endif; ?>
-<!-- ===== [G] Setup progress of each category ===== -->
-<div class="card" id="setup-progress">
-    <div class="card-header">Setup progress of each category</div>
+
+<!-- ===== [G] Setup progress: one card per category with its steps ===== -->
+<section id="setup-progress">
+    <h2 class="block-title">Setup progress of each category</h2>
     <?php if (!$comp): ?>
-        <div class="card-body"><?php need_setup('competition'); ?></div>
+        <?php need_setup('competition'); ?>
     <?php elseif (!$cats): ?>
-        <div class="card-body"><?php need_setup('category'); ?></div>
+        <?php need_setup('category'); ?>
     <?php else: ?>
-        <div class="table-responsive">
-            <table class="table align-middle mb-0">
-                <thead><tr><th>Category</th><th>Rules set</th><th>Approved teams</th><th>Groups created</th><th>Fixtures published</th><th></th></tr></thead>
-                <tbody>
-                <?php foreach ($cats as $c): ?>
-                    <tr>
-                        <td><strong><?= e($c['name']) ?></strong></td>
-                        <td><?= $tick((bool) $c['has_rules']) ?></td>
-                        <td><?= $tick($c['n_team'] > 0) ?> <?= $c['n_team'] ?></td>
-                        <td><?= $tick($c['n_group'] > 0) ?> <?= $c['n_group'] ?: '' ?></td>
-                        <td><?= $tick($c['n_match'] > 0) ?> <?= $c['n_match'] ? $c['n_match'] . ' matches' : '' ?></td>
-                        <td class="text-end">
-                            <a class="btn btn-sm btn-outline-secondary" href="<?= url('admin/rules.php?ctx_cat=' . $c['category_id']) ?>">Rules</a>
-                            <a class="btn btn-sm btn-outline-secondary" href="<?= url('admin/groups.php?ctx_cat=' . $c['category_id']) ?>">Groups</a>
-                        </td>
-                    </tr>
-                <?php endforeach; ?>
-                </tbody>
-            </table>
+        <div class="team-grid">
+            <?php foreach ($cats as $c):
+                $steps = [['Rules', (bool) $c['has_rules'], 'admin/rules.php', 'Set the rules'],
+                          ['Teams ' . $c['n_team'] . '/' . $c['max_teams'], $c['n_team'] > 0 && !$c['n_pending'], 'admin/registrations.php', $c['n_pending'] ? 'Approve registrations' : 'Wait for registrations']];
+                if ($comp['format'] !== 'knockout') {
+                    $steps[] = [$comp['format'] === 'league' ? 'League order' : 'Groups', $c['n_group'] > 0, 'admin/groups.php', $comp['format'] === 'league' ? 'Draw the league order' : 'Draw the groups'];
+                }
+                $steps[] = ['Fixtures', $c['n_match'] > 0, 'admin/fixtures.php', 'Generate the fixtures'];
+                $todo = array_values(array_filter($steps, fn ($st) => !$st[1]))[0] ?? null;
+                $nowDone = false;
+                $state = !$todo ? 'st-approved' : ($c['has_rules'] ? 'st-pending' : ''); ?>
+                <article class="team-card <?= $state ?>">
+                    <div class="tc-head">
+                        <span class="adm-cat"><?= e($c['name']) ?></span>
+                        <div class="tc-name"><strong><?= e($c['name']) ?> category</strong><span><?= $c['n_match'] ? $c['n_done'] . ' of ' . $c['n_match'] . ' matches played' : 'Fixtures not published' ?></span></div>
+                        <?php if ($c['n_pending']): ?><span class="badge text-bg-warning"><?= $c['n_pending'] ?> pending</span><?php endif; ?>
+                    </div>
+                    <ol class="tc-steps">
+                        <?php foreach ($steps as [$label, $done]): $cls = $done ? 'done' : (!$nowDone ? 'now' : 'todo'); if (!$done) { $nowDone = true; } ?>
+                            <li class="is-<?= $cls ?>"><span></span><?= e($label) ?></li>
+                        <?php endforeach; ?>
+                    </ol>
+                    <?php $finished = $c['n_match'] && $c['n_done'] === $c['n_match']; ?>
+                    <a class="tc-next" href="<?= url(($todo ? $todo[2] : ($finished ? 'admin/reports.php' : 'admin/results.php')) . '?ctx_cat=' . $c['category_id'] . (!$todo && $finished ? '&type=final&go=1' : '')) ?>"><?= e($todo ? $todo[3] : ($finished ? 'View the final report' : 'Record match results')) ?> <i class="bi bi-arrow-right"></i></a>
+                </article>
+            <?php endforeach; ?>
         </div>
     <?php endif; ?>
-</div>
+</section>
+<?php if ($next): ?><script src="<?= url('assets/js/countdown.js') ?>"></script><?php endif; ?>
 <?php require __DIR__ . '/../includes/footer.php'; ?>
