@@ -81,7 +81,7 @@ if (is_post()) {
 </head>
 <body class="login-page">
 <main class="login-split">
-    <!-- [C1] Pitch panel: brand, headline and the player artwork (same look as the home page) -->
+    <!-- [C1] Pitch panel: brand and headline (same look as the home page) -->
     <section class="login-pitch">
         <a class="nav-brand" href="<?= url('index.php') ?>"><span class="nav-badge"><i class="bi bi-trophy-fill"></i></span><span class="nav-word">Liga<b>Kita</b></span></a>
         <div class="login-pitch-copy">
@@ -89,7 +89,6 @@ if (is_post()) {
             <h1 class="login-title">Matchday<br>starts <span>here.</span></h1>
             <p class="login-text">Set up tournaments, register your squad, record results and follow every table as it changes.</p>
         </div>
-        <img class="login-art" src="<?= url('assets/img/hero-player.png') ?>" alt="" width="1018" height="1048" aria-hidden="true">
     </section>
 
     <!-- [C2] Login form -->
