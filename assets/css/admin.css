@@ -8,6 +8,7 @@
  *  [E] Competition rules: dark tab bar, rule boxes, tie-break list
  *  [F] Groups / league teams: draw bar, group cards, team chips
  *  [G] Venues and match slots: venue cards, day strip, slot rows
+ *  [H] Team registrations: status tiles, team rows, review panel
  * ============================================================================ */
 
 /* [A] Dashboard (admin/index.php) */
@@ -331,4 +332,63 @@
     .slot-time { grid-area: time; } .slot-venue { grid-area: venue; } .slot-match { grid-area: match; } .slot-state { grid-area: state; } .slot-del { grid-area: del; }
     .slot-match { grid-template-columns: auto minmax(0, 1fr) 1rem minmax(0, 1fr); column-gap: .35rem; }
     .slot-match .sm-name { white-space: normal; }
+}
+
+/* [H] Team registrations (admin/registrations.php) */
+.seg-wait { display: inline-flex; align-items: center; justify-content: center; min-width: 1.1rem; height: 1.1rem; margin-left: .3rem; border-radius: 999px; background: var(--gold) !important;
+    color: var(--ink) !important; font-size: .66rem; font-weight: 700; }
+.reg-tile.rt-pending { --c: #e0a800; --bg: #fff3cd; }
+.reg-tile.rt-approved { --c: var(--lk-green); --bg: #e6f4ea; }
+.reg-tile.rt-rejected { --c: #c0392b; --bg: #fde8e6; }
+.reg-tile .sq-text small { font-size: .78rem; color: var(--bs-secondary-color); }
+.reg-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.reg-row { display: grid; grid-template-columns: auto minmax(0, 1fr) 9rem 7rem 6.5rem 5.5rem; align-items: center; gap: 1rem; background: #fff; border: 1px solid var(--lk-border); border-radius: 12px; padding: .7rem 1rem; }
+.reg-row.is-open { box-shadow: 0 0 0 2px var(--gold); border-color: transparent; }
+.reg-row > .crest { width: 40px; height: 40px; font-size: .85rem; }
+.rr-name { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+.rr-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rr-name span { font-size: .78rem; color: var(--bs-secondary-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rr-squad span { font-size: .78rem; color: var(--bs-secondary-color); }
+.rr-squad b { font-family: var(--cond); font-size: 1.15rem; color: var(--ink); }
+.rr-squad .sm-bar { position: relative; height: 5px; border-radius: 3px; background: #edf0ee; margin-top: .2rem; }
+.rr-squad .sm-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--lk-green); }
+.rr-squad.is-short .sm-bar i { background: #e0a800; }
+.rr-date { display: flex; flex-direction: column; line-height: 1.2; }
+.rr-date span { font-size: .68rem; text-transform: uppercase; letter-spacing: .06em; color: var(--bs-secondary-color); }
+.rr-date b { font-size: .86rem; font-weight: 600; }
+.rr-state { justify-self: start; font-family: var(--cond); font-weight: 700; font-size: .74rem; text-transform: uppercase; letter-spacing: .07em; padding: .2rem .6rem; border-radius: 999px; }
+.rr-state.st-pending { color: #8a6a00; background: #fff3cd; }
+.rr-state.st-approved { color: #198754; background: #e6f4ea; }
+.rr-state.st-rejected { color: #b02a37; background: #fdf0f1; }
+.rr-state.st-short { color: #5c6670; background: #eef0f2; }
+.reg-row .btn { font-weight: 600; justify-self: end; }
+.review-card { background: #fff; border: 1px solid var(--lk-border); border-radius: 16px; overflow: hidden; scroll-margin-top: 80px; }
+.review-head { display: flex; flex-wrap: wrap; align-items: center; gap: .9rem 1.1rem; background: var(--ink); color: #fff; padding: 1rem 1.25rem; }
+.review-head .crest-lg { width: 56px; height: 56px; font-size: 1.1rem; }
+.rh-name { flex: 1; min-width: 12rem; display: flex; flex-direction: column; line-height: 1.2; }
+.rh-name .nm-kicker { color: var(--gold); }
+.rh-name strong { font-family: var(--cond); font-size: 1.6rem; text-transform: uppercase; letter-spacing: .02em; }
+.rh-name span:last-child { font-size: .82rem; color: #b9c7c0; }
+.review-body { padding: 1.25rem 1.25rem 1.4rem; }
+.rv-facts { margin: 0; display: grid; gap: .55rem; }
+.rv-facts > div { display: grid; grid-template-columns: 7.5rem 1fr; gap: .5rem; font-size: .88rem; }
+.rv-facts dt { font-weight: 400; color: var(--bs-secondary-color); }
+.rv-facts dd { margin: 0; font-weight: 600; }
+.rv-facts dd small { display: block; font-weight: 400; color: var(--bs-secondary-color); }
+.rv-facts .is-reason dd { color: #b02a37; }
+.rv-verdict { display: flex; gap: .5rem; align-items: flex-start; font-size: .88rem; font-weight: 600; border-radius: 10px; padding: .6rem .75rem; }
+.rv-verdict.is-ok { background: #f0f8f3; color: #1d6b3a; }
+.rv-verdict.is-bad { background: #fdf0ef; color: #b02a37; }
+.rv-decide .btn { font-weight: 600; }
+.rv-players tr.is-over td { background: #fff5f5; }
+.over-tag { font-size: .68rem; font-weight: 700; color: #fff; background: #dc3545; border-radius: 999px; padding: .05rem .45rem; margin-left: .3rem; vertical-align: .1em; }
+@media (max-width: 991.98px) {
+    .reg-row { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "crest name btn" "crest squad state"; row-gap: .4rem; }
+    .reg-row > .crest { grid-area: crest; } .rr-name { grid-area: name; } .reg-row .btn { grid-area: btn; } .rr-squad { grid-area: squad; } .rr-state { grid-area: state; justify-self: end; }
+    .rr-date { display: none; }
+}
+@media (max-width: 767.98px) {
+    .reg-tile { padding: .7rem .75rem; }
+    .reg-tile .sq-icon, .reg-tile .sq-text small { display: none; }
+    .reg-tile .sq-text b { font-size: 1.8rem; }
 }

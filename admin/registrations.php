@@ -12,8 +12,9 @@
  *  Sections in this file (search for the letter, e.g. "[B]"):
  *   [A] Tabs and the team being reviewed
  *   [B] Form actions: [B1] approve, [B2] return with a reason
- *   [C] Team list with Pending / Approved / Rejected tabs (left)
- *   [D] Review panel: automatic checks, approve or reject (right)
+ *   [B0] Heading band, category switch and status tiles (Pending / Approved / Returned)
+ *   [C] Team list of the chosen status (full width)
+ *   [D] Review panel under the list: details, automatic checks, decision, players
  * ============================================================================
  */
 require __DIR__ . '/../includes/init.php';
@@ -101,7 +102,7 @@ if ($cat) {
     $s->execute([$cat['category_id']]);
     $counts = array_merge($counts, $s->fetchAll(PDO::FETCH_KEY_PAIR));
 
-    $s = $pdo->prepare('SELECT t.team_id, t.team_name, t.submitted_at, t.reg_status, u.full_name AS manager_name,
+    $s = $pdo->prepare('SELECT t.team_id, t.team_name, t.logo_path, t.organisation, t.submitted_at, t.reg_status, u.full_name AS manager_name,
                                (SELECT COUNT(*) FROM team_players tp WHERE tp.team_id = t.team_id) AS n_player
                           FROM teams t JOIN users u ON u.user_id = t.manager_id
                          WHERE t.category_id = ? AND t.reg_status = ? ORDER BY t.submitted_at, t.team_name');
@@ -120,105 +121,172 @@ if ($cat) {
     }
 }
 
+// Categories of the competition with the number of teams waiting (category switch), and the places taken.
+$catList = [];
+$places = [0, 0];
+if ($comp) {
+    $s = $pdo->prepare("SELECT k.category_id, k.name, (SELECT COUNT(*) FROM teams t WHERE t.category_id = k.category_id AND t.reg_status = 'pending') AS n_wait
+                          FROM categories k WHERE k.competition_id = ? ORDER BY k.name");
+    $s->execute([$comp['competition_id']]);
+    $catList = $s->fetchAll();
+}
+if ($cat) {
+    $places = [(int) $counts['approved'], (int) $cat['max_teams']];
+    $daysLeft = (int) floor((strtotime($cat['reg_closes']) - strtotime(date('Y-m-d'))) / 86400);
+}
+$tiles = ['pending' => ['Waiting', 'bi-hourglass-split', 'Submitted, not checked yet'], 'approved' => ['Approved', 'bi-check2-circle', 'In the category'],
+    'rejected' => ['Returned', 'bi-arrow-return-left', 'Sent back to the manager']];
+
 $pageTitle = 'Team Registrations';
 $active = 'Registrations';
 $crumb = 'Teams / Registrations';
+$pageCss = ['assets/css/home.css', 'assets/css/manager.css', 'assets/css/admin.css'];
 require __DIR__ . '/../includes/header.php';
 ?>
-<div class="page-head">
-    <h1>Team Registrations</h1>
-    <p>Check each team and its players, then approve or reject the registration.</p>
-</div>
-<?php if (!$comp): need_setup('competition'); elseif (!$cat): need_setup('category'); else: ?>
-<ul class="nav nav-tabs mb-4">
-    <?php foreach ($tabs as $k => $label): ?>
-        <li class="nav-item"><a class="nav-link <?= $tab === $k ? 'active' : '' ?>" href="?tab=<?= $k ?>"><?= $label ?> (<?= $counts[$k] ?>)</a></li>
-    <?php endforeach; ?>
-</ul>
-<div class="row g-4">
-    <div class="col-xl-6">
-        <!-- ===== [C] Team list with Pending / Approved / Rejected tabs (left) ===== -->
-        <div class="card">
-            <div class="card-header"><?= ['pending' => 'Waiting for approval', 'approved' => 'Approved teams', 'rejected' => 'Returned to the manager'][$tab] ?> · <?= e($cat['name']) ?></div>
-            <div class="table-responsive">
-                <table class="table align-middle mb-0">
-                    <thead><tr><th>Team</th><th>Players</th><th>Submitted</th><th>Status</th><th></th></tr></thead>
-                    <tbody>
-                    <?php if (!$list): ?><tr><td colspan="5" class="text-center text-muted py-4">No <?= strtolower($tabs[$tab]) ?> teams in <?= e($cat['name']) ?>.</td></tr><?php endif; ?>
-                    <?php foreach ($list as $t): $short = $t['n_player'] < $cat['min_squad']; ?>
-                        <tr class="<?= $review && $review['team_id'] == $t['team_id'] ? 'table-active' : '' ?>">
-                            <td><strong><?= e($t['team_name']) ?></strong><br><small class="text-muted"><?= e($t['manager_name']) ?></small></td>
-                            <td><?= $t['n_player'] ?></td>
-                            <td><?= format_date($t['submitted_at']) ?></td>
-                            <td><?= $tab === 'pending' && $short ? '<span class="badge text-bg-secondary">Incomplete</span>' : status_badge($t['reg_status']) ?></td>
-                            <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="?tab=<?= $tab ?>&review=<?= $t['team_id'] ?>">Review</a></td>
-                        </tr>
-                    <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
-            <div class="card-footer bg-white small text-muted">
-                Incomplete: squad is below the minimum of <?= $cat['min_squad'] ?> players.
-                <?php if ($counts['draft']): ?><br><?= $counts['draft'] ?> team(s) are still drafts and have not been submitted.<?php endif; ?>
-            </div>
+<!-- ===== [B0] Heading band, category switch and status tiles ===== -->
+<section class="dash-band reg-band">
+    <div class="reg-band-main">
+        <span class="crest crest-lg crest-new rules-crest" aria-hidden="true"><?= $cat ? e($cat['name']) : '<i class="bi bi-clipboard-check"></i>' ?></span>
+        <div>
+            <p class="dash-kicker">Teams · Registrations</p>
+            <h1 class="dash-title"><?= $comp ? e($comp['name']) : 'Team Registrations' ?></h1>
+            <p class="dash-sub"><?= $cat ? 'Category ' . e($cat['name']) . ' · Check each team and its players, then approve it or return it to the manager.' : 'Check each team and its players, then approve or reject the registration.' ?></p>
         </div>
     </div>
-    <div class="col-xl-6">
-        <?php if (!$review): ?>
-            <!-- ===== [D] Review panel: automatic checks, approve or reject (right) ===== -->
-            <div class="card"><div class="card-body text-muted text-center py-5">Choose Review to check a team.</div></div>
-        <?php else: ?>
-        <div class="card">
-            <div class="card-header d-flex justify-content-between align-items-center">Review: <?= e($review['team_name']) ?> <?= status_badge($review['reg_status']) ?></div>
-            <div class="card-body">
-                <dl class="row mb-3">
-                    <dt class="col-4 fw-normal text-muted">Manager</dt><dd class="col-8"><strong><?= e($review['manager_name']) ?></strong> · <?= e($review['manager_phone']) ?></dd>
-                    <dt class="col-4 fw-normal text-muted">Organisation</dt><dd class="col-8"><?= e($review['organisation'] ?: '–') ?></dd>
-                    <dt class="col-4 fw-normal text-muted">Head coach</dt><dd class="col-8"><?= e($review['coach_name'] ?: '–') ?><?= $review['coach_phone'] ? ' · ' . e($review['coach_phone']) : '' ?></dd>
-                    <dt class="col-4 fw-normal text-muted">Category</dt><dd class="col-8"><?= e($review['cat_name']) ?></dd>
-                    <dt class="col-4 fw-normal text-muted">Players</dt><dd class="col-8"><strong><?= $review['n_player'] ?></strong> (min <?= $review['min_squad'] ?>, max <?= $review['max_squad'] ?>)</dd>
-                    <?php if ($review['reject_reason']): ?><dt class="col-4 fw-normal text-muted">Reason returned</dt><dd class="col-8 text-danger"><?= e($review['reject_reason']) ?></dd><?php endif; ?>
+    <?php if ($cat): ?>
+        <div class="adm-progress" id="places-box">
+            <span class="nm-kicker">Places taken</span>
+            <div class="adm-progress-num"><b><?= $places[0] ?></b><span>of <?= $places[1] ?> teams approved</span></div>
+            <div class="sm-bar"><i style="width: <?= $places[1] ? min(100, round($places[0] / $places[1] * 100)) : 0 ?>%"></i></div>
+            <small><?= $places[0] >= $places[1] ? 'Category full' : ($daysLeft > 0 ? 'Registration closes in ' . $daysLeft . ' day' . ($daysLeft === 1 ? '' : 's') : ($daysLeft === 0 ? 'Registration closes today' : 'Registration closed on ' . format_date($cat['reg_closes']))) ?></small>
+        </div>
+    <?php endif; ?>
+</section>
+<?php if (!$comp): need_setup('competition'); elseif (!$cat): need_setup('category'); else: ?>
+<div class="fx-list-head">
+    <h2 class="block-title">Registrations for <?= e($cat['name']) ?></h2>
+    <?php if (count($catList) > 1): ?>
+        <nav class="sq-seg" aria-label="Category">
+            <?php foreach ($catList as $k): ?>
+                <a class="<?= (int) $k['category_id'] === (int) $cat['category_id'] ? 'active' : '' ?>" href="?ctx_cat=<?= $k['category_id'] ?>&tab=<?= e($tab) ?>"
+                   title="<?= $k['n_wait'] ?> waiting"><?= e($k['name']) ?><?php if ($k['n_wait']): ?><span class="seg-wait"><?= $k['n_wait'] ?></span><?php endif; ?></a>
+            <?php endforeach; ?>
+        </nav>
+    <?php endif; ?>
+</div>
+<div class="row g-3 mb-4" id="status-tiles">
+    <?php foreach ($tiles as $k => [$label, $icon, $note]): ?>
+        <div class="col-4">
+            <a class="sq-tile reg-tile rt-<?= $k ?> <?= $tab === $k ? 'active' : '' ?>" href="?tab=<?= $k ?>">
+                <span class="sq-icon"><i class="bi <?= $icon ?>"></i></span>
+                <span class="sq-text"><span class="sq-label"><?= $label ?></span><b><?= (int) $counts[$k] ?></b><small><?= $note ?></small></span>
+            </a>
+        </div>
+    <?php endforeach; ?>
+</div>
+
+<!-- ===== [C] Team list of the chosen status ===== -->
+<?php if (!$list): ?>
+    <p class="block-empty">No <?= strtolower($tiles[$tab][0]) ?> teams in <?= e($cat['name']) ?>.</p>
+<?php else: ?>
+    <ul class="reg-list" id="team-list">
+        <?php foreach ($list as $t):
+            $short = $t['n_player'] < $cat['min_squad'];
+            $pct = min(100, round($t['n_player'] / max(1, $cat['max_squad']) * 100)); ?>
+            <li class="reg-row <?= $review && $review['team_id'] == $t['team_id'] ? 'is-open' : '' ?>">
+                <?= team_crest($t['team_name'], $t['logo_path']) ?>
+                <div class="rr-name"><strong><?= e($t['team_name']) ?></strong><span><?= e($t['manager_name']) ?><?= $t['organisation'] ? ' · ' . e($t['organisation']) : '' ?></span></div>
+                <div class="rr-squad <?= $short ? 'is-short' : '' ?>" title="Squad: minimum <?= $cat['min_squad'] ?>, maximum <?= $cat['max_squad'] ?>">
+                    <span><b><?= $t['n_player'] ?></b> players</span>
+                    <div class="sm-bar"><i style="width: <?= $pct ?>%"></i></div>
+                </div>
+                <div class="rr-date"><span>Submitted</span><b><?= $t['submitted_at'] ? date('j M Y', strtotime($t['submitted_at'])) : '–' ?></b></div>
+                <span class="rr-state st-<?= $tab === 'pending' && $short ? 'short' : e($t['reg_status']) ?>"><?= $tab === 'pending' && $short ? 'Incomplete' : $tiles[$t['reg_status']][0] ?></span>
+                <a class="btn btn-sm <?= $review && $review['team_id'] == $t['team_id'] ? 'btn-ink' : 'btn-outline-secondary' ?>" href="?tab=<?= $tab ?>&review=<?= $t['team_id'] ?>#review">Review</a>
+            </li>
+        <?php endforeach; ?>
+    </ul>
+<?php endif; ?>
+<p class="comp-note mt-2"><i class="bi bi-info-circle"></i><span>Incomplete means the squad is below the minimum of <?= $cat['min_squad'] ?> players.<?= $counts['draft'] ? ' ' . $counts['draft'] . ' team' . ($counts['draft'] == 1 ? ' is' : 's are') . ' still a draft and not submitted yet.' : '' ?></span></p>
+
+<?php if ($review):
+    $ok = checks_pass($checks);
+    $nBad = count(array_filter($checks, fn ($c) => !$c[0])); ?>
+<!-- ===== [D] Review panel under the list ===== -->
+<section class="review-card mt-4" id="review">
+    <div class="review-head">
+        <?= team_crest($review['team_name'], $review['logo_path'] ?? null, 'crest-lg') ?>
+        <div class="rh-name">
+            <span class="nm-kicker">Review</span>
+            <strong><?= e($review['team_name']) ?></strong>
+            <span><?= e($review['cat_name']) ?> · <?= $review['n_player'] ?> players (min <?= $review['min_squad'] ?>, max <?= $review['max_squad'] ?>)</span>
+        </div>
+        <span class="reg-status <?= ['pending' => 'st-pending', 'approved' => 'st-approved', 'rejected' => 'st-rejected'][$review['reg_status']] ?? 'st-draft' ?>"><?= $tiles[$review['reg_status']][0] ?? ucfirst($review['reg_status']) ?></span>
+        <a class="btn btn-sm btn-outline-light" href="?tab=<?= $tab ?>" aria-label="Close the review"><i class="bi bi-x-lg"></i></a>
+    </div>
+    <div class="review-body">
+        <div class="row g-4">
+            <div class="col-xl-4">
+                <h3 class="form-sec"><i class="bi bi-person-lines-fill"></i>Team details</h3>
+                <dl class="rv-facts">
+                    <div><dt>Manager</dt><dd><?= e($review['manager_name']) ?><?= $review['manager_phone'] ? '<small>' . e($review['manager_phone']) . '</small>' : '' ?></dd></div>
+                    <div><dt>Organisation</dt><dd><?= e($review['organisation'] ?: '–') ?></dd></div>
+                    <div><dt>Head coach</dt><dd><?= e($review['coach_name'] ?: '–') ?><?= $review['coach_phone'] ? '<small>' . e($review['coach_phone']) . '</small>' : '' ?></dd></div>
+                    <div><dt>Kit</dt><dd><?= e(trim(($review['home_kit'] ?? '') . ($review['away_kit'] ? ' / ' . $review['away_kit'] : ''), ' /') ?: '–') ?></dd></div>
+                    <?php if ($review['reject_reason']): ?><div class="is-reason"><dt>Reason returned</dt><dd><?= e($review['reject_reason']) ?></dd></div><?php endif; ?>
                 </dl>
-                <h6 class="fw-semibold">Automatic checks</h6>
-                <ul class="check-list list-unstyled mb-3">
-                    <?php foreach ($checks as [$ok, $text]): ?>
-                        <li><i class="bi <?= $ok ? 'bi-check-lg' : 'bi-exclamation-circle-fill' ?>"></i><?= e($text) ?></li>
+            </div>
+            <div class="col-xl-4">
+                <h3 class="form-sec"><i class="bi bi-list-check"></i>Automatic checks</h3>
+                <ul class="check-list submit-checks list-unstyled mb-0">
+                    <?php foreach ($checks as [$pass, $text]): ?>
+                        <li class="<?= $pass ? 'is-ok' : 'is-bad' ?>"><i class="bi <?= $pass ? 'bi-check-lg' : 'bi-exclamation-circle-fill' ?>"></i><?= e($text) ?></li>
                     <?php endforeach; ?>
                 </ul>
-                <a class="small" data-bs-toggle="collapse" href="#player-list" role="button">View player list (<?= count($players) ?>) <i class="bi bi-chevron-down"></i></a>
-                <div class="collapse mt-2" id="player-list">
-                    <div class="table-responsive">
-                        <table class="table table-sm small mb-0">
-                            <thead><tr><th>No.</th><th>Name</th><th>MyKad / birth cert.</th><th>Date of birth</th><th>Position</th></tr></thead>
-                            <tbody>
-                            <?php foreach ($players as $p): $old = $p['date_of_birth'] < $review['born_on_or_after']; ?>
-                                <tr class="<?= $old ? 'table-danger' : '' ?>"><td><?= $p['jersey_no'] ?></td><td><?= e($p['full_name']) ?></td><td><?= e($p['id_number']) ?></td><td><?= format_date($p['date_of_birth']) ?></td><td><?= e(POSITIONS[$p['position']] ?? '–') ?></td></tr>
-                            <?php endforeach; ?>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
             </div>
-            <?php if ($review['reg_status'] !== 'rejected' && !$review['in_group']): ?>
-            <form method="post" class="card-footer bg-white" novalidate>
-                <?= csrf_field() ?>
-                <input type="hidden" name="team_id" value="<?= $review['team_id'] ?>">
-                <label class="form-label" for="reason">Reason <?= $review['reg_status'] === 'pending' ? '(required if rejected)' : '(required to return the team)' ?></label>
-                <textarea class="form-control mb-3 <?= inv($errors, 'reason') ?>" id="reason" name="reason" rows="3" maxlength="255" placeholder="Explain what the team must fix"><?= e($reason) ?></textarea>
-                <?= err($errors, 'reason') ?>
-                <div class="d-flex justify-content-end gap-2">
-                    <button class="btn btn-outline-danger" name="action" value="reject"><?= $review['reg_status'] === 'pending' ? 'Reject' : 'Return to Manager' ?></button>
-                    <?php if ($review['reg_status'] === 'pending'): ?>
-                        <button class="btn btn-primary" name="action" value="approve" <?= checks_pass($checks) ? '' : 'disabled title="Some checks failed"' ?>>Approve</button>
-                    <?php endif; ?>
-                </div>
-            </form>
-            <?php elseif ($review['in_group']): ?>
-                <div class="card-footer bg-white small text-muted">This team is placed in a group, so its registration can no longer be changed here.</div>
-            <?php endif; ?>
+            <div class="col-xl-4">
+                <h3 class="form-sec"><i class="bi bi-hand-thumbs-up"></i>Decision</h3>
+                <?php if ($review['reg_status'] !== 'rejected' && !$review['in_group']): ?>
+                    <form method="post" novalidate class="rv-decide">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="team_id" value="<?= $review['team_id'] ?>">
+                        <?php if ($review['reg_status'] === 'pending'): ?>
+                            <p class="rv-verdict <?= $ok ? 'is-ok' : 'is-bad' ?>"><i class="bi <?= $ok ? 'bi-check-circle-fill' : 'bi-x-octagon-fill' ?>"></i><?= $ok ? 'All checks passed. The team can be approved.' : $nBad . ' check' . ($nBad === 1 ? '' : 's') . ' failed. Return the team with a reason.' ?></p>
+                            <button class="btn btn-gold w-100 mb-3" name="action" value="approve" <?= $ok ? '' : 'disabled title="Some checks failed"' ?>><i class="bi bi-check2-circle"></i> Approve <?= e($review['team_name']) ?></button>
+                        <?php endif; ?>
+                        <label class="form-label" for="reason">Reason <?= $review['reg_status'] === 'pending' ? '(required to reject)' : '(required to return the team)' ?></label>
+                        <textarea class="form-control mb-2 <?= inv($errors, 'reason') ?>" id="reason" name="reason" rows="3" maxlength="255" placeholder="Explain what the team must fix"><?= e($reason) ?></textarea>
+                        <?= err($errors, 'reason') ?>
+                        <button class="btn btn-outline-danger w-100" name="action" value="reject"><i class="bi bi-arrow-return-left"></i> <?= $review['reg_status'] === 'pending' ? 'Reject and return to manager' : 'Return to manager' ?></button>
+                    </form>
+                <?php elseif ($review['in_group']): ?>
+                    <p class="rules-info"><i class="bi bi-lock"></i><span>This team is placed in a group, so its registration can no longer be changed here.</span></p>
+                <?php else: ?>
+                    <p class="rules-info"><i class="bi bi-info-circle"></i><span>Returned to the manager. It comes back to Waiting when the manager fixes it and submits again.</span></p>
+                <?php endif; ?>
+            </div>
         </div>
-        <?php endif; ?>
+
+        <h3 class="form-sec mt-4"><i class="bi bi-people"></i>Players (<?= count($players) ?>)</h3>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0 squad-table rv-players">
+                <thead><tr><th>No.</th><th>Name</th><th>MyKad / birth cert.</th><th>Date of birth</th><th>Position</th></tr></thead>
+                <tbody>
+                <?php if (!$players): ?><tr><td colspan="5" class="text-center text-muted py-3">No players added yet.</td></tr><?php endif; ?>
+                <?php foreach ($players as $p): $old = $p['date_of_birth'] < $review['born_on_or_after']; ?>
+                    <tr class="<?= $old ? 'is-over' : '' ?>">
+                        <td><span class="jersey-no"><?= $p['jersey_no'] ?></span></td>
+                        <td class="fw-semibold"><?= e($p['full_name']) ?><?= $old ? ' <span class="over-tag">Over age</span>' : '' ?></td>
+                        <td class="text-muted"><?= e($p['id_number']) ?></td>
+                        <td><?= format_date($p['date_of_birth']) ?></td>
+                        <td><?= $p['position'] ? '<span class="pos-chip pos-' . e($p['position']) . '">' . e(POSITIONS[$p['position']] ?? $p['position']) . '</span>' : '–' ?></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
     </div>
-</div>
+</section>
+<?php endif; ?>
 <?php endif; ?>
 <?php require __DIR__ . '/../includes/footer.php'; ?>
