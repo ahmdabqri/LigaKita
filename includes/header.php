@@ -4,8 +4,10 @@
  *  LAYOUT      Top part of every logged-in page
  * ============================================================================
  *  Left menu, top bar and the start of the content area.
- *  Set $pageTitle, $active (menu item) and optionally $crumb before
- *  including this file. includes/footer.php closes the page.
+ *  Set $pageTitle, $active (menu item) and optionally $crumb and $pageCss
+ *  (extra style sheets) before including this file. includes/footer.php
+ *  closes the page. Look: assets/css/console.css (dark menu, gold accents,
+ *  same font as the public pages from public.css).
  *
  *  Sections in this file (search for the letter, e.g. "[B]"):
  *   [A] Menu items of each role (null link = module not built yet)
@@ -84,14 +86,17 @@ if ($isAdmin) {
     <link href="<?= url('assets/vendor/bootstrap/css/bootstrap.min.css') ?>" rel="stylesheet">
     <link href="<?= url('assets/vendor/bootstrap-icons/bootstrap-icons.min.css') ?>" rel="stylesheet">
     <link href="<?= url('assets/css/app.css') ?>" rel="stylesheet">
+    <link href="<?= url('assets/css/public.css') ?>" rel="stylesheet">
+    <link href="<?= url('assets/css/console.css') ?>" rel="stylesheet">
+    <?php foreach ($pageCss ?? [] as $css): ?><link href="<?= url($css) ?>" rel="stylesheet"><?php endforeach; ?>
 </head>
 <body class="app">
 <div class="d-flex">
     <!-- ===== [C] Left menu ===== -->
     <nav id="sidebar" class="sidebar d-flex flex-column">
         <a class="brand d-flex align-items-center gap-2" href="<?= url(home_for($user)) ?>">
-            <span class="brand-logo"><i class="bi bi-trophy-fill"></i></span>
-            <span><strong>LigaKita</strong><small><?= $isAdmin ? 'ADMINISTRATOR' : 'TEAM MANAGER' ?></small></span>
+            <span class="nav-badge"><i class="bi bi-trophy-fill"></i></span>
+            <span><span class="nav-word">Liga<b>Kita</b></span><small><?= $isAdmin ? 'Administrator' : 'Team manager' ?></small></span>
         </a>
         <div class="menu flex-grow-1">
             <?php foreach ($menu as $section => $items): ?>

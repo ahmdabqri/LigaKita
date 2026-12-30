@@ -1,0 +1,61 @@
+/* ============================================================================
+ *  Logged-in pages (administrator and team manager) - the public look, calmer
+ *  [A] Left menu   [B] Top bar and page heading   [C] Cards and buttons
+ *  [D] Dashboard band (slim pitch stripes)        [E] Small screens
+ *  Font and colours (--cond, --ink, --gold) come from public.css.
+ * ============================================================================ */
+
+/* [A] Left menu: dark, gold marker on the open page */
+.sidebar { background: var(--ink); border-right: 0; color: #cfd8d3; }
+.sidebar .brand { padding: 18px 18px 16px; border-bottom: 1px solid rgba(255, 255, 255, .08); color: #fff; }
+.sidebar .brand .nav-badge { width: 36px; height: 36px; font-size: 1rem; }
+.sidebar .brand .nav-word { font-size: 1.45rem; display: block; }
+.sidebar .brand small { color: #8fa69a; font-size: .66rem; letter-spacing: .12em; text-transform: uppercase; margin-top: .15rem; }
+.sidebar .menu-section { font-family: var(--cond); font-weight: 600; font-size: .78rem; letter-spacing: .14em; color: #6f857a; padding: 16px 10px 6px; }
+.sidebar .menu-item { color: #cfd8d3; border-radius: 8px; }
+.sidebar .menu-item i { color: #8fa69a; transition: color .15s; }
+.sidebar .menu-item:hover { background: #1a2320; color: #fff; }
+.sidebar .menu-item:hover i { color: #fff; }
+.sidebar .menu-item.active { background: rgba(242, 194, 48, .12); color: #fff; font-weight: 600; }
+.sidebar .menu-item.active i { color: var(--gold); }
+.sidebar .menu-item.active::before { background: var(--gold); width: 3px; left: -10px; top: 8px; bottom: 8px; border-radius: 0 3px 3px 0; }
+.sidebar .menu-item.logout { color: #8fa69a; border-top: 1px solid rgba(255, 255, 255, .08); border-radius: 0; margin: 8px 0 0; padding: 14px 20px 18px; }
+.sidebar .menu-item.logout:hover { background: none; color: var(--gold); }
+
+/* [B] Top bar and page heading */
+.topbar { border-bottom: 1px solid var(--lk-border); box-shadow: 0 1px 0 rgba(16, 22, 20, .02); }
+.topbar .crumb { font-family: var(--cond); font-weight: 700; font-size: 1.15rem; text-transform: uppercase; letter-spacing: .05em; color: var(--ink); }
+.topbar .ctx .form-select { border-radius: 999px; padding-left: .9rem; }
+.avatar { background: var(--gold); color: var(--ink); font-family: var(--cond); font-size: 1.05rem; }
+.page-head h1 { font-family: var(--cond); font-weight: 700; font-size: 2rem; text-transform: uppercase; letter-spacing: .01em; line-height: 1.05; color: var(--ink); }
+
+/* [C] Cards and buttons */
+.card { border-radius: 12px; }
+.card > .card-header:first-child { border-radius: 12px 12px 0 0; }
+.card-header { font-family: var(--cond); font-weight: 700; font-size: 1.1rem; text-transform: uppercase; letter-spacing: .04em; color: var(--ink); }
+.card-header a, .card-header .btn { font-family: var(--bs-body-font-family); text-transform: none; letter-spacing: 0; }
+.card-header > a.small { font-size: .85rem; font-weight: 600; text-decoration: none; color: var(--lk-green-dark); }
+.btn-gold { background: var(--gold); color: var(--ink); font-weight: 700; border: 0; border-radius: 999px; padding: .5rem 1.1rem; }
+.btn-gold:hover, .btn-gold:focus { background: #ffd24a; color: var(--ink); }
+
+/* [D] Dashboard band: slim pitch stripes with the greeting and a few numbers */
+.dash-band { position: relative; overflow: hidden; color: #fff; border-radius: 16px; padding: 1.6rem 1.75rem; margin-bottom: 1.5rem;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.25rem 2rem;
+    background: repeating-linear-gradient(90deg, #0f4a2e 0 70px, #11522f 70px 140px); box-shadow: 0 12px 28px rgba(15, 74, 46, .18); }
+.dash-band::after { content: ""; position: absolute; right: -60px; top: 50%; width: 220px; height: 220px; transform: translateY(-50%);
+    border: 3px solid rgba(255, 255, 255, .12); border-radius: 50%; pointer-events: none; }
+.dash-kicker { font-family: var(--cond); font-weight: 600; text-transform: uppercase; letter-spacing: .12em; color: var(--gold); font-size: .85rem; margin-bottom: .2rem; }
+.dash-title { font-family: var(--cond); font-weight: 700; text-transform: uppercase; font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1; margin: 0 0 .35rem; }
+.dash-sub { color: #cfe1d6; margin: 0; }
+.dash-numbers { position: relative; z-index: 1; display: flex; align-items: center; gap: 0; background: rgba(7, 26, 16, .45); border: 1px solid rgba(255, 255, 255, .12); border-radius: 14px; padding: .35rem; }
+.dash-number { display: flex; flex-direction: column; padding: .55rem 1.1rem; position: relative; }
+.dash-number + .dash-number::before { content: ""; position: absolute; left: 0; top: 22%; bottom: 22%; width: 1px; background: rgba(255, 255, 255, .14); }
+.dash-number b { font-family: var(--cond); font-size: 1.9rem; line-height: 1; }
+.dash-number span { font-size: .66rem; text-transform: uppercase; letter-spacing: .09em; color: #b7cdbf; margin-top: .25rem; white-space: nowrap; }
+
+/* [E] Small screens */
+@media (max-width: 767.98px) {
+    .dash-band { padding: 1.25rem; }
+    .dash-numbers { width: 100%; }
+    .dash-number { flex: 1; padding: .5rem .7rem; }
+}
