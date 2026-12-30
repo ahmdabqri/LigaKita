@@ -80,3 +80,54 @@
 }
 
 .open-card .oc-btn { align-self: flex-start; margin-top: .55rem; font-weight: 600; }
+
+/* ---- Team Registration page ---- */
+.reg-band { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 1.5rem; }
+.reg-band-main { position: relative; z-index: 1; display: flex; align-items: center; gap: 1.1rem; min-width: 0; }
+.reg-band-side { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.reg-band .crest-lg { --crest: #0b2a1a; }
+.crest-new { background: rgba(255, 255, 255, .1); color: var(--gold); font-size: 1.8rem; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .35); }
+.reg-status { font-family: var(--cond); font-weight: 700; text-transform: uppercase; letter-spacing: .08em; font-size: .85rem; padding: .3rem .75rem; border-radius: 999px; background: rgba(255, 255, 255, .14); color: #fff; }
+.reg-status::before { content: ""; display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; margin-right: .45rem; background: currentColor; vertical-align: .08em; }
+.reg-status.st-approved { color: #7ee2a8; }
+.reg-status.st-pending { color: var(--gold); }
+.reg-status.st-rejected { color: #ff9b9b; }
+.reg-status.st-draft { color: #dfe7e2; }
+.reg-note { display: flex; gap: .75rem; align-items: flex-start; border: 0; border-left: 4px solid currentColor; border-radius: 10px; }
+.reg-note > i { font-size: 1.15rem; line-height: 1.3; }
+
+.form-sec { display: flex; align-items: center; gap: .5rem; font-family: var(--cond); font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
+    font-size: 1rem; color: var(--ink); margin: 0 0 .9rem; padding-bottom: .45rem; border-bottom: 1px solid var(--lk-border); }
+.form-sec i { display: inline-flex; align-items: center; justify-content: center; width: 1.7rem; height: 1.7rem; border-radius: 8px; background: #e8f3ec; color: var(--lk-green-dark); font-size: .9rem; }
+.reg-team { display: flex; gap: 1.25rem; align-items: flex-start; }
+.reg-logo { width: 9.5rem; flex: none; }
+.reg-logo .upload-thumb { width: 100%; height: 8rem; border-radius: 12px; margin-bottom: .5rem; font-size: 2.4rem; }
+.reg-declare { background: #f6f8f7; border-radius: 10px; padding: .75rem .9rem .75rem 2.4rem; }
+.reg-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .5rem; background: #fff; }
+.reg-actions .btn { font-weight: 600; }
+
+.reg-steps li { padding: .55rem 0; }
+.reg-steps .dot { width: 30px; height: 30px; font-weight: 700; }
+.reg-steps li:not(:last-child)::after { left: 15px; top: 40px; height: calc(100% - 32px); border-left: 2px solid var(--lk-border); }
+.reg-steps li.done:not(:last-child)::after { border-left-color: var(--lk-green); }
+.reg-steps li.current .dot { border: 2px solid var(--gold); color: var(--ink); background: #fff8dc; box-shadow: 0 0 0 4px rgba(242, 194, 48, .25); }
+.reg-dates .open-card { border: 0; padding: 0; margin-bottom: 1rem; align-items: center; }
+.reg-dates .oc-body strong { font-family: var(--cond); font-size: 1.25rem; text-transform: uppercase; }
+.oc-days.is-closed { background: #e9ecef; color: #6c757d; }
+.oc-days.is-closed i { font-size: 1.3rem; }
+.rd-row { display: flex; align-items: center; gap: .6rem; padding: .55rem 0; border-top: 1px solid var(--lk-border); font-size: .9rem; }
+.rd-row i { color: var(--lk-green-dark); }
+.rd-row span { color: var(--bs-secondary-color); flex: 1; }
+@media (max-width: 575.98px) {
+    .reg-team { flex-direction: column; }
+    .reg-logo { width: 100%; }
+    .reg-logo .upload-thumb { width: 6rem; height: 6rem; }
+}
+.reg-logo label.upload-thumb { cursor: pointer; transition: border-color .15s; }
+.reg-logo label.upload-thumb:hover { border-color: var(--lk-green); color: var(--lk-green); }
+fieldset:disabled .reg-logo label { pointer-events: none; opacity: .65; }
+.oc-days.is-closed span { color: #6c757d; }
+@media (max-width: 575.98px) {
+    .reg-band .crest-lg { width: 48px; height: 48px; font-size: 1rem; }
+    .reg-band-main { align-items: flex-start; gap: .8rem; }
+}

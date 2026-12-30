@@ -13,10 +13,12 @@
  *   [A] Load the team and the categories open for registration
  *   [B] Validate and save the team (Save draft / Save and add players)
  *   [C] Registration progress steps
+ *   [C2] Heading band: team, competition and status
  *   [D] Team details form (left)
  *   [E] Registration progress (right)
  *   [F] Important dates (right)
- *   [G] Page script: only show the categories of the chosen competition
+ *   [G] Page script: only show the categories of the chosen competition;
+ *       preview the chosen logo
  * ============================================================================
  */
 require __DIR__ . '/../includes/init.php';
@@ -170,26 +172,35 @@ $steps = [
 $pageTitle = 'Register Team';
 $active = 'Team Registration';
 $crumb = 'Team Registration';
+$pageCss = ['assets/css/home.css', 'assets/css/manager.css'];
 require __DIR__ . '/../includes/header.php';
 ?>
-<div class="page-head d-flex flex-wrap justify-content-between align-items-start gap-2">
-    <div>
-        <h1><?= $team ? e($team['team_name']) : 'Register Team' ?></h1>
-        <p>Enter your team details. Add players next, then submit everything for the committee to approve.</p>
+<!-- ===== [C2] Heading band: team, competition and status ===== -->
+<section class="dash-band reg-band">
+    <div class="reg-band-main">
+        <?= $team ? team_crest($team['team_name'], $team['logo_path'] ?? null, 'crest-lg') : '<span class="crest crest-lg crest-new" aria-hidden="true"><i class="bi bi-shield-plus"></i></span>' ?>
+        <div>
+            <p class="dash-kicker">Team registration</p>
+            <h1 class="dash-title"><?= $team ? e($team['team_name']) : 'Register Team' ?></h1>
+            <p class="dash-sub"><?= $team ? e($team['comp_name'] . ' · ' . $team['cat_name'] . ' · Season ' . $team['season']) : 'Enter your team details. Add players next, then submit everything for the committee to approve.' ?></p>
+        </div>
     </div>
-    <?php if ($team && $cats): ?>
-        <a class="btn btn-outline-secondary" href="?new=1"><i class="bi bi-plus-lg"></i> Register another team</a>
-    <?php endif; ?>
-</div>
+    <div class="reg-band-side">
+        <?php if ($team): ?><span class="reg-status st-<?= e($team['reg_status']) ?>"><?= e(REG_STATUS[$team['reg_status']][0] ?? ucfirst($team['reg_status'])) ?></span><?php endif; ?>
+        <?php if ($team && $cats): ?>
+            <a class="btn btn-sm btn-outline-light" href="?new=1"><i class="bi bi-plus-lg"></i> Register another team</a>
+        <?php endif; ?>
+    </div>
+</section>
 
 <?php if ($team && $team['reg_status'] === 'rejected'): ?>
-    <div class="alert alert-danger"><strong>The committee returned this registration.</strong> Reason: <?= e((string) $team['reject_reason']) ?><br>Fix the details or players, then submit again from the Players page.</div>
+    <div class="alert alert-danger reg-note"><i class="bi bi-exclamation-octagon"></i><div><strong>The committee returned this registration.</strong> Reason: <?= e((string) $team['reject_reason']) ?><br>Fix the details or players, then submit again from the Players page.</div></div>
 <?php elseif ($team && $team['reg_status'] === 'pending'): ?>
-    <div class="alert alert-warning"><i class="bi bi-hourglass-split me-1"></i>Submitted on <?= format_date($team['submitted_at']) ?> and waiting for the committee. The details cannot be changed while it is being reviewed.</div>
+    <div class="alert alert-warning reg-note"><i class="bi bi-hourglass-split"></i><div>Submitted on <?= format_date($team['submitted_at']) ?> and waiting for the committee. The details cannot be changed while it is being reviewed.</div></div>
 <?php elseif ($team && $team['reg_status'] === 'approved'): ?>
-    <div class="alert alert-success"><i class="bi bi-check-circle me-1"></i>This team is approved. Contact the committee if any detail must be changed.</div>
+    <div class="alert alert-success reg-note"><i class="bi bi-check-circle"></i><div>This team is approved. Contact the committee if any detail must be changed.</div></div>
 <?php elseif ($team && !$editable): ?>
-    <div class="alert alert-secondary">Registration for this category closed on <?= format_date($team['reg_closes']) ?>.</div>
+    <div class="alert alert-secondary reg-note"><i class="bi bi-lock"></i><div>Registration for this category closed on <?= format_date($team['reg_closes']) ?>.</div></div>
 <?php endif; ?>
 
 <?php if (!$team && !$cats): ?>
@@ -198,14 +209,16 @@ require __DIR__ . '/../includes/header.php';
 <div class="row g-4">
     <div class="col-xl-8">
         <!-- ===== [D] Team details form (left) ===== -->
-        <form method="post" enctype="multipart/form-data" class="card" novalidate>
+        <form method="post" enctype="multipart/form-data" class="card reg-form" novalidate>
             <div class="card-header">Team Details</div>
             <fieldset class="card-body" <?= $editable ? '' : 'disabled' ?>>
                 <?= csrf_field() ?>
                 <input type="hidden" name="team_id" value="<?= (int) ($team['team_id'] ?? 0) ?>">
                 <input type="hidden" name="MAX_FILE_SIZE" value="<?= 2 * 1024 * 1024 ?>">
-                <div class="row g-3 mb-3">
-                    <div class="col-md-8">
+
+                <h3 class="form-sec"><i class="bi bi-trophy"></i>Competition</h3>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-7">
                         <label class="form-label req" for="comp">Competition</label>
                         <select class="form-select" id="comp">
                             <?php foreach ($comps as $id => $name): ?>
@@ -213,7 +226,7 @@ require __DIR__ . '/../includes/header.php';
                             <?php endforeach; ?>
                         </select>
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-md-5">
                         <label class="form-label req" for="category_id">Category</label>
                         <select class="form-select <?= inv($errors, 'category_id') ?>" id="category_id" name="category_id">
                             <?php foreach ($cats as $c): ?>
@@ -223,44 +236,47 @@ require __DIR__ . '/../includes/header.php';
                         <?= err($errors, 'category_id') ?>
                     </div>
                 </div>
-                <div class="row g-3 mb-3">
-                    <div class="col-md-8">
-                        <label class="form-label req" for="team_name">Team name</label>
-                        <input class="form-control <?= inv($errors, 'team_name') ?>" id="team_name" name="team_name" maxlength="100" value="<?= e($form['team_name']) ?>">
-                        <?= err($errors, 'team_name') ?>
+
+                <h3 class="form-sec"><i class="bi bi-shield"></i>Team</h3>
+                <div class="reg-team mb-4">
+                    <div class="reg-logo">
+                        <span class="form-label d-block">Team logo</span>
+                        <label class="upload-thumb" for="logo" title="Choose a logo"><?= !empty($team['logo_path']) ? '<img src="' . e(url($team['logo_path'])) . '" alt="Team logo">' : '<i class="bi bi-shield"></i>' ?></label>
+                        <input class="visually-hidden <?= inv($errors, 'logo') ?>" type="file" id="logo" name="logo" accept="image/png,image/jpeg">
+                        <label class="btn btn-sm btn-outline-secondary w-100" for="logo"><i class="bi bi-upload me-1"></i>Choose image</label>
+                        <?= err($errors, 'logo') ?: '<div class="form-text" id="logo-name">JPG or PNG, max 2 MB</div>' ?>
                     </div>
-                    <div class="col-md-4">
-                        <label class="form-label" for="short_name">Short name</label>
-                        <input class="form-control <?= inv($errors, 'short_name') ?>" id="short_name" name="short_name" maxlength="10" value="<?= e($form['short_name']) ?>" placeholder="e.g. BFC">
-                        <?= err($errors, 'short_name') ?>
-                    </div>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label req" for="organisation">Club / school / organisation</label>
-                    <input class="form-control <?= inv($errors, 'organisation') ?>" id="organisation" name="organisation" maxlength="150" value="<?= e($form['organisation']) ?>" placeholder="e.g. Kelab Bola Sepak Benut">
-                    <?= err($errors, 'organisation') ?>
-                </div>
-                <div class="row g-3 mb-3">
-                    <div class="col-md-6">
-                        <label class="form-label" for="logo">Team logo</label>
-                        <div class="d-flex gap-3 align-items-start">
-                            <div class="upload-thumb"><?= !empty($team['logo_path']) ? '<img src="' . e(url($team['logo_path'])) . '" alt="Team logo">' : '<i class="bi bi-shield"></i>' ?></div>
-                            <div class="flex-grow-1">
-                                <input class="form-control <?= inv($errors, 'logo') ?>" type="file" id="logo" name="logo" accept="image/png,image/jpeg">
-                                <?= err($errors, 'logo') ?: '<div class="form-text">JPG or PNG, max 2 MB</div>' ?>
-                            </div>
+                    <div class="row g-3 flex-grow-1 align-content-start">
+                        <div class="col-md-8">
+                            <label class="form-label req" for="team_name">Team name</label>
+                            <input class="form-control <?= inv($errors, 'team_name') ?>" id="team_name" name="team_name" maxlength="100" value="<?= e($form['team_name']) ?>">
+                            <?= err($errors, 'team_name') ?>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="short_name">Short name</label>
+                            <input class="form-control <?= inv($errors, 'short_name') ?>" id="short_name" name="short_name" maxlength="10" value="<?= e($form['short_name']) ?>" placeholder="e.g. BFC">
+                            <?= err($errors, 'short_name') ?>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label req" for="organisation">Club / school / organisation</label>
+                            <input class="form-control <?= inv($errors, 'organisation') ?>" id="organisation" name="organisation" maxlength="150" value="<?= e($form['organisation']) ?>" placeholder="e.g. Kelab Bola Sepak Benut">
+                            <?= err($errors, 'organisation') ?>
                         </div>
                     </div>
+                </div>
+
+                <h3 class="form-sec"><i class="bi bi-person-badge"></i>Coach and kit</h3>
+                <div class="row g-3 mb-3">
                     <div class="col-md-6">
                         <label class="form-label req" for="coach_name">Head coach name</label>
-                        <input class="form-control mb-3 <?= inv($errors, 'coach_name') ?>" id="coach_name" name="coach_name" maxlength="100" value="<?= e($form['coach_name']) ?>" placeholder="Coach full name">
+                        <input class="form-control <?= inv($errors, 'coach_name') ?>" id="coach_name" name="coach_name" maxlength="100" value="<?= e($form['coach_name']) ?>" placeholder="Coach full name">
                         <?= err($errors, 'coach_name') ?>
+                    </div>
+                    <div class="col-md-6">
                         <label class="form-label" for="coach_phone">Coach phone number</label>
                         <input class="form-control <?= inv($errors, 'coach_phone') ?>" id="coach_phone" name="coach_phone" maxlength="15" value="<?= e($form['coach_phone']) ?>" placeholder="01X-XXX XXXX">
                         <?= err($errors, 'coach_phone') ?>
                     </div>
-                </div>
-                <div class="row g-3 mb-3">
                     <div class="col-md-6">
                         <label class="form-label" for="home_kit">Home kit colour</label>
                         <input class="form-control <?= inv($errors, 'home_kit') ?>" id="home_kit" name="home_kit" maxlength="50" value="<?= e($form['home_kit']) ?>" placeholder="e.g. Red / white">
@@ -273,7 +289,7 @@ require __DIR__ . '/../includes/header.php';
                     </div>
                 </div>
                 <?php if ($editable): ?>
-                <div class="form-check">
+                <div class="form-check reg-declare">
                     <input class="form-check-input <?= inv($errors, 'declaration') ?>" type="checkbox" id="declaration" name="declaration" value="1" <?= !empty($_POST['declaration']) ? 'checked' : '' ?>>
                     <label class="form-check-label" for="declaration">I confirm the team details are correct and follow the competition rules.</label>
                     <?= err($errors, 'declaration') ?>
@@ -281,13 +297,13 @@ require __DIR__ . '/../includes/header.php';
                 <?php endif; ?>
             </fieldset>
             <?php if ($editable): ?>
-            <div class="card-footer bg-white text-end">
+            <div class="card-footer reg-actions">
                 <button class="btn btn-outline-secondary" type="submit" name="action" value="save_draft">Save Draft</button>
-                <button class="btn btn-primary" type="submit" name="action" value="save_next">Save and Add Players</button>
+                <button class="btn btn-gold" type="submit" name="action" value="save_next">Save and Add Players <i class="bi bi-arrow-right"></i></button>
             </div>
             <?php elseif ($team): ?>
-            <div class="card-footer bg-white text-end">
-                <a class="btn btn-primary" href="<?= url('manager/players.php') ?>">View Players</a>
+            <div class="card-footer reg-actions">
+                <a class="btn btn-gold" href="<?= url('manager/players.php') ?>">View Players <i class="bi bi-arrow-right"></i></a>
             </div>
             <?php endif; ?>
         </form>
@@ -296,21 +312,25 @@ require __DIR__ . '/../includes/header.php';
         <!-- ===== [E] Registration progress (right) ===== -->
         <div class="card mb-4">
             <div class="card-header">Registration progress</div>
-            <ol class="steps card-body mb-0">
+            <ol class="steps reg-steps card-body mb-0">
                 <?php foreach ($steps as $i => $label): $n = $i + 1; ?>
-                    <li class="<?= $n < $step ? 'done' : ($n === $step ? 'current' : '') ?>"><span class="dot"><?= $n < $step ? '<i class="bi bi-check"></i>' : $n ?></span><?= e($label) ?></li>
+                    <li class="<?= $n < $step ? 'done' : ($n === $step ? 'current' : '') ?>"><span class="dot"><?= $n < $step ? '<i class="bi bi-check-lg"></i>' : $n ?></span><?= e($label) ?></li>
                 <?php endforeach; ?>
             </ol>
         </div>
-        <?php if ($selCat): ?>
+        <?php if ($selCat): $days = (int) floor((strtotime($selCat['reg_closes']) - strtotime(date('Y-m-d'))) / 86400); ?>
         <!-- ===== [F] Important dates (right) ===== -->
         <div class="card">
             <div class="card-header">Important dates</div>
-            <ul class="list-group list-group-flush">
-                <li class="list-group-item d-flex justify-content-between"><span class="text-muted">Registration closes</span><strong><?= format_date($selCat['reg_closes']) ?></strong></li>
-                <li class="list-group-item d-flex justify-content-between"><span class="text-muted">Competition starts</span><strong><?= format_date($selCat['start_date']) ?></strong></li>
-                <li class="list-group-item d-flex justify-content-between"><span class="text-muted">Competition ends</span><strong><?= format_date($selCat['end_date']) ?></strong></li>
-            </ul>
+            <div class="card-body reg-dates">
+                <div class="open-card mb-3">
+                    <div class="oc-days <?= $days >= 0 && $days <= 7 ? 'is-soon' : '' ?> <?= $days < 0 ? 'is-closed' : '' ?>"><?php if ($days >= 0): ?><b><?= $days ?></b><span><?= $days === 1 ? 'day' : 'days' ?> left</span><?php else: ?><i class="bi bi-lock"></i><span>Closed</span><?php endif; ?></div>
+                    <div class="oc-body"><span>Registration closes</span><strong><?= format_date($selCat['reg_closes']) ?></strong></div>
+                </div>
+                <div class="rd-row"><i class="bi bi-flag"></i><span>Competition starts</span><strong><?= format_date($selCat['start_date']) ?></strong></div>
+                <div class="rd-row"><i class="bi bi-trophy"></i><span>Competition ends</span><strong><?= format_date($selCat['end_date']) ?></strong></div>
+                <div class="rd-row"><i class="bi bi-people"></i><span>Squad size</span><strong><?= (int) $selCat['min_squad'] ?> to <?= (int) $selCat['max_squad'] ?> players</strong></div>
+            </div>
         </div>
         <?php endif; ?>
     </div>
@@ -330,6 +350,17 @@ require __DIR__ . '/../includes/header.php';
     };
     comp.addEventListener('change', filter);
     filter();
+    // Show the chosen logo straight away (it is only saved with the form).
+    const logo = document.getElementById('logo');
+    logo?.addEventListener('change', () => {
+        const f = logo.files[0], thumb = document.querySelector('.reg-logo .upload-thumb'), name = document.getElementById('logo-name');
+        if (!f) return;
+        if (name) name.textContent = f.name;
+        if (f.type.startsWith('image/')) {
+            const img = document.createElement('img'); img.alt = 'Team logo'; img.src = URL.createObjectURL(f);
+            thumb.replaceChildren(img);
+        }
+    });
 })();
 </script>
 <?php endif; ?>
