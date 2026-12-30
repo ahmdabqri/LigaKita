@@ -91,7 +91,7 @@ require __DIR__ . '/includes/public_header.php';
                 </div>
                 <div class="tour-stat">
                     <span class="ts-icon"><i class="bi bi-graph-up-arrow"></i></span>
-                    <span class="ts-text"><span class="tour-stat-value"><?= $played ? number_format($goals / $played, 1) : '0.0' ?></span><span class="tour-stat-label">Per match</span></span>
+                    <span class="ts-text"><span class="tour-stat-value"><?= $played ? number_format($goals / $played, 1) : '0.0' ?><small class="ts-unit">goals</small></span><span class="tour-stat-label">Per match</span></span>
                 </div>
             </div>
         </div>
