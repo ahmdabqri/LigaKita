@@ -291,6 +291,7 @@ require __DIR__ . '/../includes/header.php';
     <div class="card reg-form mb-4">
         <div class="card-body">
             <h3 class="form-sec"><span class="rs-step">2</span>Choose the new date</h3>
+            <input type="hidden" name="new_date" value="<?= e($form['new_date']) ?>">
             <?php if ($days): ?>
                 <nav class="day-strip" aria-label="Match days with slots">
                     <?php foreach ($days as $d => $fit): $t = strtotime($d); ?>
@@ -299,15 +300,16 @@ require __DIR__ . '/../includes/header.php';
                             <small><?= $fit ? $fit . ($fit === 1 ? ' slot fits' : ' slots fit') : 'none fit' ?></small>
                         </button>
                     <?php endforeach; ?>
+                    <a class="day-chip day-add" href="<?= url('admin/venues.php?tab=slots') ?>" title="Add a match day or slot in Venues &amp; Match Slots">
+                        <i class="bi bi-plus-lg"></i><small>Add slot</small>
+                    </a>
                 </nav>
+                <p class="rules-hint mb-0"><i class="bi bi-info-circle me-1"></i>Pick a day to see its slots. "Fits" counts the slots that pass every check for this match. No day that suits? Press Add slot to add a match day or slot in Venues &amp; Match Slots.</p>
+            <?php else: ?>
+                <div class="block-empty d-flex flex-wrap align-items-center gap-3"><span class="me-auto"><i class="bi bi-calendar-x me-1"></i>There are no match slots left between today and <?= e(format_date($match['end_date'])) ?>.</span>
+                    <a class="btn btn-gold" href="<?= url('admin/venues.php?tab=slots') ?>"><i class="bi bi-plus-lg"></i> Add match slot</a></div>
             <?php endif; ?>
-            <div class="rs-date">
-                <label class="form-label mb-0" for="new_date">Or any date</label>
-                <input class="form-control <?= inv($errors, 'new_date') ?>" type="date" id="new_date" name="new_date" min="<?= date('Y-m-d') ?>" max="<?= e($match['end_date']) ?>" value="<?= e($form['new_date']) ?>">
-                <button class="btn btn-ink" name="action" value="show"><i class="bi bi-search"></i> Show slots</button>
-            </div>
             <?= err($errors, 'new_date') ?>
-            <p class="rules-hint mt-2 mb-0"><i class="bi bi-info-circle me-1"></i>"Fits" counts the slots on that day that pass every check for this match. Add more slots in <a href="<?= url('admin/venues.php?tab=slots') ?>">Venues &amp; Match Slots</a>.</p>
 
             <?php if ($options): ?>
                 <h3 class="form-sec mt-4"><span class="rs-step">3</span>Pick a slot on <?= e(format_day($form['new_date'])) ?></h3>
@@ -338,10 +340,8 @@ require __DIR__ . '/../includes/header.php';
                         </ul>
                     </div>
                 <?php else: ?>
-                    <p class="rules-info mt-3 mb-0"><i class="bi bi-exclamation-circle"></i><span>No slot on this day fits the match. Choose another day, or add a slot for it in Venues &amp; Match Slots.</span></p>
+                    <p class="rules-info mt-3 mb-0"><i class="bi bi-exclamation-circle"></i><span>No slot on this day fits the match. Choose another day, or press Add slot.</span></p>
                 <?php endif; ?>
-            <?php elseif (is_post() && $form['new_date'] !== '' && !isset($errors['new_date'])): ?>
-                <div class="block-empty mt-3"><i class="bi bi-calendar-x"></i><p>There are no match slots on <?= e(format_date($form['new_date'])) ?>. Add slots for that day in <a href="<?= url('admin/venues.php?tab=slots') ?>">Venues &amp; Match Slots</a>, or choose another date.</p></div>
             <?php endif; ?>
         </div>
     </div>

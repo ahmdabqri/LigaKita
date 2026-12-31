@@ -719,8 +719,9 @@ a.nav-link .tab-count { text-decoration: none; }
 .rs-reasons label { font-weight: 500; }
 .rs-reasons.has-error label { border-color: #f1b0b7; }
 .day-strip button.day-chip { font: inherit; cursor: pointer; }
-.rs-date { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
-.rs-date .form-control { width: 12rem; }
+.day-chip.day-add { justify-content: center; gap: .25rem; border-style: dashed; color: var(--lk-green-dark); text-decoration: none; }
+.day-chip.day-add .bi { font-size: 1.5rem; line-height: 1; }
+.day-chip.day-add:hover { border-color: var(--lk-green); background: #f3faf5; }
 .rs-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .75rem; }
 .rs-slot { position: relative; display: flex; flex-direction: column; gap: .2rem; padding: .85rem 1rem; border: 1px solid var(--lk-border); border-radius: 12px; background: #fff; cursor: pointer; }
 .rs-slot-time { font-family: var(--cond); font-weight: 700; font-size: 1.5rem; line-height: 1; }
