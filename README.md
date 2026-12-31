@@ -166,8 +166,8 @@ The schema `database/ligakita.sql` notes which data store (D1 to D7) and module 
    or home and away can be swapped, before pressing **Publish Fixtures**.
    Publishing saves the matches with status "scheduled". After that, the groups can no longer be changed.
 4. In the published list, **Postpone / Reschedule** opens lk_5002. It shows the free slots on a new date and runs
-   the clash check for each one, refuses past dates, saves the reason and can e-mail both team managers.
-   E-mail needs a mail server. On XAMPP without one, the page says so, and the managers should be told by phone or WhatsApp.
+   the clash check for each one, refuses past dates, saves the reason and tells the admin to inform both team managers (phone or WhatsApp).
+   The new date also shows on the managers' Fixtures & Results page. (E-mail notification is not part of the system.)
 5. The knockout matches keep these place names ("Winner Group A", "Winner of match N") until the group results
    are entered and Module 7.0 puts the qualified teams in.
 

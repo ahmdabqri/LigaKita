@@ -12,7 +12,8 @@
  *                      clash check for each one.
  *   3. SAVE NEW DATE : refuses if any check fails; otherwise moves the match
  *                      to the chosen slot, sets status "scheduled", saves the
- *                      reason and e-mails both team managers if ticked.
+ *                      reason. The admin tells both team managers (phone or
+ *                      WhatsApp); the new date shows on their Fixtures page.
  *
  *  Sections in this file (search for the letter, e.g. "[D2]"):
  *   [A] Load the match         [E] Postponed match card
@@ -32,7 +33,7 @@ require_login('admin');
 $id = (int) ($_GET['match'] ?? $_POST['match'] ?? 0);
 $s = $pdo->prepare('SELECT m.*, k.name AS cat_name, k.competition_id, c.name AS comp_name, c.format AS comp_format, c.start_date, c.end_date,
                            s.slot_date, s.kickoff, v.name AS venue, g.group_name,
-                           h.team_name AS home_name, a.team_name AS away_name, h.logo_path AS home_logo, a.logo_path AS away_logo, h.manager_id AS home_mgr, a.manager_id AS away_mgr
+                           h.team_name AS home_name, a.team_name AS away_name, h.logo_path AS home_logo, a.logo_path AS away_logo
                       FROM matches m
                       JOIN categories k ON k.category_id = m.category_id
                       JOIN competitions c ON c.competition_id = k.competition_id
@@ -127,35 +128,10 @@ function slot_options(PDO $pdo, array $match, array $rules, string $date, array 
     return $out;
 }
 
-/** Send the new date to both team managers. Returns a message saying what happened. */
-function notify_managers(PDO $pdo, array $match, array $slot, string $home, string $away, string $reason): string
-{
-    $s = $pdo->prepare('SELECT full_name, email FROM users WHERE user_id IN (?, ?)');
-    $s->execute([$match['home_mgr'] ?? 0, $match['away_mgr'] ?? 0]);
-    $sent = $missing = 0;
-    foreach ($s->fetchAll() as $u) {
-        if (!$u['email']) {
-            $missing++;
-            continue;
-        }
-        $body = "Dear {$u['full_name']},\n\nMatch {$match['match_no']} ({$match['cat_name']}), $home v $away, has a new date:\n"
-              . format_day($slot['slot_date']) . ', ' . format_kickoff($slot['kickoff']) . " at {$slot['venue']}.\n\nReason: $reason\n\n{$match['comp_name']} committee (LigaKita)";
-        // mail() needs a mail server. XAMPP has none until sendmail is set up, so failures are reported, not hidden.
-        if (@mail($u['email'], 'New match date: ' . $home . ' v ' . $away, $body)) {
-            $sent++;
-        }
-    }
-    if ($sent && !$missing) {
-        return ' Both team managers were e-mailed.';
-    }
-    return ' E-mail sent to ' . $sent . ' manager(s)' . ($missing ? ', ' . $missing . ' have no e-mail address' : '')
-         . '. Please also tell the managers by phone or WhatsApp.';
-}
-
 /* ----------------------------------------------------------------------------
  *  [D] Handle the buttons
  * ---------------------------------------------------------------------------- */
-$form = ['reason' => '', 'notes' => '', 'new_date' => '', 'slot_id' => '', 'notify' => '1'];
+$form = ['reason' => '', 'notes' => '', 'new_date' => '', 'slot_id' => ''];
 if ($match['postpone_reason']) {
     [$form['reason'], $form['notes']] = array_pad(explode(' | ', $match['postpone_reason'], 2), 2, '');
 }
@@ -173,7 +149,6 @@ if (is_post()) {
         $form['slot_id'] = '';
         $action = 'show';
     }
-    $form['notify'] = empty($_POST['notify']) ? '' : '1';
     if ($action !== 'show' && !in_array($form['reason'], REASONS, true)) {
         $errors['reason'] = 'Choose the reason for postponement.';
     }
@@ -219,9 +194,7 @@ if (is_post()) {
                 redirect('admin/reschedule.php?match=' . $id);
             }
             $msg = "Match {$match['match_no']} ($home v $away) moved to " . format_day($date) . ', ' . format_kickoff($chosen['slot']['kickoff']) . ' at ' . $chosen['slot']['venue'] . '.';
-            if ($form['notify']) {
-                $msg .= notify_managers($pdo, $match, $chosen['slot'], $home, $away, $form['reason']);
-            }
+            $msg .= ' Tell both team managers the new date; it is already on their Fixtures & Results page.';
             flash('success', $msg);
             redirect('admin/fixtures.php');
         }
@@ -374,10 +347,7 @@ require __DIR__ . '/../includes/header.php';
     </div>
 
     <div class="res-actions">
-        <div class="form-check form-switch mb-0 me-auto">
-            <input class="form-check-input" type="checkbox" role="switch" id="notify" name="notify" value="1" <?= $form['notify'] ? 'checked' : '' ?>>
-            <label class="form-check-label" for="notify">E-mail both team managers the new date</label>
-        </div>
+        <span class="rules-hint me-auto"><i class="bi bi-telephone me-1"></i>Tell both team managers the new date by phone or WhatsApp.</span>
         <a class="btn btn-outline-secondary" href="<?= url('admin/fixtures.php') ?>">Cancel</a>
         <?php if (!$postponed): ?>
             <button class="btn btn-outline-danger" name="action" value="postpone" onclick="return confirm('Postpone this match and free its slot?')"><i class="bi bi-pause-circle"></i> Postpone only</button>
