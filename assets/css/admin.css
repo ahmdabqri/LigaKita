@@ -530,6 +530,7 @@ a.nav-link .tab-count { text-decoration: none; }
     .fx-row .slot-match .sm-name { white-space: normal; }
 }
 
+/* [O] Reschedule match (admin/reschedule.php) is at the end of the file */
 /* [K] Match results list and Record Result form (admin/results.php, admin/record_result.php) */
 .res-row { grid-template-columns: 2.2rem 9.5rem minmax(0, 1fr) 7.5rem 8.5rem; }
 .fx-row.is-todo { --c: var(--gold); background: #fffdf3; }
@@ -706,3 +707,44 @@ a.nav-link .tab-count { text-decoration: none; }
     .rep-table-wrap, .rep-chart { border-radius: 0; }
 }
 .rep-body .report-table td:not(:last-child) { white-space: nowrap; }
+
+/* [O] Reschedule match (admin/reschedule.php) */
+.rs-pp { font-family: var(--cond); font-weight: 700; font-size: 3.4rem; line-height: 1; color: #fff; letter-spacing: .04em; }
+.rs-pp i { font-style: normal; color: #6f8a7d; margin: 0 .15rem; }
+.rs-when { display: flex; flex-direction: column; align-items: center; line-height: 1.05; }
+.rs-when b { font-family: var(--cond); font-size: 2.6rem; color: #fff; }
+.rs-when span { font-size: .85rem; color: #b9c7c0; margin-top: .25rem; }
+.rs-board .sb-note { margin-top: .5rem; }
+.rs-step { display: inline-flex; align-items: center; justify-content: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--ink); color: var(--gold); font-size: .9rem; margin-right: .55rem; }
+.rs-reasons label { font-weight: 500; }
+.rs-reasons.has-error label { border-color: #f1b0b7; }
+.day-strip button.day-chip { font: inherit; cursor: pointer; }
+.rs-date { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.rs-date .form-control { width: 12rem; }
+.rs-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .75rem; }
+.rs-slot { position: relative; display: flex; flex-direction: column; gap: .2rem; padding: .85rem 1rem; border: 1px solid var(--lk-border); border-radius: 12px; background: #fff; cursor: pointer; }
+.rs-slot-time { font-family: var(--cond); font-weight: 700; font-size: 1.5rem; line-height: 1; }
+.rs-slot-venue { font-size: .85rem; color: var(--bs-secondary-color); }
+.rs-slot-venue .bi { margin-right: .3rem; }
+.rs-fit { margin-top: .35rem; font-size: .8rem; font-weight: 600; color: var(--lk-green-dark); }
+.rs-slot.is-ok:hover { border-color: #b9c6bf; }
+.rs-slot.is-bad { cursor: not-allowed; background: #f8f9f9; }
+.rs-slot.is-bad .rs-slot-time { color: #9aa49f; }
+.rs-why { margin: .4rem 0 0; padding-left: 1rem; font-size: .78rem; color: #b02a37; }
+.rs-slot:has(input:checked) { border-color: var(--lk-green); background: #f3faf5; box-shadow: 0 0 0 1px var(--lk-green); }
+.rs-slot:has(input:checked) .fmt-tick { opacity: 1; }
+.rs-slot:has(input:focus-visible) { outline: 3px solid rgba(242, 194, 48, .6); outline-offset: 2px; }
+.rs-check { margin-top: 1rem; background: var(--ink); color: #dfe7e2; border-radius: 12px; padding: .85rem 1.1rem; }
+.rs-check-title { display: block; font-family: var(--cond); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--gold); margin-bottom: .4rem; }
+.rs-check li { display: flex; gap: .5rem; font-size: .88rem; padding: .15rem 0; }
+.rs-check li.ok .bi { color: #6fd39a; }
+.rs-check li.bad .bi { color: #ff8a8a; }
+@media (max-width: 767.98px) {
+    .rs-pp { font-size: 2.4rem; }
+    .rs-when b { font-size: 1.9rem; }
+    .rs-slots { grid-template-columns: 1fr; }
+    .rs-board .sb-centre { min-width: 0; }
+    .rs-board .sb-note { font-size: .62rem; letter-spacing: .05em; white-space: normal; }
+    .rs-board .sb-team span { overflow-wrap: anywhere; }
+}
+
