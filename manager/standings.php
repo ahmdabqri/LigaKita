@@ -108,7 +108,7 @@ $table = function (array $g, bool $full) use ($league, $qualifyIds, $teamId, $q,
                     <th class="text-center">GD</th><th class="text-center">Pts</th><?php if ($full): ?><th class="d-none d-sm-table-cell" title="Last <?= FORM_MATCHES ?> matches, latest on the right">Form</th><?php endif; ?></tr></thead>
                 <tbody>
                 <?php foreach (array_values($g['rows']) as $i => $r):
-                    $cls = trim((in_array($r['team_id'], $qualifyIds, true) ? 'st-q ' : '') . ($r['team_id'] === $teamId ? 'st-me ' : '') . ($q && !$league && $r['pos'] === $q ? 'st-line' : '')); ?>
+                    $cls = trim((in_array($r['team_id'], $qualifyIds, true) ? 'st-q ' : '') . ($league && $r['pos'] === 1 ? 'is-first ' : '') . ($r['team_id'] === $teamId ? 'st-me ' : '') . ($q && !$league && $r['pos'] === $q ? 'st-line' : '')); ?>
                     <tr class="<?= $cls ?>">
                         <td class="text-center"><span class="st-pos"><?= $r['pos'] ?></span></td>
                         <td class="st-team"><?= team_crest($r['team_name'], $logos[$r['team_id']] ?? null) ?><span><?= e($r['team_name']) ?><?= $r['team_id'] === $teamId ? ' <small class="st-you">You</small>' : '' ?><?= $r['so'] !== null ? ' <small class="text-secondary" title="Placed by a penalty shoot-out">(shoot-out ' . $r['so'] . ')</small>' : '' ?></span></td>

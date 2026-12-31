@@ -256,9 +256,10 @@ function render_group_tables(array $standings, array $comp, ?array $rules, int $
                             <th class="text-end">GD</th><th class="text-end">Pts</th><th class="pe-3 form-head" title="Last <?= FORM_MATCHES ?> matches, latest on the right">Form</th></tr></thead>
                         <tbody>
                         <?php foreach ($g['rows'] as $r):
-                            $qualifies = in_array($r['team_id'], $qualifyIds, true); ?>
-                            <tr class="<?= $qualifies ? 'qualify-row' : '' ?> <?= $r['team_id'] === $highlight ? 'fw-bold' : '' ?>">
-                                <td class="ps-3"><?= $r['pos'] ?></td>
+                            $qualifies = in_array($r['team_id'], $qualifyIds, true);
+                            $first = $comp['format'] === 'league' && $r['pos'] === 1;   // league leader: gold row ?>
+                            <tr class="<?= $qualifies ? 'qualify-row' : '' ?> <?= $first ? 'is-first' : '' ?> <?= $r['team_id'] === $highlight ? 'fw-bold' : '' ?>">
+                                <td class="ps-3"><?= $first ? '<span class="lead-pos" title="Top of the table">1</span>' : $r['pos'] ?></td>
                                 <td><?= e($r['team_name']) ?><?= $r['so'] !== null ? ' <span class="small text-muted" title="Placed by a penalty shoot-out">(shoot-out ' . $r['so'] . ')</span>' : '' ?></td>
                                 <td class="text-end"><?= $r['p'] ?></td>
                                 <?php if (!$compact): ?><td class="text-end"><?= $r['w'] ?></td><td class="text-end"><?= $r['d'] ?></td><td class="text-end"><?= $r['l'] ?></td><td class="text-end"><?= $r['gf'] ?></td><td class="text-end"><?= $r['ga'] ?></td><?php endif; ?>
