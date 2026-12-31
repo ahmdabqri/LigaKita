@@ -81,6 +81,9 @@ if ($comp && $cat) {
             $blocked['knockout'] = "$qualifiers qualifiers is more than the largest bracket (16 teams).";
         } elseif ($hasKoMatches) {
             $blocked['knockout'] = 'The knockout bracket is already published.';
+        } elseif ($comp['format'] === 'group_knockout' && $qualifiers !== (int) ($rules['ko_teams'] ?? 0)) {
+            $blocked['knockout'] = 'Competition Rules say the knockout starts at the ' . strtolower(KO_START[(int) $rules['ko_teams']] ?? '?') . ' (' . (int) $rules['ko_teams']
+                . " teams), but the groups and qualification rules give $qualifiers. Change the rules or the groups first.";
         }
     }
 }

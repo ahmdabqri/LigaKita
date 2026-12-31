@@ -92,6 +92,7 @@ CREATE TABLE `competition_rules` (
   `tiebreak_order` VARCHAR(50) NOT NULL COMMENT 'Tie-break criteria in order of use',
   `qualify_per_group` TINYINT(1) NOT NULL COMMENT 'Teams that qualify from each group',
   `best_thirds` TINYINT(1) NOT NULL COMMENT 'Best third-placed teams that also qualify',
+  `ko_teams` TINYINT(2) NOT NULL DEFAULT 8 COMMENT 'Teams in the first knockout round after the groups: 16, 8 or 4',
   `ko_draw_rule` ENUM('et_pens', 'pens') NOT NULL COMMENT 'How a drawn knockout match is decided',
   `yellow_limit` TINYINT(1) NOT NULL COMMENT 'Yellow cards that lead to a ban',
   `red_ban` TINYINT(1) NOT NULL COMMENT 'Matches banned for a red card',

@@ -133,6 +133,19 @@ const FORMATS = [
 /** Choices for the maximum number of teams of a category (categories.max_teams). */
 const MAX_TEAMS = [8, 12, 16, 32];
 
+/** [number of groups, teams in the smallest group] of a category (0, 0 before the draw). */
+function group_shape(PDO $pdo, int $catId): array
+{
+    $s = $pdo->prepare('SELECT COUNT(*) AS n, COALESCE(MIN(c), 0) AS m FROM (SELECT g.group_id, COUNT(gt.team_id) AS c FROM `groups` g
+                          LEFT JOIN group_teams gt ON gt.group_id = g.group_id WHERE g.category_id = ? GROUP BY g.group_id) x');
+    $s->execute([$catId]);
+    $r = $s->fetch();
+    return [(int) $r['n'], (int) $r['m']];
+}
+
+/** Round the knockout stage starts at after the groups (competition_rules.ko_teams): teams => round name. */
+const KO_START = [16 => 'Round of 16', 8 => 'Quarter-final', 4 => 'Semi-final'];
+
 const TIEBREAKS = [
     'GD' => 'Goal difference',
     'GF' => 'Goals scored',

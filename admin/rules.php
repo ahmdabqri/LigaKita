@@ -11,6 +11,9 @@
  *  The form has three tabs. Only the rules that the competition format
  *  uses are shown: a league has no qualification (top of the table is
  *  champion), a knockout competition has no points or tie-breaks.
+ *  Group stage + knockout: the admin picks the round the knockout starts at
+ *  (ko_teams 16 / 8 / 4) and the qualifiers must fill it exactly, so there
+ *  are no byes after the groups (checked again on Fixtures & Brackets).
  *
  *  Sections in this file (search for the letter, e.g. "[B]"):
  *   [A] Default rules, the saved rules and the rules the format uses
@@ -33,11 +36,11 @@ $format = $comp['format'] ?? 'group_knockout';
 $usesTable = $format !== 'knockout';           // points and tie-breaks (league table or group tables)
 $usesGroups = $format === 'group_knockout';    // qualification from groups, clear yellows after group stage
 $usesKo = $format !== 'league';                // a drawn knockout match
-$defaults = ['pts_win' => 3, 'pts_draw' => 1, 'pts_loss' => 0, 'tiebreak_order' => 'GD,GF,H2H,FP', 'qualify_per_group' => $usesGroups ? 2 : 0, 'best_thirds' => 0,
+$defaults = ['pts_win' => 3, 'pts_draw' => 1, 'pts_loss' => 0, 'tiebreak_order' => 'GD,GF,H2H,FP', 'qualify_per_group' => $usesGroups ? 2 : 0, 'best_thirds' => 0, 'ko_teams' => 8,
     'ko_draw_rule' => 'et_pens', 'yellow_limit' => 2, 'red_ban' => 1, 'clear_yellows' => 0, 'max_per_day' => 1, 'min_rest' => 0];
 $tabs = ['points' => ['Points & tie-breaks', 'bi-list-ol'], 'qualification' => ['Qualification', 'bi-diagram-3'], 'discipline' => ['Discipline & scheduling', 'bi-shield-exclamation']];
 $tabOf = ['pts_win' => 'points', 'pts_draw' => 'points', 'pts_loss' => 'points', 'tiebreak_order' => 'points', 'qualify_per_group' => 'qualification',
-    'best_thirds' => 'qualification', 'yellow_limit' => 'discipline', 'red_ban' => 'discipline', 'max_per_day' => 'discipline', 'min_rest' => 'discipline'];
+    'best_thirds' => 'qualification', 'ko_teams' => 'qualification', 'yellow_limit' => 'discipline', 'red_ban' => 'discipline', 'max_per_day' => 'discipline', 'min_rest' => 'discipline'];
 $tab = isset($tabs[$_REQUEST['tab'] ?? '']) ? $_REQUEST['tab'] : 'points';
 $form = $defaults;
 $errors = [];
@@ -86,8 +89,28 @@ if ($cat && is_post()) {
     }
 
     if ($usesGroups) {
-        $int('qualify_per_group', 1, 4);
-        $int('best_thirds', 0, 8);
+        $q = $int('qualify_per_group', 1, 4);
+        $b = $int('best_thirds', 0, 8);
+        $form['ko_teams'] = isset(KO_START[(int) ($_POST['ko_teams'] ?? 0)]) ? (int) $_POST['ko_teams'] : 0;
+        if (!$form['ko_teams']) {
+            $errors['ko_teams'] = 'Choose the round the knockout stage starts at.';
+        } elseif (!isset($errors['qualify_per_group']) && !isset($errors['best_thirds'])) {
+            // The qualifiers must fill the first knockout round exactly (no byes after a group stage).
+            [$nG, $minSize] = group_shape($pdo, (int) $cat['category_id']);
+            $round = strtolower(KO_START[$form['ko_teams']]);
+            if ($nG && $q > $minSize) {
+                $errors['qualify_per_group'] = "The smallest group has $minSize teams, so at most $minSize can qualify from each group.";
+            } elseif ($nG && $b > $nG) {
+                $errors['best_thirds'] = "There are $nG groups, so there are only $nG third-placed teams.";
+            } elseif ($nG && $b > 0 && $q + 1 > $minSize) {
+                $errors['best_thirds'] = 'Every team of the smallest group already qualifies, so there is no next-placed team to add.';
+            } elseif ($nG && $nG * $q + $b !== $form['ko_teams']) {
+                $errors['ko_teams'] = "The $round needs {$form['ko_teams']} teams, but $nG groups × $q" . ($b ? " + $b best third" . ($b === 1 ? '' : 's') : '')
+                    . ' = ' . ($nG * $q + $b) . '. Change the teams per group or the best third-placed teams so they add up to ' . $form['ko_teams'] . '.';
+            } elseif (!$nG && $q + $b > $form['ko_teams']) {
+                $errors['ko_teams'] = "The $round has only {$form['ko_teams']} places, fewer than the teams you let through from one group.";
+            }
+        }
         $form['clear_yellows'] = isset($_POST['clear_yellows']) ? 1 : 0;
     } else {
         // League: nobody qualifies, the top of the table is champion. Knockout: every approved team is in the draw.
@@ -102,7 +125,7 @@ if ($cat && is_post()) {
     $int('min_rest', 0, 240);
 
     if (!$errors) {
-        $cols = ['pts_win', 'pts_draw', 'pts_loss', 'tiebreak_order', 'qualify_per_group', 'best_thirds', 'ko_draw_rule', 'yellow_limit', 'red_ban', 'clear_yellows', 'max_per_day', 'min_rest'];
+        $cols = ['pts_win', 'pts_draw', 'pts_loss', 'tiebreak_order', 'qualify_per_group', 'best_thirds', 'ko_teams', 'ko_draw_rule', 'yellow_limit', 'red_ban', 'clear_yellows', 'max_per_day', 'min_rest'];
         $values = array_map(fn ($c) => $form[$c], $cols);
         if ($saved) {
             $set = implode(', ', array_map(fn ($c) => "$c = ?", $cols));
@@ -123,12 +146,7 @@ $errTabs ??= [];
 
 $order = $form['tiebreak_order'] !== '' ? explode(',', $form['tiebreak_order']) : [];
 $unused = array_diff(array_keys(TIEBREAKS), $order);
-$nGroups = 0;
-if ($cat) {
-    $s = $pdo->prepare('SELECT COUNT(*) FROM `groups` WHERE category_id = ?');
-    $s->execute([$cat['category_id']]);
-    $nGroups = (int) $s->fetchColumn();
-}
+[$nGroups, $minSize] = $cat ? group_shape($pdo, (int) $cat['category_id']) : [0, 0];
 
 // Categories of the competition with a mark for the ones whose rules are saved (category switch).
 $catList = [];
@@ -239,7 +257,22 @@ function num(string $name, string $label, array $form, array $errors, int $min, 
                     <p class="rules-info"><i class="bi bi-info-circle"></i><span><strong>This competition is a league.</strong> Every team plays every other team once and the team at the top of the league table is the champion.
                         There is no knockout stage, so no team qualifies and there is nothing to set here.</span></p>
                 <?php else: ?>
-                    <div class="row g-4">
+                    <?php if ($usesGroups): ?>
+                        <h3 class="form-sec"><i class="bi bi-flag"></i>Knockout starts at</h3>
+                        <div class="rule-grid rule-grid-3 ko-start <?= isset($errors['ko_teams']) ? 'has-error' : '' ?>" role="radiogroup" aria-label="Knockout starts at">
+                            <?php foreach (KO_START as $n => $label): ?>
+                                <label class="fmt-card">
+                                    <input class="visually-hidden" type="radio" name="ko_teams" value="<?= $n ?>" <?= (int) $form['ko_teams'] === $n ? 'checked' : '' ?>>
+                                    <span class="fmt-icon ko-n"><?= $n ?></span>
+                                    <strong><?= e($label) ?></strong>
+                                    <small><?= $n ?> teams go through from the groups.</small>
+                                    <i class="bi bi-check-circle-fill fmt-tick" aria-hidden="true"></i>
+                                </label>
+                            <?php endforeach; ?>
+                        </div>
+                        <?= isset($errors['ko_teams']) ? '<div class="invalid-feedback d-block">' . e($errors['ko_teams']) . '</div>' : '' ?>
+                    <?php endif; ?>
+                    <div class="row g-4 <?= $usesGroups ? 'mt-1' : '' ?>">
                         <div class="col-xl-6">
                             <?php if ($usesGroups): ?>
                                 <h3 class="form-sec"><i class="bi bi-grid-3x2-gap"></i>From the groups</h3>
@@ -247,7 +280,7 @@ function num(string $name, string $label, array $form, array $errors, int $min, 
                                     <?php num('qualify_per_group', 'Teams qualifying per group', $form, $errors, 1, 4); ?>
                                     <?php num('best_thirds', 'Best third-placed teams', $form, $errors, 0, 8); ?>
                                 </div>
-                                <?php if ($nGroups): ?><p class="qual-total" id="qual-summary"></p><?php endif; ?>
+                                <p class="qual-total" id="qual-summary"></p>
                             <?php else: ?>
                                 <h3 class="form-sec"><i class="bi bi-diagram-3"></i>Who plays</h3>
                                 <p class="rules-info"><i class="bi bi-info-circle"></i><span><strong>This competition is a knockout.</strong> Every approved team goes into the draw, so there is no qualification to set. Only the way a drawn match is settled is needed.</span></p>
@@ -346,9 +379,22 @@ function num(string $name, string $label, array $form, array $errors, int $min, 
         if (!el) return;
         const q = +document.getElementById('qualify_per_group').value || 0;
         const b = +document.getElementById('best_thirds').value || 0;
-        el.innerHTML = `<b>${N_GROUPS * q + b}</b><span>teams in the knockout stage: ${N_GROUPS} groups × ${q}${b ? ' + ' + b + ' best third' + (b === 1 ? '' : 's') : ''}</span>`;
+        const need = +(document.querySelector('[name=ko_teams]:checked')?.value || 0);
+        const thirds = b ? ' + ' + b + ' best third' + (b === 1 ? '' : 's') : '';
+        if (!N_GROUPS) {
+            // Groups not drawn yet: say what the draw must give.
+            el.className = 'qual-total';
+            el.innerHTML = `<b>${need || '?'}</b><span>teams needed. The groups are not drawn yet: draw them so that groups × ${q}${thirds} = ${need || 'the teams needed'}.</span>`;
+            return;
+        }
+        const total = N_GROUPS * q + b, ok = total === need;
+        el.className = 'qual-total ' + (ok ? 'is-ok' : 'is-off');
+        el.innerHTML = `<b>${total}${need ? '<small>/' + need + '</small>' : ''}</b><span>teams in the knockout stage: ${N_GROUPS} groups × ${q}${thirds}`
+            + (need ? (ok ? ' <i class="bi bi-check-circle-fill"></i>' : ` · the ${KO_NAMES[need].toLowerCase()} needs ${need}, ${total < need ? 'add ' + (need - total) : 'remove ' + (total - need)}`) : '') + '</span>';
     }
+    const KO_NAMES = <?= json_encode(KO_START) ?>;
     ['qualify_per_group', 'best_thirds'].forEach(id => document.getElementById(id)?.addEventListener('input', qualSummary));
+    document.querySelectorAll('[name=ko_teams]').forEach(r => r.addEventListener('change', qualSummary));
     qualSummary();
 </script>
 <?php endif; ?>
