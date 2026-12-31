@@ -71,15 +71,8 @@ if ($cat && is_post()) {
     };
     // A rule the format does not use is not on the form; it keeps its saved (or default) value.
     if ($usesTable) {
-        $win = $int('pts_win', 0, 9);
-        $draw = $int('pts_draw', 0, 9);
-        $loss = $int('pts_loss', 0, 9);
-        if (empty($errors['pts_win']) && empty($errors['pts_draw']) && $win <= $draw) {
-            $errors['pts_win'] = 'Points for a win must be more than for a draw.';
-        }
-        if (empty($errors['pts_draw']) && empty($errors['pts_loss']) && $draw < $loss) {
-            $errors['pts_draw'] = 'Points for a draw cannot be less than for a loss.';
-        }
+        // Points are fixed by the system (supervisor's decision): win 3, draw 1, loss 0.
+        [$form['pts_win'], $form['pts_draw'], $form['pts_loss']] = [3, 1, 0];
 
         $order = array_values(array_filter(explode(',', input('tiebreak_order')), fn ($c) => isset(TIEBREAKS[$c])));
         if (!$order || count($order) !== count(array_unique($order))) {
@@ -228,10 +221,14 @@ function num(string $name, string $label, array $form, array $errors, int $min, 
                         <div class="col-xl-5">
                             <h3 class="form-sec"><i class="bi bi-123"></i>Points</h3>
                             <div class="rule-grid rule-grid-3">
-                                <?php num('pts_win', 'For a win', $form, $errors, 0, 9, '<span class="form-badge bg-success">W</span>'); ?>
-                                <?php num('pts_draw', 'For a draw', $form, $errors, 0, 9, '<span class="form-badge bg-secondary">D</span>'); ?>
-                                <?php num('pts_loss', 'For a loss', $form, $errors, 0, 9, '<span class="form-badge bg-danger">L</span>'); ?>
+                                <?php foreach ([['W', 'bg-success', 'For a win', 3], ['D', 'bg-secondary', 'For a draw', 1], ['L', 'bg-danger', 'For a loss', 0]] as [$b, $bg, $label, $pts]): ?>
+                                    <div class="rule-box rule-fixed">
+                                        <span class="rule-label"><span class="form-badge <?= $bg ?>"><?= $b ?></span><?= $label ?></span>
+                                        <b class="rule-pts"><?= $pts ?></b>
+                                    </div>
+                                <?php endforeach; ?>
                             </div>
+                            <p class="rules-hint mt-2 mb-0"><i class="bi bi-lock me-1"></i>Points are fixed for every competition: win 3, draw 1, loss 0.</p>
                         </div>
                         <div class="col-xl-7">
                             <h3 class="form-sec"><i class="bi bi-sort-down"></i>Tie-break order</h3>

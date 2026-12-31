@@ -243,7 +243,8 @@ function squad_status(PDO $pdo, array $team): array
             SUM(e.event_type = 'goal') AS goals,
             SUM(e.event_type = 'yellow') AS yellows,
             SUM(e.event_type = 'red') AS reds,
-            (SELECT s.reason FROM suspensions s WHERE s.team_player_id = tp.team_player_id AND s.status = 'active' ORDER BY s.suspension_id DESC LIMIT 1) AS active_ban
+            (SELECT s.reason FROM suspensions s WHERE s.team_player_id = tp.team_player_id AND s.status = 'active' ORDER BY s.suspension_id DESC LIMIT 1) AS active_ban,
+            (SELECT CONCAT(s.reason, ':', s.matches_banned) FROM suspensions s WHERE s.team_player_id = tp.team_player_id AND s.status = 'served' ORDER BY s.suspension_id DESC LIMIT 1) AS served_ban
           FROM team_players tp
           JOIN players p ON p.player_id = tp.player_id
      LEFT JOIN match_events e ON e.team_player_id = tp.team_player_id
@@ -268,6 +269,11 @@ function squad_status(PDO $pdo, array $team): array
     }
     foreach ($players as &$p) {
         $p['note'] = $p['state'] === 'Suspended' ? ($p['active_ban'] === 'red_card' ? 'Red card' : 'Reached ' . $limit . ' yellow cards') : '';
+        if ($p['state'] !== 'Suspended' && $p['served_ban']) {
+            // A ban already served: say so, so a red card next to "Eligible" is not mistaken for an error.
+            [$why, $n] = explode(':', $p['served_ban']);
+            $p['note'] = ($why === 'red_card' ? 'Red card' : 'Yellow card') . ' ban served (' . $n . ' match' . ($n == 1 ? '' : 'es') . ')';
+        }
         if ($maxGoals > 0 && (int) $p['goals'] === $maxGoals) {
             $p['note'] = trim($p['note'] . ' Team top scorer');
         }

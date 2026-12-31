@@ -100,13 +100,15 @@ if (is_post()) {
 
     if ($action === 'delete_venue') {
         $id = (int) ($_POST['id'] ?? 0);
-        $stmt = $pdo->prepare('SELECT COUNT(*) FROM match_slots WHERE venue_id = ?');
+        // A venue can go while none of its slots holds a match; its free slots are deleted with it.
+        $stmt = $pdo->prepare('SELECT COUNT(*) FROM match_slots s JOIN matches m ON m.slot_id = s.slot_id WHERE s.venue_id = ?');
         $stmt->execute([$id]);
         if ($stmt->fetchColumn() > 0) {
-            flash('danger', 'This venue has match slots. Delete its slots first.');
+            flash('danger', 'This venue has slots booked by matches, so it cannot be deleted.');
         } else {
+            $pdo->prepare('DELETE FROM match_slots WHERE venue_id = ?')->execute([$id]);
             $pdo->prepare('DELETE FROM venues WHERE venue_id = ?')->execute([$id]);
-            flash('success', 'Venue deleted.');
+            flash('success', 'Venue and its free slots deleted.');
         }
         redirect('admin/venues.php?tab=venues');
     }
@@ -205,7 +207,8 @@ if (is_post()) {
 /* ----------------------------------------------------------------------------
  *  [C] Data for the page and the open tab
  * ---------------------------------------------------------------------------- */
-$venues = $pdo->query('SELECT v.*, (SELECT COUNT(*) FROM match_slots s WHERE s.venue_id = v.venue_id) AS n_slot
+$venues = $pdo->query('SELECT v.*, (SELECT COUNT(*) FROM match_slots s WHERE s.venue_id = v.venue_id) AS n_slot,
+                              (SELECT COUNT(*) FROM match_slots s JOIN matches m ON m.slot_id = s.slot_id WHERE s.venue_id = v.venue_id) AS n_booked
                          FROM venues v ORDER BY v.name')->fetchAll();
 
 $days = $slots = [];
@@ -309,15 +312,15 @@ require __DIR__ . '/../includes/header.php';
                     <span class="venue-slots"><b><?= $v['n_slot'] ?></b> slot<?= $v['n_slot'] == 1 ? '' : 's' ?></span>
                     <div class="venue-actions">
                         <a class="btn btn-sm btn-outline-secondary" href="?edit_venue=<?= $v['venue_id'] ?>#venue-form" aria-label="Edit <?= e($v['name']) ?>"><i class="bi bi-pencil"></i></a>
-                        <form method="post" class="d-inline" onsubmit="return confirm('Delete this venue?')">
+                        <?php if (!$v['n_booked']): ?><form method="post" class="d-inline" onsubmit="return confirm('Delete this venue?')">
                             <?= csrf_field() ?><input type="hidden" name="action" value="delete_venue"><input type="hidden" name="id" value="<?= $v['venue_id'] ?>">
-                            <button class="btn btn-sm btn-outline-danger" <?= $v['n_slot'] ? 'disabled title="Delete its slots first"' : 'title="Delete this venue"' ?> aria-label="Delete"><i class="bi bi-trash"></i></button>
-                        </form>
+                            <button class="btn btn-sm btn-outline-danger" title="Delete this venue<?= $v['n_slot'] ? ' and its free slots' : '' ?>" aria-label="Delete"><i class="bi bi-trash"></i></button>
+                        </form><?php endif; ?>
                     </div>
                 </article>
             <?php endforeach; ?>
         </div>
-        <p class="comp-note mt-2"><i class="bi bi-info-circle"></i><span>Venues are shared by all competitions. A venue with match slots cannot be deleted.</span></p>
+        <p class="comp-note mt-2"><i class="bi bi-info-circle"></i><span>Venues are shared by all competitions. A venue can be deleted while none of its slots is booked by a match; its free slots are deleted with it.</span></p>
     <?php endif; ?>
 
     <!-- ===== [D] Venues tab: venue form (under the cards) ===== -->

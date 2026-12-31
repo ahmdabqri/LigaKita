@@ -35,7 +35,7 @@ example, `benutfc_mgr` then also has **Benut FC (U15, 2025)** and **Benut FC (OP
 | 2.0 | Competition Rules | Win 3 / draw 1 / loss 0; tie-breaks GD, GF, H2H, FP; top 2 of each group + 2 best 3rd places; extra time then penalties; ban after 2 yellows; red card = 1 match |
 | 2.0 | Groups | A: Pontian United, Jeram Batu FC, Sanglang FC, Kukup FC. B: Benut FC, Rimba Terjun FC, Pekan Nanas FC, Penerok FC. C: Air Baloi FC, Serkat United, Rambah Rovers, Ayer Masin FC |
 | 3.0 | Venues & Match Slots | 3 venues; group days 08/11, 15/11, 22/11 (6 slots each), a Wednesday 19/11 slot used for a rescheduled match, QF 29/11, SF 06/12, final 13/12 |
-| 4.0 | Registrations | 12 approved teams with 14 players each. **Rejected** tab: Kukup FC B ("Only 9 players were registered; the minimum squad is 11"). Benut FC has one rejected player, No. 15, born 2009 (over age) |
+| 4.0 | Registrations | 12 approved teams with 14 players each. **Rejected** tab: Kukup FC B ("Only 9 players were registered; the minimum squad is 11"). |
 | 5.0 | Fixtures & Brackets | 18 group matches and 7 knockout matches. Match 7 (Sanglang FC v Pontian United) was moved from 15/11 to Wednesday 19/11, 4:30 pm |
 | 6.0 | Match Results | All 25 results: 57 goals (one own goal), 30 yellow cards, 1 red card. Examples below |
 | 6.0 | Squad Status (manager) | Ayer Masin FC: the red card player served the 1-match ban |

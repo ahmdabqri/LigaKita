@@ -21,18 +21,24 @@ require_login('admin');
 handle_context_switch($pdo);
 
 /* ----------------------------------------------------------------------------
- *  [A] Delete a competition (only when it has no categories)
+ *  [A] Delete a competition: only an upcoming competition that no team has
+ *      registered in yet (supervisor's rule). Its categories, rules, empty
+ *      groups and match slots go with it.
  * ---------------------------------------------------------------------------- */
 if (is_post() && ($_POST['action'] ?? '') === 'delete') {
     check_csrf();
     $id = (int) ($_POST['id'] ?? 0);
-    $stmt = $pdo->prepare('SELECT COUNT(*) FROM categories WHERE competition_id = ?');
-    $stmt->execute([$id]);
-    if ($stmt->fetchColumn() > 0) {
-        flash('danger', 'This competition has categories. Delete its categories first.');
+    if (!competition_deletable($pdo, $id)) {
+        flash('danger', 'Only an upcoming competition with no registered teams can be deleted.');
     } else {
+        $pdo->beginTransaction();
+        $pdo->prepare('DELETE r FROM competition_rules r JOIN categories k ON k.category_id = r.category_id WHERE k.competition_id = ?')->execute([$id]);
+        $pdo->prepare('DELETE g FROM `groups` g JOIN categories k ON k.category_id = g.category_id WHERE k.competition_id = ?')->execute([$id]);
+        $pdo->prepare('DELETE FROM categories WHERE competition_id = ?')->execute([$id]);
         $pdo->prepare('DELETE FROM match_slots WHERE competition_id = ?')->execute([$id]);
         $pdo->prepare('DELETE FROM competitions WHERE competition_id = ?')->execute([$id]);
+        $pdo->commit();
+        unset($_SESSION['ctx_comp'], $_SESSION['ctx_cat']);
         flash('success', 'Competition deleted.');
     }
     redirect('admin/competitions.php');
@@ -144,12 +150,15 @@ require __DIR__ . '/../includes/header.php';
                     <a class="btn btn-sm btn-gold" href="?ctx_comp=<?= $cid ?><?= $show !== 'all' ? '&show=' . e($show) : '' ?>" title="Make this the selected competition">Select</a>
                 <?php endif; ?>
                 <a class="btn btn-sm btn-outline-secondary ms-auto" href="<?= url('admin/competition_form.php?id=' . $cid) ?>"><i class="bi bi-pencil"></i> Edit</a>
-                <form method="post" class="d-inline" onsubmit="return confirm('Delete this competition?')">
+                <?php if (competition_deletable($pdo, $cid)): ?>
+                <form method="post" class="d-inline" onsubmit="return confirm('Delete this competition with its categories, rules and match slots?')">
                     <?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= $cid ?>">
-                    <button class="btn btn-sm btn-outline-danger" <?= $card['cats'] ? 'disabled title="Delete its categories first"' : 'title="Delete this competition"' ?> aria-label="Delete"><i class="bi bi-trash"></i></button>
+                    <button class="btn btn-sm btn-outline-danger" title="Delete this competition" aria-label="Delete"><i class="bi bi-trash"></i></button>
                 </form>
+                <?php endif; ?>
             </div>
         </article>
     <?php endforeach; ?>
 </div>
+<p class="comp-note mt-2"><i class="bi bi-info-circle"></i><span>Only an upcoming competition that no team has registered in yet can be deleted.</span></p>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

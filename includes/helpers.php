@@ -133,6 +133,15 @@ const FORMATS = [
 /** Choices for the maximum number of teams of a category (categories.max_teams). */
 const MAX_TEAMS = [8, 12, 16, 32];
 
+/** Supervisor's rule: a competition can be deleted only while it is upcoming and no team has registered in it. */
+function competition_deletable(PDO $pdo, int $competitionId): bool
+{
+    $s = $pdo->prepare("SELECT c.status = 'upcoming' AND NOT EXISTS (SELECT 1 FROM teams t JOIN categories k ON k.category_id = t.category_id WHERE k.competition_id = c.competition_id)
+                          FROM competitions c WHERE c.competition_id = ?");
+    $s->execute([$competitionId]);
+    return (bool) $s->fetchColumn();
+}
+
 /** [number of groups, teams in the smallest group] of a category (0, 0 before the draw). */
 function group_shape(PDO $pdo, int $catId): array
 {

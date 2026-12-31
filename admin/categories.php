@@ -51,9 +51,10 @@ if ($comp && is_post()) {
         $id = (int) ($_POST['id'] ?? 0);
         $stmt = $pdo->prepare('SELECT (SELECT COUNT(*) FROM teams WHERE category_id = ?) + (SELECT COUNT(*) FROM matches WHERE category_id = ?)');
         $stmt->execute([$id, $id]);
-        if ($stmt->fetchColumn() > 0) {
-            flash('danger', 'This category cannot be deleted because teams are registered in it.');
+        if ($comp['status'] !== 'upcoming' || $stmt->fetchColumn() > 0) {
+            flash('danger', 'Only a category of an upcoming competition with no registered teams can be deleted.');
         } else {
+            $pdo->prepare('DELETE FROM competition_rules WHERE category_id = ?')->execute([$id]);
             $pdo->prepare('DELETE FROM `groups` WHERE category_id = ?')->execute([$id]);
             $pdo->prepare('DELETE FROM categories WHERE category_id = ? AND competition_id = ?')->execute([$id, $comp['competition_id']]);
             flash('success', 'Category deleted.');
@@ -196,15 +197,17 @@ $today = date('Y-m-d');
                         <a class="cat-rules" href="<?= url('admin/rules.php?ctx_cat=' . $c['category_id']) ?>"><i class="bi bi-exclamation-circle-fill"></i> Set the rules <i class="bi bi-arrow-right"></i></a>
                     <?php endif; ?>
                     <a class="btn btn-sm btn-outline-secondary ms-auto" href="?edit=<?= $c['category_id'] ?>#cat-form"><i class="bi bi-pencil"></i> Edit</a>
+                    <?php if ($comp['status'] === 'upcoming' && !$c['n_team']): ?>
                     <form method="post" class="d-inline" onsubmit="return confirm('Delete this category?')">
                         <?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= $c['category_id'] ?>">
-                        <button class="btn btn-sm btn-outline-danger" <?= $c['n_team'] ? 'disabled title="Teams are registered in this category"' : 'title="Delete this category"' ?> aria-label="Delete"><i class="bi bi-trash"></i></button>
+                        <button class="btn btn-sm btn-outline-danger" title="Delete this category" aria-label="Delete"><i class="bi bi-trash"></i></button>
                     </form>
+                    <?php endif; ?>
                 </div>
             </article>
         <?php endforeach; ?>
     </div>
-    <p class="comp-note mt-2"><i class="bi bi-info-circle"></i><span>A category cannot be deleted once teams are registered in it.</span></p>
+    <p class="comp-note mt-2"><i class="bi bi-info-circle"></i><span>Only a category of an upcoming competition with no registered teams can be deleted.</span></p>
 <?php endif; ?>
 
 <!-- ===== [C] Category form (add or edit) ===== -->

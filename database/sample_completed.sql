@@ -3,8 +3,8 @@
 -- ============================================================================
 --  Pontian District Youth Cup 2025, U15, group stage + knockout, fully played.
 --  Every module has data: competition, category, rules (2.0), match slots
---  (3.0), 12 approved teams with 14 players each, one rejected team and one
---  rejected over-age player (4.0), fixtures and knockout bracket with one
+--  (3.0), 12 approved teams with 14 players each, one rejected team (4.0),
+--  fixtures and knockout bracket with one
 --  rescheduled match (5.0), all 25 results with goals, an own goal, cards, a
 --  red card and suspensions (6.0), knockout draw and winners moved on, extra
 --  time and penalty shoot-outs (7.0), and the competition marked completed.
@@ -252,7 +252,6 @@ INSERT INTO `players` (`player_id`, `full_name`, `id_number`, `date_of_birth`, `
 INSERT INTO `players` (`player_id`, `full_name`, `id_number`, `date_of_birth`, `photo_path`) VALUES (5166,'Player name 1166','101024-00-5166','2010-10-24',NULL);
 INSERT INTO `players` (`player_id`, `full_name`, `id_number`, `date_of_birth`, `photo_path`) VALUES (5167,'Player name 1167','100215-00-5167','2010-02-15',NULL);
 INSERT INTO `players` (`player_id`, `full_name`, `id_number`, `date_of_birth`, `photo_path`) VALUES (5168,'Player name 1168','101002-00-5168','2010-10-02',NULL);
-INSERT INTO `players` (`player_id`, `full_name`, `id_number`, `date_of_birth`, `photo_path`) VALUES (5169,'Player name 1169','090514-00-5169','2009-05-14',NULL);
 
 -- team_players
 INSERT INTO `team_players` (`team_player_id`, `team_id`, `player_id`, `jersey_no`, `position`, `status`) VALUES (5001,5001,5001,1,'GK','approved');
@@ -423,7 +422,6 @@ INSERT INTO `team_players` (`team_player_id`, `team_id`, `player_id`, `jersey_no
 INSERT INTO `team_players` (`team_player_id`, `team_id`, `player_id`, `jersey_no`, `position`, `status`) VALUES (5166,5012,5166,12,'FW','approved');
 INSERT INTO `team_players` (`team_player_id`, `team_id`, `player_id`, `jersey_no`, `position`, `status`) VALUES (5167,5012,5167,13,'FW','approved');
 INSERT INTO `team_players` (`team_player_id`, `team_id`, `player_id`, `jersey_no`, `position`, `status`) VALUES (5168,5012,5168,14,'FW','approved');
-INSERT INTO `team_players` (`team_player_id`, `team_id`, `player_id`, `jersey_no`, `position`, `status`) VALUES (5169,5001,5169,15,'MF','rejected');
 
 -- groups
 INSERT INTO `groups` (`group_id`, `category_id`, `group_name`) VALUES (5001,5001,'A');
