@@ -93,14 +93,12 @@
 
 /* [D] Standings and bracket on the public page: condensed headings, dark heads */
 body.public .standings-card { border-radius: 10px; overflow: hidden; }
-body.public .standings-card .card-header, body.public .bracket-head { font-family: var(--cond); font-weight: 700; font-size: 1.15rem; text-transform: uppercase; letter-spacing: .04em; }
+body.public .standings-card .card-header { font-family: var(--cond); font-weight: 700; font-size: 1.15rem; text-transform: uppercase; letter-spacing: .04em; }
 body.public .card > .card-header { font-family: var(--cond); font-weight: 700; font-size: 1.15rem; text-transform: uppercase; letter-spacing: .04em;
     background: var(--ink); color: #fff; border-bottom: 3px solid var(--gold); }
 body.public .card > .card-header .text-muted, body.public .card > .card-header small { color: #b9c7c0 !important; font-family: var(--bs-body-font-family); text-transform: none; letter-spacing: 0; }
 body.public .card { border-radius: 10px; overflow: hidden; }
 body.public .standings-card thead th { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--bs-secondary-color); }
-body.public .bracket-match { border-radius: 8px; }
-body.public #champion { border-color: var(--gold); }
 .tour-card-head { font-family: var(--cond); font-weight: 700; font-size: 1.15rem; text-transform: uppercase; letter-spacing: .04em; background: var(--ink); color: #fff; border-bottom: 3px solid var(--gold); }
 
 /* [E] Top scorers: podium cards for the top three */

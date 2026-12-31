@@ -249,7 +249,9 @@ require __DIR__ . '/includes/public_header.php';
 
 <?php elseif ($tab === 'bracket'):
     /* ---- [F] Knockout Bracket tab (Module 7.0 results) ---- */
-    render_bracket($pdo, $selComp, $selCat, $rules);
+    echo '<div class="mgr-bracket pub-bracket">';
+    render_bracket($pdo, $selComp, $selCat, $rules, 0, true);   // same look as the admin and manager brackets (home.css [I])
+    echo '</div>';
 
 else:
     /* ---- [G] Top Scorers tab (lk_8001): shared ranks, own goals not counted ---- */
