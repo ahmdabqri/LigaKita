@@ -8,6 +8,7 @@ through the same steps and compare what each page shows.
 |---|---|---|
 | `sample_completed.sql` | Pontian District Youth Cup 2025, U15 | Group stage + knockout ([details](#pontian-district-youth-cup-2025-group-stage--knockout)) |
 | `sample_completed_league.sql` | Kukup Community League 2025, OPEN | League ([details](#kukup-community-league-2025-league)) |
+| `sample_postponed.sql` | Benut Weekend League 2027, OPEN (in progress) | League with a postponed match ([details](#benut-weekend-league-2027-league-in-progress-postponed-match)) |
 
 All the rows were made by the system itself (Generate Fixtures, Record Match Result, Knockout
 Progression) and then exported. All names are fictional, and the MyKad numbers use place code 00.
@@ -150,3 +151,27 @@ are level on 8 points and are split by goal difference.
 | Best attack | Serkat United, 17 goals |
 | Best defence | Air Baloi FC and Benut FC, 0.71 goals conceded per match |
 | Fair play | Sanglang FC, 2 card points |
+
+## Benut Weekend League 2027 (league in progress, postponed match)
+
+`sample_postponed.sql` adds a league that is still being played, to show the **Reschedule postponed
+match** page (Module 5.0, lk_5002). Import it after `sample_completed_league.sql`, because it registers
+that file's players again for this competition. Its ids start at 7001.
+
+- 8 teams, 28 matches in 7 rounds on Saturdays (12/12/2026 to 23/01/2027) at 5:00 pm and 6:45 pm.
+- Rounds 1 to 3 are played (results, goals, cards; one red-card ban is still to be served).
+- **Match 12, Pontian United v Rambah Rovers** (round 3, Sat 26/12/2026) was called off for heavy rain.
+  It is postponed with no new date, so its slot has been freed. The dashboard, the public Overview
+  ("Recent updates") and the Results report all show it.
+- Rounds 4 to 7 are scheduled.
+
+**Demo:** top bar "Benut Weekend League 2027", OPEN, then Fixtures & Brackets, Match 12, **Reschedule**.
+
+| New date tried | What the clash check says |
+|---|---|
+| Sat 02/01/2027 | Every slot is refused: both teams already play that day (max 1 match per team per day), and the 5:00 pm and 6:45 pm slots are used. |
+| Wed 06/01/2027 | 6:45 pm at Padang Bandar Pontian or Padang Sekolah Kukup passes. Save New Date moves the match there. |
+| Wed 13/01/2027 | 6:45 pm at Padang Bandar Pontian passes. |
+
+The reschedule page does not accept a date in the past, so this demo works until the league ends on
+30/01/2027. To run it again, import `sample_postponed.sql` again (it puts Match 12 back to postponed).
