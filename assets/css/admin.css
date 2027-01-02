@@ -750,3 +750,12 @@ a.nav-link .tab-count { text-decoration: none; }
     .rs-board .sb-team span { overflow-wrap: anywhere; }
 }
 
+/* [P] Change password (change_password.php, administrator and team manager) */
+.pw-group .pw-eye { border-color: var(--bs-border-color); }
+.pw-group .form-control.is-invalid ~ .pw-eye { border-color: #dc3545; }
+.pw-checks { display: grid; gap: .35rem; background: #f6f8f7; border: 1px solid #e6ebe8; border-radius: 12px; padding: .75rem .9rem; }
+.pw-checks li { display: flex; align-items: center; gap: .55rem; font-size: .88rem; color: var(--bs-secondary-color); }
+.pw-checks li .bi { color: #aab4af; }
+.pw-checks li.ok { color: var(--ink); }
+.pw-checks li.ok .bi { color: var(--lk-green); }
+
