@@ -555,6 +555,11 @@ a.nav-link .tab-count { text-decoration: none; }
 .res-pen-err { text-align: center; color: #ff9b9b; font-size: .85rem; padding: 0 1rem .75rem; }
 .res-lock { max-width: none; background: #fff8e1; border-color: #f1e2a6; }
 .res-lock > i { color: #8a6a00; }
+/* A recorded result is final: the form is shown read-only */
+#result-form fieldset { min-width: 0; }
+.is-locked .add-row, .is-locked .remove-row { display: none; }
+.is-locked .ev-table .form-select:disabled, .is-locked .ev-table .form-control:disabled { background: transparent; border-color: transparent; color: var(--ink, #14201b); opacity: 1; background-image: none; padding-left: 0; }
+.is-locked .res-pens .form-control:disabled { opacity: 1; color: #fff; }
 .susp-note { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; background: #fdf0f1; border: 1px solid #f3cdd1; border-radius: 12px; padding: .75rem 1rem; }
 .susp-title { font-weight: 700; color: #b02a37; font-size: .9rem; display: inline-flex; align-items: center; gap: .4rem; margin-right: .25rem; }
 .susp-chip { display: inline-flex; align-items: center; gap: .45rem; background: #fff; border: 1px solid #f3cdd1; border-radius: 999px; padding: .2rem .7rem .2rem .25rem; font-size: .86rem; font-weight: 600; }

@@ -10,7 +10,7 @@
  *            suspensions (D7 Suspensions), matches (D5), competition_rules (D2)
  *
  *  Suspensions are worked out again from ALL the cards of the category every
- *  time a result is saved, changed or deleted (rebuild_suspensions()). This
+ *  time a result is saved (rebuild_suspensions()). This
  *  gives the same result as the step-by-step logic in the Chapter 4 spec, but
  *  it also stays correct when an earlier result is corrected later.
  *
@@ -249,28 +249,6 @@ function save_result(PDO $pdo, array $m, array $score, array $events): array
         refresh_competition_status($pdo, (int) $m['competition_id']);           // ongoing, or completed after the last final
         $pdo->commit();
         return array_values(array_filter($d['bans'], fn ($b) => $b['match_id'] === $id));
-    } catch (Throwable $ex) {
-        $pdo->rollBack();
-        throw $ex;
-    }
-}
-
-/** Remove the result of a match (entered by mistake): the match is scheduled again. */
-function delete_result(PDO $pdo, array $m): void
-{
-    $pdo->beginTransaction();
-    try {
-        $catId = (int) $m['category_id'];
-        $pdo->prepare('DELETE s FROM suspensions s JOIN team_players tp ON tp.team_player_id = s.team_player_id
-                         JOIN teams t ON t.team_id = tp.team_id WHERE t.category_id = ?')->execute([$catId]);
-        $pdo->prepare('DELETE FROM match_events WHERE match_id = ?')->execute([$m['match_id']]);
-        $pdo->prepare('DELETE FROM match_results WHERE match_id = ?')->execute([$m['match_id']]);
-        $pdo->prepare("UPDATE matches SET status = 'scheduled' WHERE match_id = ?")->execute([$m['match_id']]);
-        undo_advance($pdo, $m);   // a knockout winner leaves the next match again (Module 7.0)
-        clear_shootouts($pdo, $m['group_id'] ? (int) $m['group_id'] : null);
-        rebuild_suspensions($pdo, $catId);
-        refresh_competition_status($pdo, (int) $m['competition_id']);           // a completed competition becomes ongoing again
-        $pdo->commit();
     } catch (Throwable $ex) {
         $pdo->rollBack();
         throw $ex;

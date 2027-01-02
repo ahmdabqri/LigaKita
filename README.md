@@ -193,7 +193,7 @@ Demo tip: for the knockout stage of the sample U15 category, choose **02/01/2027
    - with "Clear yellow cards after the group stage", the counts start again in the knockout stage.
    The suspensions are worked out again from all the cards each time a result is saved, edited or deleted,
    so correcting an earlier result keeps them right. Squad Status (team manager) shows the same information.
-5. **Edit result** corrects a saved result. **Delete result** removes it, and the match is scheduled again.
+5. A recorded result is **final**: it cannot be edited or deleted. **View** opens it read-only, so check the score sheet before pressing Save result.
 
 The sample data has no results. To try it, publish the U15 group fixtures first. The matches on 12/12 and 19/12/2026 can then be recorded.
 

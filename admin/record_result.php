@@ -13,12 +13,14 @@
  *  after full time (2 x half length) is an extra-time goal.
  *  SAVE RESULT checks everything, saves the result, sets the match to
  *  completed and updates the suspensions (D7).
+ *  A RECORDED RESULT IS FINAL (Abqary's decision): the page then only shows
+ *  it, read-only, and refuses any change.
  *  The shared logic (saving, suspensions) is in includes/results.php.
  *
  *  Sections in this file (search for the letter, e.g. "[C2]"):
  *   [A] Load the match, the two squads and the suspended players
  *   [B] Read the form (or the saved result when the page is opened)
- *   [C] Buttons: [C1] delete result, [C2] SAVE RESULT with checks 1 to 5
+ *   [C] Buttons: [C1] a recorded result is final, [C2] SAVE RESULT with checks 1 to 5
  *   [B0] Heading band (match, date, venue, saved or not)
  *   [D] Score board (score from the goals, extra time, penalties)
  *   [E] Goals card
@@ -99,15 +101,10 @@ if (is_post()) {
     check_csrf();
     $action = $_POST['action'] ?? '';
 
-    // ---- [C1] DELETE RESULT (entered by mistake): the match is scheduled again ----
-    if ($action === 'delete' && $m['status'] === 'completed') {
-        if ($why = ko_change_problem($pdo, $m, null, true)) {
-            flash('danger', $why);
-            redirect('admin/record_result.php?match=' . $id);
-        }
-        delete_result($pdo, $m);
-        flash('success', 'The result of match ' . $m['match_no'] . ' was deleted. The match is scheduled again.');
-        redirect('admin/results.php');
+    // ---- [C1] A recorded result is final: it cannot be changed or deleted ----
+    if ($m['status'] === 'completed') {
+        flash('danger', 'The result of match ' . $m['match_no'] . ' is already recorded and can no longer be changed.');
+        redirect('admin/record_result.php?match=' . $id);
     }
 
     // ---- [C2] SAVE RESULT ----
@@ -255,24 +252,25 @@ $saved = $m['status'] === 'completed';
         <span class="crest crest-lg crest-new rules-crest" aria-hidden="true"><?= e($m['cat_name']) ?></span>
         <div>
             <p class="dash-kicker">Match results · Match <?= $m['match_no'] ?> · <?= e($stageText) ?></p>
-            <h1 class="dash-title"><?= $saved ? 'Edit result' : 'Record result' ?></h1>
+            <h1 class="dash-title"><?= $saved ? 'Match result' : 'Record result' ?></h1>
             <p class="dash-sub"><i class="bi bi-calendar3 me-1"></i><?= e(format_day($m['slot_date']) . ', ' . format_kickoff($m['kickoff'])) ?>
                 <span class="mx-1">·</span><i class="bi bi-geo-alt me-1"></i><?= e($m['venue']) ?></p>
         </div>
     </div>
     <div class="reg-band-side">
-        <span class="reg-status <?= $saved ? 'st-approved' : 'st-pending' ?>"><?= $saved ? 'Result saved' : 'No result yet' ?></span>
+        <span class="reg-status <?= $saved ? 'st-approved' : 'st-pending' ?>"><?= $saved ? 'Result recorded' : 'No result yet' ?></span>
         <a class="btn btn-sm btn-outline-light" href="<?= url('admin/results.php') ?>"><i class="bi bi-arrow-left"></i> All results</a>
     </div>
 </section>
 <?php if (!empty($alert)): ?><div class="alert alert-danger"><i class="bi bi-exclamation-triangle me-1"></i><?= e($alert) ?></div>
-<?php elseif ($saved && ($lock = ko_change_problem($pdo, $m, null, true))): ?>
-    <p class="rules-info res-lock mb-3"><i class="bi bi-lock"></i><span><?= e($lock) ?></span></p>
+<?php elseif ($saved): ?>
+    <p class="rules-info res-lock mb-3"><i class="bi bi-lock"></i><span>This result is recorded and final, so it is shown read-only. Standings, suspensions and the knockout bracket already use it.</span></p>
 <?php endif; ?>
 
-<form method="post" novalidate id="result-form">
+<form method="post" novalidate id="result-form" class="<?= $saved ? 'is-locked' : '' ?>">
     <?= csrf_field() ?>
     <input type="hidden" name="match" value="<?= $id ?>">
+    <fieldset <?= $saved ? 'disabled' : '' ?>>
 
     <!-- ===== [D] Score board: the score is worked out from the goals (page script [G]) ===== -->
     <section class="scoreboard res-board mb-4">
@@ -353,14 +351,16 @@ $saved = $m['status'] === 'completed';
             <div id="ban-preview" class="text-muted">Rules: a ban after <?= (int) $rules['yellow_limit'] ?> yellow card<?= $rules['yellow_limit'] > 1 ? 's' : '' ?>; a red card bans for <?= (int) $rules['red_ban'] ?> match<?= $rules['red_ban'] > 1 ? 'es' : '' ?>.</div>
         </div>
     </div>
-
+    </fieldset>
     <div class="res-actions">
         <?php if ($saved): ?>
-            <button class="btn btn-outline-danger" name="action" value="delete" formnovalidate onclick="return confirm('Delete this result? The match will be scheduled again and the suspensions recalculated.')"><i class="bi bi-trash"></i> Delete result</button>
+            <span class="rules-hint me-auto"><i class="bi bi-lock me-1"></i>A recorded result cannot be changed.</span>
+            <a class="btn btn-ink" href="<?= url('admin/results.php') ?>"><i class="bi bi-arrow-left"></i> Back to results</a>
+        <?php else: ?>
+            <span class="rules-hint me-auto">Check the score sheet carefully: once saved, the result is final and cannot be changed.</span>
+            <a class="btn btn-outline-secondary" href="<?= url('admin/results.php') ?>">Cancel</a>
+            <button class="btn btn-gold" name="action" value="save" onclick="return confirm('Save this result? A recorded result cannot be changed afterwards.')"><i class="bi bi-check-lg"></i> Save result</button>
         <?php endif; ?>
-        <span class="rules-hint me-auto">Saving sets the match to played and updates the suspensions.</span>
-        <a class="btn btn-outline-secondary" href="<?= url('admin/results.php') ?>">Cancel</a>
-        <button class="btn btn-gold" name="action" value="save"><i class="bi bi-check-lg"></i> <?= $saved ? 'Save changes' : 'Save result' ?></button>
     </div>
 </form>
 

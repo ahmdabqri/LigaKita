@@ -7,14 +7,15 @@
  * ============================================================================
  *  Lists the published matches of the category chosen in the top bar with
  *  their score. "Record result" opens admin/record_result.php (Figure 4.13)
- *  for a match that has been played; "Edit result" corrects a saved one.
+ *  for a match that has been played; a recorded result is final, so "View"
+ *  only shows it (read-only).
  *
  *  Sections in this file (search for the letter, e.g. "[B]"):
  *   [A] Load the matches of the category and count the results to record
  *   [A2] Band numbers, category switch, list grouped by match day
  *   [B0] Heading band (results recorded, suspended players)
  *   [B] Filter tabs: To record / Recorded / All matches
- *   [C] Matches by match day with Record / Edit buttons
+ *   [C] Matches by match day with Record / View buttons
  * ============================================================================
  */
 require __DIR__ . '/../includes/init.php';
@@ -128,7 +129,7 @@ require __DIR__ . '/../includes/header.php';
     </ul>
 </div>
 
-<!-- ===== [C] Matches by match day with Record / Edit buttons ===== -->
+<!-- ===== [C] Matches by match day with Record / View buttons ===== -->
 <?php if (!$shown): ?>
     <p class="block-empty"><?= $filter === 'todo' ? 'No results waiting to be recorded. A match can be recorded from its match day on.' : 'No results recorded yet.' ?></p>
 <?php endif; ?>
@@ -162,7 +163,7 @@ require __DIR__ . '/../includes/header.php';
                     <span class="slot-state" <?= $m['blocked'] ? 'title="' . e($m['blocked']) . '"' : '' ?>><?= $stText ?></span>
                     <span class="fx-act">
                         <?php if ($st === 'played'): ?>
-                            <a class="btn btn-sm btn-outline-secondary" href="<?= url('admin/record_result.php?match=' . $m['match_id']) ?>"><i class="bi bi-pencil"></i> Edit</a>
+                            <a class="btn btn-sm btn-outline-secondary" href="<?= url('admin/record_result.php?match=' . $m['match_id']) ?>" title="Recorded results are final"><i class="bi bi-lock"></i> View</a>
                         <?php elseif ($st === 'todo'): ?>
                             <a class="btn btn-sm btn-gold" href="<?= url('admin/record_result.php?match=' . $m['match_id']) ?>">Record result</a>
                         <?php endif; ?>

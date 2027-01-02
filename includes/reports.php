@@ -641,8 +641,13 @@ function dashboard_data(PDO $pdo, array $comp, array $cat): array
          '%d team registration is waiting for approval', '%d team registrations are waiting for approval', 'admin/registrations.php');
     $add(count(array_filter($all, fn ($m) => $m['status'] === 'postponed')),
          '%d postponed match has no new date', '%d postponed matches have no new date', 'admin/fixtures.php', 'danger');
-    $add(count(array_filter($all, fn ($m) => $m['status'] === 'scheduled' && $m['slot_date'] !== null && $m['slot_date'] < date('Y-m-d'))),
-         '%d match has been played but has no result yet', '%d matches have been played but have no result yet', 'admin/results.php', 'danger');
+    // Matches to be recorded (same rule as the To record tab of admin/results.php): both teams known and
+    // the match day reached. Past days are overdue; today's matches are a reminder for after full time.
+    $due = fn ($m) => $m['status'] === 'scheduled' && $m['slot_date'] !== null && $m['home_team_id'] !== null && $m['away_team_id'] !== null;
+    $add(count(array_filter($all, fn ($m) => $due($m) && $m['slot_date'] < date('Y-m-d'))),
+         '%d match has been played but has no result yet', '%d matches have been played but have no result yet', 'admin/results.php?show=todo', 'danger');
+    $add(count(array_filter($all, fn ($m) => $due($m) && $m['slot_date'] === date('Y-m-d'))),
+         '%d match is played today: record its result after full time', '%d matches are played today: record their results after full time', 'admin/results.php?show=todo');
     $add(count(array_filter($all, fn ($m) => $m['status'] === 'scheduled' && $m['slot_id'] === null)),
          '%d match has no date and venue (slot)', '%d matches have no date and venue (slot)', 'admin/fixtures.php');
     $disc = discipline($pdo, $catId);
