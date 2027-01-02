@@ -9,7 +9,7 @@
  *   1. Count the approved teams and players, the completed matches and the
  *      goals scored.
  *   2. Group the goals by match day and draw the bar chart (Chart.js).
- *   3. List the next three scheduled matches and the latest results.
+ *   3. List the next five scheduled matches and the latest four results.
  *   4. List the items that need attention: pending registrations, postponed
  *      matches without a new date, active suspensions and matches without a
  *      slot (and played matches whose result is not in yet).
@@ -38,7 +38,7 @@ $cat = current_category($pdo);
  *  [A] Work out the figures (steps 1 to 4)
  * ---------------------------------------------------------------------------- */
 $dash = $comp && $cat ? dashboard_data($pdo, $comp, $cat) : null;
-$upcoming = $dash ? upcoming_matches($pdo, (int) $cat['category_id'], 3) : [];
+$upcoming = $dash ? upcoming_matches($pdo, (int) $cat['category_id'], 5) : [];
 $results = $dash ? latest_results($pdo, (int) $cat['category_id'], 4) : [];
 $next = $upcoming[0] ?? null;
 
@@ -131,25 +131,27 @@ $fmt = $comp ? (['league' => 'League', 'knockout' => 'Knockout', 'group_knockout
                 <h2 class="block-title"><?= $last['stage'] === 'final' ? 'The final' : 'Last match' ?></h2>
                 <?php render_scoreboard($last, stage_text($last), 'Match ' . $last['match_no'], null, null, '', 'adm-next'); ?>
             <?php endif; ?>
-            <?php if (count($upcoming) > 1): ?>
-                <div class="day-group mt-3 mb-0" id="dash-upcoming">
-                    <div class="day-head">Coming up</div>
-                    <?php foreach (array_slice($upcoming, 1) as $m) {
-                        match_line($m, stage_text($m) . ' · Match ' . $m['match_no'] . ' · ' . date('D d/m', strtotime($m['slot_date'])) . ' · ' . ($m['venue'] ?? 'Venue to be confirmed'));
-                    } ?>
-                </div>
-            <?php endif; ?>
         </div>
         <div class="col-xl-6">
-            <h2 class="block-title">Latest results <a class="block-link" href="<?= url('admin/results.php') ?>">All results <i class="bi bi-arrow-right"></i></a></h2>
-            <div class="day-group mb-0" id="dash-results">
-                <?php if (!$results): ?><div class="text-muted small px-3 py-4 text-center">No results yet.</div><?php endif; ?>
-                <?php foreach ($results as $m) {
-                    match_line($m, stage_text($m) . ' · Match ' . $m['match_no'] . ' · ' . date('D d/m', strtotime($m['slot_date'])));
+            <h2 class="block-title">Coming up <a class="block-link" href="<?= url('admin/fixtures.php') ?>">All fixtures <i class="bi bi-arrow-right"></i></a></h2>
+            <div class="day-group mb-0" id="dash-upcoming">
+                <?php if (count($upcoming) < 2): ?><div class="text-muted small px-3 py-4 text-center">No other matches scheduled.</div><?php endif; ?>
+                <?php foreach (array_slice($upcoming, 1) as $m) {
+                    match_line($m, stage_text($m) . ' · Match ' . $m['match_no'] . ' · ' . date('D d/m', strtotime($m['slot_date'])) . ' · ' . ($m['venue'] ?? 'Venue to be confirmed'));
                 } ?>
             </div>
         </div>
     </div>
+
+    <section class="mb-4">
+        <h2 class="block-title">Latest results <a class="block-link" href="<?= url('admin/results.php?show=done') ?>">All results <i class="bi bi-arrow-right"></i></a></h2>
+        <div class="day-group mb-0" id="dash-results">
+            <?php if (!$results): ?><div class="text-muted small px-3 py-4 text-center">No results yet.</div><?php endif; ?>
+            <?php foreach ($results as $m) {
+                match_line($m, stage_text($m) . ' · Match ' . $m['match_no'] . ' · ' . date('D d/m', strtotime($m['slot_date'])) . ($m['venue'] ? ' · ' . $m['venue'] : ''));
+            } ?>
+        </div>
+    </section>
 
     <!-- ===== [D] Goals per match day graph (step 2) ===== -->
     <section class="mb-4">

@@ -46,6 +46,14 @@
 .block-link:hover { text-decoration: underline; }
 #adm-next { border-radius: 14px; }
 #dash-upcoming .match-line, #dash-results .match-line { padding: .65rem 1rem .5rem; }
+/* Latest results: full width under Next match / Coming up, two per row, bigger score */
+@media (min-width: 992px) {
+    #dash-results .match-line { padding: 1rem 1.25rem .8rem; font-size: 1.05rem; grid-template-columns: 1fr 8rem 1fr; }
+    #dash-results .ml-score { font-size: 1.6rem; }
+    #dash-results { display: grid; grid-template-columns: 1fr 1fr; }
+    #dash-results .match-line:nth-of-type(-n+2) { border-top: 0; }
+    #dash-results .match-line:nth-of-type(even) { border-left: 1px solid #eef1ef; }
+}
 .adm-cat { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 2.6rem; height: 2.6rem; padding: 0 .4rem; border-radius: 10px;
     background: var(--ink); color: var(--gold); font-family: var(--cond); font-weight: 700; font-size: 1.05rem; letter-spacing: .03em; }
 #setup-progress .team-card.st-approved::before { background: #198754; }
