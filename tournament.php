@@ -18,7 +18,7 @@
  *  Sections in this file (search for the letter, e.g. "[C]"):
  *   [A] Find the category and load what the tab needs
  *   [B] Tournament heading (pitch band, numbers) and tabs. Styles: tournament.css
- *   [C] Overview tab ([C1] organiser contact for teams that want to join)
+ *   [C] Overview tab   [C1] organiser contact (bottom of every tab)
  *   [D] Fixtures & Results tab
  *   [E] Standings tab
  *   [F] Knockout Bracket tab
@@ -137,24 +137,6 @@ require __DIR__ . '/includes/public_header.php';
             </section>
         </div>
         <div class="col-lg-4">
-            <?php if ($selComp['contact_phone']):
-                // [C1] Organiser contact: how a new team asks to join (the contact happens outside the system).
-                $regOpen = $selComp['status'] !== 'completed' && $selCat['reg_closes'] >= date('Y-m-d');
-                $digits = preg_replace('/\D/', '', $selComp['contact_phone']);
-                $wa = 'https://wa.me/' . (str_starts_with($digits, '0') ? '6' . $digits : $digits); ?>
-                <section class="home-block">
-                    <div class="join-card <?= $regOpen ? 'is-open' : '' ?>">
-                        <span class="join-kicker"><?= $regOpen ? 'Registration open · closes ' . date('j M Y', strtotime($selCat['reg_closes'])) : 'Organiser contact' ?></span>
-                        <h2 class="join-title"><?= $regOpen ? 'Want your team in ' . e($selCat['name']) . '?' : 'Questions about this tournament?' ?></h2>
-                        <p class="join-text"><?= $regOpen ? 'Contact the organiser. They create your team manager account, then you register your team and players here.' : 'Contact the organiser' . ($selComp['organiser'] ? ', ' . e($selComp['organiser']) : '') . '.' ?></p>
-                        <div class="join-person"><i class="bi bi-person-circle"></i><span><b><?= e($selComp['contact_name']) ?></b><small><?= e($selComp['contact_phone']) ?></small></span></div>
-                        <div class="join-actions">
-                            <a class="btn btn-sm join-wa" href="<?= e($wa) ?>" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> WhatsApp</a>
-                            <a class="btn btn-outline-light btn-sm" href="tel:<?= e($digits) ?>"><i class="bi bi-telephone"></i> Call</a>
-                        </div>
-                    </div>
-                </section>
-            <?php endif; ?>
             <section class="home-block">
                 <h2 class="block-title">Top scorers <a class="block-link" href="<?= $link('scorers') ?>">View all <i class="bi bi-arrow-right"></i></a></h2>
                 <ol class="scorer-list">
@@ -319,5 +301,25 @@ else:
     </div>
 <?php endif; ?>
 </div>
+<?php if ($selComp['contact_phone']):
+    // [C1] Organiser contact at the bottom of every tab: how a new team asks to join (the contact happens outside the system).
+    $regOpen = $selComp['status'] !== 'completed' && $selCat['reg_closes'] >= date('Y-m-d');
+    $digits = preg_replace('/\D/', '', $selComp['contact_phone']);
+    $wa = 'https://wa.me/' . (str_starts_with($digits, '0') ? '6' . $digits : $digits); ?>
+<section class="container pb-5">
+    <div class="join-card <?= $regOpen ? 'is-open' : '' ?>">
+        <div class="join-copy">
+            <span class="join-kicker"><?= $regOpen ? 'Registration open · closes ' . date('j M Y', strtotime($selCat['reg_closes'])) : 'Organiser contact' ?></span>
+            <h2 class="join-title"><?= $regOpen ? 'Want your team in ' . e($selCat['name']) . '?' : 'Questions about this tournament?' ?></h2>
+            <p class="join-text"><?= $regOpen ? 'Contact the organiser. They create your team manager account, then you register your team and players here.' : 'Contact the organiser' . ($selComp['organiser'] ? ', ' . e($selComp['organiser']) : '') . '.' ?></p>
+        </div>
+        <div class="join-person"><i class="bi bi-person-circle"></i><span><b><?= e($selComp['contact_name']) ?></b><small><?= e($selComp['contact_phone']) ?></small></span></div>
+        <div class="join-actions">
+            <a class="btn join-wa" href="<?= e($wa) ?>" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> WhatsApp</a>
+            <a class="btn btn-outline-light" href="tel:<?= e($digits) ?>"><i class="bi bi-telephone"></i> Call</a>
+        </div>
+    </div>
+</section>
+<?php endif; ?>
 <script src="<?= url('assets/js/countdown.js') ?>"></script>
 <?php require __DIR__ . '/includes/public_footer.php'; ?>
