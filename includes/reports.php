@@ -638,22 +638,22 @@ function dashboard_data(PDO $pdo, array $comp, array $cat): array
         }
     };
     $add($one("SELECT COUNT(*) FROM teams WHERE category_id = ? AND reg_status = 'pending'"),
-         '%d team registration is waiting for approval', '%d team registrations are waiting for approval', 'admin/registrations.php');
+         '%d team to approve', '%d teams to approve', 'admin/registrations.php');
     $add(count(array_filter($all, fn ($m) => $m['status'] === 'postponed')),
-         '%d postponed match has no new date', '%d postponed matches have no new date', 'admin/fixtures.php', 'danger');
+         '%d postponed match to reschedule', '%d postponed matches to reschedule', 'admin/fixtures.php', 'danger');
     // Matches to be recorded (same rule as the To record tab of admin/results.php): both teams known and
     // the match day reached. Past days are overdue; today's matches are a reminder for after full time.
     $due = fn ($m) => $m['status'] === 'scheduled' && $m['slot_date'] !== null && $m['home_team_id'] !== null && $m['away_team_id'] !== null;
     $add(count(array_filter($all, fn ($m) => $due($m) && $m['slot_date'] < date('Y-m-d'))),
-         '%d match has been played but has no result yet', '%d matches have been played but have no result yet', 'admin/results.php?show=todo', 'danger');
+         '%d result overdue', '%d results overdue', 'admin/results.php?show=todo', 'danger');
     $add(count(array_filter($all, fn ($m) => $due($m) && $m['slot_date'] === date('Y-m-d'))),
-         '%d match is played today: record its result after full time', '%d matches are played today: record their results after full time', 'admin/results.php?show=todo');
+         '%d result to record today', '%d results to record today', 'admin/results.php?show=todo');
     $add(count(array_filter($all, fn ($m) => $m['status'] === 'scheduled' && $m['slot_id'] === null)),
-         '%d match has no date and venue (slot)', '%d matches have no date and venue (slot)', 'admin/fixtures.php');
+         '%d match without a slot', '%d matches without a slot', 'admin/fixtures.php');
     $disc = discipline($pdo, $catId);
     $gone = teams_out($pdo, $catId);
     $suspended = count(array_unique(array_column(array_filter($disc['bans'], fn ($b) => $b['served'] < $b['banned'] && !in_array($b['team_id'], $gone, true)), 'team_player_id')));
-    $add($suspended, '%d player is suspended for the next match', '%d players are suspended for their next match', 'admin/reports.php?type=discipline&go=1');
+    $add($suspended, '%d player suspended', '%d players suspended', 'admin/reports.php?type=discipline&go=1');
     $out['attention'] = $items;
     return $out;
 }
