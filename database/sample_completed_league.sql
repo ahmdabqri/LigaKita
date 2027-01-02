@@ -518,4 +518,7 @@ INSERT INTO `match_events` (`event_id`, `match_id`, `team_player_id`, `event_typ
 INSERT INTO `suspensions` (`suspension_id`, `team_player_id`, `event_id`, `reason`, `matches_banned`, `matches_served`, `status`) VALUES (6034,6037,6038,'yellow_limit',1,1,'served');
 INSERT INTO `suspensions` (`suspension_id`, `team_player_id`, `event_id`, `reason`, `matches_banned`, `matches_served`, `status`) VALUES (6035,6084,6045,'red_card',2,2,'served');
 
+-- Organiser contact shown on the public page (fictional names and numbers)
+UPDATE competitions SET contact_name = 'Pn. Salmah (league secretary)', contact_phone = '012-555 9002' WHERE competition_id = 6001;
+
 SET FOREIGN_KEY_CHECKS = 1;

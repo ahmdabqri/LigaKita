@@ -529,3 +529,8 @@ INSERT INTO group_teams (group_id, team_id) VALUES
 (1, 1), (1, 4), (1, 2), (1, 3),
 (2, 5), (2, 8), (2, 6), (2, 7),
 (3, 9), (3, 12), (3, 10), (3, 11);
+
+-- Organiser contact shown on the public page (fictional names and numbers)
+UPDATE competitions SET contact_name = 'En. Razak (tournament secretary)', contact_phone = '012-555 9001' WHERE competition_id = 1;
+UPDATE competitions SET contact_name = 'Pn. Salmah (league secretary)', contact_phone = '012-555 9002' WHERE competition_id = 2;
+UPDATE competitions SET contact_name = 'En. Hafiz (committee secretary)', contact_phone = '012-555 9003' WHERE competition_id = 3;

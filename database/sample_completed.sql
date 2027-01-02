@@ -590,4 +590,7 @@ INSERT INTO `match_events` (`event_id`, `match_id`, `team_player_id`, `event_typ
 INSERT INTO `suspensions` (`suspension_id`, `team_player_id`, `event_id`, `reason`, `matches_banned`, `matches_served`, `status`) VALUES (5024,5145,5023,'red_card',1,1,'served');
 INSERT INTO `suspensions` (`suspension_id`, `team_player_id`, `event_id`, `reason`, `matches_banned`, `matches_served`, `status`) VALUES (5025,5016,5076,'yellow_limit',1,0,'active');
 
+-- Organiser contact shown on the public page (fictional names and numbers)
+UPDATE competitions SET contact_name = 'En. Razak (tournament secretary)', contact_phone = '012-555 9001' WHERE competition_id = 5001;
+
 SET FOREIGN_KEY_CHECKS = 1;

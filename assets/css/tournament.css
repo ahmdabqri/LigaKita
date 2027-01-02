@@ -119,6 +119,21 @@ body.public .standings-card thead th { font-size: .72rem; text-transform: upperc
 .place-1 .podium-goals small { color: #b9c7c0; }
 body.public #scorers-table thead th { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--bs-secondary-color); }
 
+/* [C1] Organiser contact card (Overview) */
+.join-card { background: var(--ink); color: #dfe7e2; border-radius: 14px; padding: 1.1rem 1.2rem 1.2rem; border-top: 4px solid #3a4a43; }
+.join-card.is-open { border-top-color: var(--gold); }
+.join-kicker { font-family: var(--cond); font-weight: 700; text-transform: uppercase; letter-spacing: .08em; font-size: .78rem; color: var(--gold); }
+.join-title { font-family: var(--cond); font-weight: 700; text-transform: uppercase; font-size: 1.45rem; line-height: 1.1; color: #fff; margin: .3rem 0 .4rem; }
+.join-text { font-size: .88rem; color: #b9c7c0; margin-bottom: .8rem; }
+.join-person { display: flex; align-items: center; gap: .6rem; background: rgba(255, 255, 255, .06); border-radius: 10px; padding: .55rem .75rem; margin-bottom: .8rem; }
+.join-person .bi { font-size: 1.6rem; color: var(--gold); }
+.join-person span { display: flex; flex-direction: column; line-height: 1.2; }
+.join-person b { color: #fff; }
+.join-person small { color: #b9c7c0; font-size: .85rem; }
+.join-actions { display: flex; gap: .5rem; }
+.join-wa { background: var(--gold); border-color: var(--gold); color: var(--ink); font-weight: 600; }
+.join-wa:hover { background: #ffd34d; border-color: #ffd34d; color: var(--ink); }
+
 /* [F] Small screens */
 @media (max-width: 767.98px) {
     .tour-hero-main { padding: 1.5rem 0 1.25rem; }

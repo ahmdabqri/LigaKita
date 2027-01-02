@@ -57,6 +57,8 @@ CREATE TABLE `competitions` (
   `name` VARCHAR(150) NOT NULL COMMENT 'Name of the competition',
   `season` YEAR NOT NULL COMMENT 'Season of the competition',
   `organiser` VARCHAR(150) NULL COMMENT 'Organising body',
+  `contact_name` VARCHAR(100) NULL COMMENT 'Person a new team contacts to register (shown on the public page)',
+  `contact_phone` VARCHAR(20) NULL COMMENT 'Phone or WhatsApp number of the contact person',
   `format` ENUM('league', 'knockout', 'group_knockout') NOT NULL COMMENT 'Competition format',
   `start_date` DATE NOT NULL COMMENT 'First day of the competition',
   `end_date` DATE NOT NULL COMMENT 'Last day of the competition',

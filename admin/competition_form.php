@@ -28,7 +28,7 @@ handle_context_switch($pdo);
  *  [A] Load the competition being edited (?id=ID)
  * ---------------------------------------------------------------------------- */
 $id = (int) ($_GET['id'] ?? $_POST['id'] ?? 0);
-$form = ['name' => '', 'season' => date('Y'), 'start_date' => '', 'end_date' => '', 'organiser' => '', 'format' => 'group_knockout',
+$form = ['name' => '', 'season' => date('Y'), 'start_date' => '', 'end_date' => '', 'organiser' => '', 'contact_name' => '', 'contact_phone' => '', 'format' => 'group_knockout',
     'description' => ''];
 $errors = [];
 
@@ -72,20 +72,27 @@ if (is_post()) {
     } elseif ($start && $end < $start) {
         $errors['end_date'] = 'End date cannot be earlier than start date.';
     }
+    // Contact for teams that want to join (the public page shows it; the contact itself happens outside the system).
+    if ($form['contact_name'] === '' || mb_strlen($form['contact_name']) > 100) {
+        $errors['contact_name'] = 'Enter the name of the person teams should contact.';
+    }
+    if (!preg_match('/^[0-9][0-9\- ]{8,13}$/', $form['contact_phone'])) {
+        $errors['contact_phone'] = 'Enter a valid phone number, e.g. 012-345 6789.';
+    }
     if (!isset(FORMATS[$form['format']])) {
         $errors['format'] = 'Choose the competition format.';
     }
 
     if (!$errors) {
-        $values = [$form['name'], $form['season'], $form['organiser'] ?: null, $form['format'], $start, $end, $form['description'] ?: null];
+        $values = [$form['name'], $form['season'], $form['organiser'] ?: null, $form['contact_name'], $form['contact_phone'], $form['format'], $start, $end, $form['description'] ?: null];
         if ($id) {
-            $pdo->prepare('UPDATE competitions SET name = ?, season = ?, organiser = ?, format = ?, start_date = ?, end_date = ?, description = ?
+            $pdo->prepare('UPDATE competitions SET name = ?, season = ?, organiser = ?, contact_name = ?, contact_phone = ?, format = ?, start_date = ?, end_date = ?, description = ?
                            WHERE competition_id = ?')->execute([...$values, $id]);
             flash('success', 'Competition updated.');
         } else {
             // A new competition is always upcoming (it becomes ongoing at once if its start date is today or earlier).
-            $pdo->prepare("INSERT INTO competitions (name, season, organiser, format, start_date, end_date, description, status, created_by)
-                           VALUES (?, ?, ?, ?, ?, ?, ?, 'upcoming', ?)")->execute([...$values, $admin['user_id']]);
+            $pdo->prepare("INSERT INTO competitions (name, season, organiser, contact_name, contact_phone, format, start_date, end_date, description, status, created_by)
+                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'upcoming', ?)")->execute([...$values, $admin['user_id']]);
             $id = (int) $pdo->lastInsertId();
             flash('success', 'Competition created. Next, add its categories and age limits.');
         }
@@ -187,6 +194,21 @@ $statusClass = ['upcoming' => 'st-pending', 'ongoing' => 'st-approved', 'complet
                         <input class="form-control" id="organiser" name="organiser" maxlength="150" value="<?= e($form['organiser']) ?>" placeholder="e.g. Pontian District FA">
                     </div>
                 </div>
+
+                <h3 class="form-sec"><i class="bi bi-telephone"></i>Contact for new teams</h3>
+                <div class="row g-3 mb-2">
+                    <div class="col-md-7">
+                        <label class="form-label req" for="contact_name">Contact person</label>
+                        <input class="form-control <?= inv($errors, 'contact_name') ?>" id="contact_name" name="contact_name" maxlength="100" value="<?= e($form['contact_name']) ?>" placeholder="e.g. En. Razak (tournament secretary)">
+                        <?= err($errors, 'contact_name') ?>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label req" for="contact_phone">Phone / WhatsApp</label>
+                        <input class="form-control <?= inv($errors, 'contact_phone') ?>" id="contact_phone" name="contact_phone" maxlength="20" value="<?= e($form['contact_phone']) ?>" placeholder="e.g. 012-345 6789">
+                        <?= err($errors, 'contact_phone') ?>
+                    </div>
+                </div>
+                <p class="rules-hint mb-4"><i class="bi bi-info-circle me-1"></i>Shown on the public tournament page, so a team that wants to join can call or WhatsApp the organiser. The administrator then creates its team manager account.</p>
 
                 <h3 class="form-sec"><i class="bi bi-calendar3"></i>Season and dates</h3>
                 <div class="row g-3 mb-2">
